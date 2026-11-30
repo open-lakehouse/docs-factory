@@ -27,8 +27,8 @@ on:
       - .github/workflows/uc-docs-sync.yml
   workflow_dispatch:
 
-# Each run re-emits from main and force-pushes the sync branch, so a newer run
-# fully supersedes an older one.
+# Each run re-emits from main and resets the sync branch, so a newer run fully
+# supersedes an older one.
 concurrency:
   group: uc-docs-sync
   cancel-in-progress: true
@@ -189,7 +189,9 @@ jobs:
             && git diff --quiet FETCH_HEAD HEAD -- . ":(exclude)$MANIFEST"; then
             echo "The sync PR is already up to date."
           else
-            git push -q --force "$remote" "HEAD:refs/heads/$SYNC_BRANCH"
+            # uc-website requires signed commits, and a pushed commit is
+            # unsigned; the API recreates this one on the branch, signed.
+            python3 "$GITHUB_WORKSPACE/scripts/push-signed-commit.py" "$UPSTREAM_REPO" "$SYNC_BRANCH"
           fi
 
           title="docs: sync from docs-factory"

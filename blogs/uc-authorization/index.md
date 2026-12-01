@@ -226,14 +226,25 @@ and outline are in `brief.md`._
 - **[read]** OIDC key destinations are constrained and providers cached
   ([#1990](https://github.com/unitycatalog/unitycatalog/pull/1990)).
 - **[read]** The token signing key can be read from an operator key file
-  ([#2081](https://github.com/unitycatalog/unitycatalog/pull/2081)).
+  ([#2081](https://github.com/unitycatalog/unitycatalog/pull/2081)). Since
+  2026-12-01, the server test-signs the key with SHA512withRSA when it loads
+  it, so a key too small for RS512 fails at startup with an error naming the
+  file and its size. 1024-bit keys still load; 2048 bits is recommended
+  ([#2389](https://github.com/unitycatalog/unitycatalog/pull/2389), `80b1c5e1`).
+  A path that isn't a regular file fails with the path named
+  ([#2392](https://github.com/unitycatalog/unitycatalog/pull/2392), `7a3c269b`).
 - **[read]** Opt-in UC token exchange in the client's `OAuthTokenProvider`
   ([#2037](https://github.com/unitycatalog/unitycatalog/pull/2037)). Draft
   #2201 would remove it again.
+- **[read]** A permissions update (`PATCH /permissions/{securable_type}/{full_name}`)
+  is validated as a whole before any grant is written
+  ([#2387](https://github.com/unitycatalog/unitycatalog/pull/2387), `2fb2d1c2`).
+  Before, a body whose second change named an unknown principal returned 404
+  after the first grant was already saved. Null principals or privileges
+  returned 500 after a partial write.
+- **[open]** The principal filter is applied on get-permissions (#2386).
 - **[open]** Groups: SCIM groups at `/scim2/Groups` (#2208), group grants and
-  ownership (#2210), and `bin/uc group` (#2209). All are drafts, and the
-  roadmap (#2327) lists them for 0.8.
+  ownership (#2210), and `bin/uc group` (#2209). All are still drafts, last
+  updated 2026-11-28, and the roadmap (#2327) lists them for 0.8.
 - **[open]** External IdP series (#2196–#2207): Okta-conformant SCIM, IdP
-  access tokens accepted directly, create-on-first-sign-in.
-- **[open]** A permissions update validated as a whole before any write
-  (#2387), and the principal filter applied on get-permissions (#2386).
+  access tokens accepted directly, create-on-first-sign-in. All still drafts.

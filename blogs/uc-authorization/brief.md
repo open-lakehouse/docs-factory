@@ -98,8 +98,9 @@ All `unitycatalog` pointers are at `f59e83d3` (re-pin to `v0.8.0`):
     #2017, #2018, #2015.
   - Audit: #2028 `1459dcbd`, #2029 `36f7e3ce`, #2030 `039ca890`.
   - CSRF: #1994 `45320ad5`.
-  - Open: groups #2208–#2210; external IdP #2196–#2207; permissions-update
-    validation #2387, #2386.
+  - Merged since the first sweep: #2387 `2fb2d1c2` (permissions update
+    validated whole), #2389 and #2392 (signing key).
+  - Open: groups #2208–#2210; external IdP #2196–#2207; #2386.
 - Roadmap: unitycatalog/unitycatalog#2327 (open) names 0.8 "S3-compatible
   storage, identity, and authorization".
 - Cedar PDP (the BYO-PDP experiment):

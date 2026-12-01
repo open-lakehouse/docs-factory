@@ -17,7 +17,7 @@ Source pointers in §6 were verified against a local unitycatalog checkout on
 2026-07-03; verified discrepancies are logged in §9 rather than fixed on import.
 -->
 
-## 0.8 refresh (2026-11-27)
+## 0.8 refresh (2026-11-27, updated 2026-12-01)
 
 This post becomes the **storage post for the Unity Catalog 0.8 release**. Its
 governance companion is `blogs/uc-authorization/`. 0.8 adds what this post was
@@ -38,44 +38,81 @@ section overrides them where they conflict.
 - **§9 verification.** The 0.5-era CLI and Spark notes need redoing against
   0.8 (Spark 4.3 connector, Delta 4.4.1).
 
-**0.8 facts** (read at unitycatalog `f59e83d3`, not run):
+**0.8 facts.** The merged stack is read at unitycatalog `f59e83d3`. The final
+API shape is read from #2289 at its head `e3673bf6` (2026-12-01): the PR is
+open, out of draft, and has one approval, and we assume it lands for 0.8.
+Nothing here was run on that head.
 
-- **The `s3_compatible` credential (experimental, off by default).** Turned on
-  with `server.s3-compatible-storage.enabled=true`. The stack is #2170
-  `dfc1e454` (spec), #2171 `76801b61` (credential), #2172 `cdc1006b` (vending),
-  #2173 `466cf326` (Hadoop/CLI), #2174 `d45a106f` (tests), #2175 `557667da`
-  (Helm key) and #2169 `03dc48b1` (credentials stored as text).
-- **Secrets are encrypted at rest.** The secret access key is write-only,
-  encrypted with AES-256-GCM, and bound to its credential id and field. The key
-  is `UC_SERVER_CREDENTIAL_ENCRYPTION_KEY` (#2171).
-- **Vending, with STS.** With `assume_role`, UC calls AssumeRole at the
-  storage's `sts_endpoint`, or at the S3 endpoint when none is set. The session
-  policy is scoped to the path, with no KMS statement
-  (`AwsPolicyGenerator.generatePolicy(…, isS3Compatible)`) (#2172).
-- **Vending, without STS** (Ceph, Garage): `server.s3-compatible-storage.static-key-vending`
-  picks between two modes:
+- **The merged stack:** #2170 `dfc1e454` (spec), #2171 `76801b61`
+  (credential), #2172 `cdc1006b` (vending), #2173 `466cf326` (Hadoop/CLI),
+  #2174 `d45a106f` (tests), #2175 `557667da` (Helm key) and #2169 `03dc48b1`
+  (credentials stored as text).
+- **No longer experimental, no feature flag (#2289).** The
+  `server.s3-compatible-storage.enabled` property is removed, along with every
+  guard that read it, and the API drops its "EXPERIMENTAL" labels. The PR's own
+  reasoning: S3-compatible storage was never released, so the rename needs no
+  compatibility shim.
+- **The credential (#2289, #2346).** `s3_compatible_access_key` holds
+  `access_key_id` and the write-only `secret_access_key`, plus optional flat
+  `role_arn` and `sts_endpoint`. The nested `assume_role`, `s3_endpoint` and
+  `sts_region` are gone. `purpose: "STORAGE"` is now required on every
+  credential create; leaving it out is a 400 (#2346, `c20397b7`, merged).
+- **The location (#2289).** An external location on S3-compatible storage
+  carries `endpoint` (`http[s]://host[:port]`, no path, lowercased) and
+  `path_style_access`.
+  - **A missing or false `path_style_access` means virtual-hosted**, and the
+    bucket must then be a DNS label. A local RustFS or MinIO needs
+    `path_style_access: true`. UC's own harness sets it, and virtual-hosted
+    addressing isn't run against real storage.
+  - One credential can now serve locations on several storage hosts.
+  - Changing `endpoint` or `path_style_access` on a location in use needs
+    `force`.
+  - Schema steps `V17__external_location_endpoint` and
+    `V18__external_location_path_style_access`.
+- **Secrets are encrypted at rest.** The secret is encrypted with AES-256-GCM
+  and bound to its credential id and field, using
+  `server.credential-encryption-key` / `UC_SERVER_CREDENTIAL_ENCRYPTION_KEY`
+  (#2171). Since #2289, the key is read whenever it's set, and a malformed key
+  stops startup. Without a key, storing such a secret fails with
+  `FAILED_PRECONDITION`.
+- **Vending, with STS.** STS is on exactly when `role_arn` is set. UC calls
+  AssumeRole at `sts_endpoint`, or at the location's endpoint when none is set.
+  The session policy is scoped to the path, with no KMS statement
+  (`AwsPolicyGenerator.generatePolicy(…, isS3Compatible)`, #2172). MinIO
+  ignores the role but still needs an ARN-shaped value.
+- **Vending, without STS** (Ceph, Garage):
+  `server.s3-compatible-storage.static-key-vending` is unchanged by #2289. It
+  picks between:
   - `endpoint-only` (the default): engines bring their own keys.
   - `static-key`: clients get the key pair, refetched hourly.
-- **Region.** It's discovered with an anonymous `HeadBucket` and cached, with
-  `us-east-1` as the fallback.
-- **What the server tells engines.** Delta API config carries `s3.endpoint` and
-  `client.region`; Iceberg REST config adds `s3.path-style-access`.
+- **What a vend returns (#2289).** `TemporaryCredentials` gains
+  `external_location_settings.s3_compatible`, with `endpoint`, `region` and
+  `path_style_access`. It's set exactly when the path is on S3-compatible
+  storage. `AwsCredentials` carries keys only; `s3_endpoint` and `s3_region`
+  are removed. #2395 (draft, stacked on #2289) adds `external_location_id` to
+  the settings.
+- **Region.** It's discovered with an anonymous `HeadBucket`, addressed in the
+  location's style, and cached, with `us-east-1` as the fallback.
+- **What the server tells engines.** Delta API and Iceberg REST config both
+  carry `s3.endpoint`, `client.region` and `s3.path-style-access` (#2289).
 - **What engines do with it.** The Hadoop/Spark connector and the CLI set S3A
-  endpoint, region and path-style per bucket from the vend. That lets AWS S3
-  and local storage coexist (#2173).
+  endpoint, region and path style per bucket from the vend. That lets AWS S3
+  and local storage coexist (#2173). With #2289, they read these from
+  `external_location_settings`.
+- **CLI (#2289).** `credential create` drops `--s3_endpoint` and
+  `--s3_sts_region`, and `--s3_role_arn` sets `role_arn`. `external_location
+  create` gains `--endpoint` and `--path_style_access`.
 - **UC's own tests** run MinIO, SeaweedFS and RustFS with STS, and Ceph and
   Garage without (`server/src/test/.../teststorage`). A scope test checks that
   a vended session can't reach a sibling path, a prefix twin, or the bucket
   root. These suites run manually, not in CI (#2174).
-- **Assumed to land (open):** #2289 moves the endpoint from the credential to
-  the **external location**.
-  - It renames the credential to `s3_compatible_access_key`.
-  - It adds `addressing_style` (`PATH` | `VIRTUAL_HOSTED`).
-  - The CLI's `--s3_endpoint` becomes `external_location --endpoint`.
+- **Verified on our 0.8 preview image** (built from #2289's earlier head
+  `096cd9cc`, see #452): RustFS 1.0.1's own STS vends path-scoped keys with no
+  sts-shim. Re-check on an image built from the final head.
 
-  Don't write API or CLI samples until it merges. Related open PRs: #2264
-  (non-host bucket names), #2267 (shared region lookup), #2265 (Iceberg loads
-  without an ETag).
+  Write API and CLI samples against #2289's final shape above. Re-verify them
+  when it merges. Related open PRs: #2264 (non-host bucket names), #2267
+  (shared region lookup), #2265 (draft, Iceberg loads without an ETag).
 - **Related merged storage work:**
   - Server-side cache for vended credentials: #1958 `a9b66f6a`, #2007, with
     hit/miss metrics in #1991.
@@ -84,7 +121,8 @@ section overrides them where they conflict.
   - Local FileIO doesn't follow symlinks (#1972).
 - **GCS credentials (open; assume they land for 0.8):** #2273 (vend from
   storage credentials), #2260 (service-account key), #2379 (keyless
-  `gcp_server_identity`). Azure stays "Beyond 0.8" (roadmap #2327).
+  `gcp_server_identity`). All three are out of draft and were updated on
+  2026-11-30. Azure stays "Beyond 0.8" (roadmap #2327).
 
 **Runnable path and our environments.** Today `envs/uc-aws` (and `uc-local`,
 `uc-mlflow`) fake AWS:
@@ -93,10 +131,11 @@ section overrides them where they conflict.
   rejects and re-signs. Its wildcard expansion has been inert since 0.7.0
   (#1817).
 
-With `s3_compatible`, a new environment can run RustFS with its own STS and no
-shim. This needs a Trestle release:
-- the feature flag and encryption key in `server.properties`;
-- `s3_compatible` credential and location bootstrap;
+With `s3_compatible_access_key`, a new environment can run RustFS with its own
+STS and no shim. This needs a Trestle release:
+- the encryption key in `server.properties` (no feature flag since #2289);
+- bootstrap for an `s3_compatible_access_key` credential with `role_arn`, and a
+  location with `endpoint` and `path_style_access: true`;
 - the shim and AWS hostnames made optional.
 
 Keep `uc-aws` for the real-AWS `aws_iam_role` path. UC's harness pins RustFS
@@ -104,8 +143,13 @@ Keep `uc-aws` for the real-AWS `aws_iam_role` path. UC's harness pins RustFS
 
 **New open questions:**
 - Does a single vended endpoint resolve from the host, from in-network clients
-  and from the server? Today the AWS-hostname trick hides this.
-- Is "experimental" in 0.8 a word the post should lead with, or caveat?
+  and from the server? Today the AWS-hostname trick hides this. #2289 stores
+  the endpoint on the location and vends it to every reader as is.
+- ~~Is "experimental" a word the post should lead with?~~ Settled by #2289:
+  the labels are gone, so don't call it experimental unless the release notes
+  do.
+- Virtual-hosted is the default style. Should the post's local example explain
+  `path_style_access: true`, or let the Trestle environment hide it?
 
 ## 1. Hook / thesis
 

@@ -211,7 +211,8 @@ jobs:
           echo "VITE_NEON_AUTH_URL is set for the SPA build (value hidden)."
           # Build inside site/ so the Build Output tree lands at site/.vercel/
           # output/ (the generator + assembler resolve paths relative to site/).
-          # `build:vercel` reads NEON_FUNCTION_HOST to bake the /api rewrite. The
+          # `build:vercel` reads NEON_FUNCTION_HOST to bake the /api rewrite and
+          # VITE_NEON_AUTH_URL to bake the /auth one. The
           # emit/ package supplies the .md-twin emitter core, so install its deps.
           (cd emit && bun install --frozen-lockfile)
           (cd site && bun install --frozen-lockfile && NEON_FUNCTION_HOST="$NEON_FUNCTION_HOST" bun run build:vercel)

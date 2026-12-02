@@ -22,8 +22,16 @@ Deployment shape for v1:
   > `Authorization: Bearer` on every RPC (`site/src/lib/review-client.ts`), and the
   > Function **verifies that JWT against Neon Auth's JWKS** (`NEON_AUTH_URL`,
   > issuer/audience/EdDSA), trusting its `sub` + `email` claims — no session-token DB
-  > match, rotation-proof. There is therefore **no `/auth` rewrite** and no need for
-  > the API to see the cookie.
+  > match, rotation-proof. The API never needs to see the cookie.
+  >
+  > **`/auth` is same-origin so the session cookie is first-party.** The same
+  > generator emits an `/auth/*` rewrite to `VITE_NEON_AUTH_URL`, and deployed
+  > builds point the SDK at `<site origin>/auth`. Called on its own origin, Neon
+  > Auth's cookie is a third-party cookie, which Safari, Firefox, Brave, and Chrome
+  > incognito block: the OAuth verifier admits the user once, then the next session
+  > read (reload, new tab, JWT expiry) comes back empty and the gate asks them to
+  > sign in again. Local dev (`import.meta.env.DEV`) still calls the auth origin
+  > directly.
 - **Backend** — the Hono + Connect app in `server/`, deployed as a **Neon
   Function** (entrypoint `server/src/handler.ts`). It branches with the database:
   **one Neon branch per PR** for previews, plus the default branch for production.
@@ -81,10 +89,9 @@ own copy." Concretely:
   (the stable prod host) in the production workflow. It is passed straight into
   `build:vercel`; the Vercel env no longer carries it.
 
-> **No more `NEON_AUTH_BASE`.** There used to be an `/auth` same-origin rewrite that
-> needed the Neon Auth host wired into both GitHub and Vercel. The SPA now talks to
-> the auth origin directly (via `VITE_NEON_AUTH_URL`) and authenticates the API with
-> a bearer token, so that rewrite — and every copy of `NEON_AUTH_BASE` — is gone.
+> **No `NEON_AUTH_BASE`.** The `/auth` rewrite's destination is `VITE_NEON_AUTH_URL`,
+> which the Neon↔Vercel integration already injects into the build env, so there is
+> no separate auth-host variable to wire into GitHub or Vercel.
 
 > **Sign-in uses the Neon SDK, not a hosted URL.** `site/src/lib/auth-actions.ts`
 > uses Neon's official SDK (`@neondatabase/neon-js`): `createAuthClient(url)` →

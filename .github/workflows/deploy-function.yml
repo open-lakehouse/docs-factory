@@ -216,7 +216,8 @@ jobs:
           set -a; . .vercel/.env.production.local; set +a
           # The emit/ package supplies the .md-twin emitter core, so install its deps.
           (cd emit && bun install --frozen-lockfile)
-          # build:vercel reads NEON_FUNCTION_HOST to bake the /api rewrite.
+          # build:vercel reads NEON_FUNCTION_HOST to bake the /api rewrite and the
+          # sourced VITE_NEON_AUTH_URL to bake the /auth one.
           (cd site && bun install --frozen-lockfile && NEON_FUNCTION_HOST="$NEON_FUNCTION_HOST" bun run build:vercel)
           # `vercel deploy --prebuilt` reads .vercel/output relative to the CLI's
           # cwd — the repo root, where `vercel pull` linked the project. Move the

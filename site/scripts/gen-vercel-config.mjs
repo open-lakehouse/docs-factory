@@ -19,15 +19,19 @@
 // static JS bundle stays URL-free (review-client resolves to "/api"); only this
 // routing layer knows the real host.
 //
-// There is no `/auth` route: sign-in goes directly to the Neon Auth origin via
-// the SDK (VITE_NEON_AUTH_URL, injected by the Neon↔Vercel integration), and the
-// API is authenticated with a bearer token — not a same-origin cookie — so the
-// site never needs to proxy the auth endpoints.
+// `/auth` proxies Neon Auth so its session cookie is first-party. Called on its
+// own origin, Neon Auth's cookie is a third-party
+// cookie to this site, which Safari, Firefox, Brave, and Chrome incognito block.
+// The OAuth verifier still admits the user once, but the next session read
+// (reload, new tab, JWT expiry) finds no cookie and the gate signs them out.
 //
 // Env in:
 //   NEON_FUNCTION_HOST  host (no scheme) of the review Function for this env,
-//                       e.g. review-abc123.functions.neon.tech
-// Required; the script fails loudly rather than emit a placeholder.
+//                       e.g. review-abc123.functions.neon.tech. Required; the
+//                       script fails loudly rather than emit a placeholder.
+//   VITE_NEON_AUTH_URL  full Neon Auth URL incl. its `/<db>/auth` path, the same
+//                       value the SPA inlines. Unset → no `/auth` route, matching
+//                       the bundle, which then hides sign-in.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,11 +44,18 @@ const outPath = resolve(siteRoot, ".vercel/output/config.json");
 // the single source of the scheme.
 const stripHost = (v) => v.replace(/^https?:\/\//, "").replace(/\/+$/, "");
 
+/** The Neon Auth URL without a trailing slash, or undefined when unset/blank. */
+export function normalizeAuthUrl(v) {
+  const t = v?.trim().replace(/\/+$/, "");
+  return t ? t : undefined;
+}
+
 /**
  * Build the Build Output API v3 `routes` array (pure, for testing). Order matters:
  *   1. `/api/(.*)` proxies RPCs to the Function, stripping the `/api` prefix (the
- *      Hono app mounts Connect at root). MUST precede filesystem so POSTs aren't
- *      swallowed by the SPA fallback.
+ *      Hono app mounts Connect at root), and `/auth/(.*)` proxies Neon Auth (when
+ *      `authUrl` is set). Both MUST precede filesystem so POSTs aren't swallowed
+ *      by the SPA fallback.
  *   2. `.md` / `.py` / `.sh` / `.sql` header rules: noindex + Content-Type, with
  *      `continue: true` so the filesystem handler still serves the actual file.
  *   3. `handle: filesystem` serves the built static assets (incl. the .md twins
@@ -62,9 +73,10 @@ const stripHost = (v) => v.replace(/^https?:\/\//, "").replace(/\/+$/, "");
  *      catch-all.
  *   5. Catch-all → index.html (client-side routing).
  */
-export function buildRoutes({ fnHost }) {
+export function buildRoutes({ fnHost, authUrl }) {
   return [
     { src: "/api/(.*)", dest: `https://${fnHost}/$1` },
+    ...(authUrl ? [{ src: "/auth/(.*)", dest: `${authUrl}/$1` }] : []),
 
     {
       src: "/(.*)\\.md",
@@ -104,9 +116,10 @@ function main() {
     process.exit(1);
   }
   const fnHost = stripHost(functionHost);
+  const authUrl = normalizeAuthUrl(process.env.VITE_NEON_AUTH_URL);
   const config = {
     version: 3,
-    routes: buildRoutes({ fnHost }),
+    routes: buildRoutes({ fnHost, authUrl }),
   };
 
   // Serialize + self-validate (JSON.stringify can't produce invalid JSON, but keep
@@ -116,7 +129,8 @@ function main() {
 
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, rendered);
-  console.log(`gen-vercel-config: wrote .vercel/output/config.json (api→${fnHost}).`);
+  const authNote = authUrl ? `, auth→${new URL(authUrl).host}` : ", no /auth route";
+  console.log(`gen-vercel-config: wrote .vercel/output/config.json (api→${fnHost}${authNote}).`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

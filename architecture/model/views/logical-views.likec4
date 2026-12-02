@@ -65,7 +65,7 @@ views {
     include
       lakehouse.catalog, lakehouse.metadataStore,
       unityCatalogSpec, unityCatalogDeltaApiSpec, icebergRestSpec,
-      unityCatalogServer, lakekeeper, mangrove, postgresql,
+      unityCatalogServer, lakekeeper, mangrove, databricksUnityCatalog, postgresql, lakebase,
       unityCatalogCli, unityCatalogPythonSdk, unityCatalogJavaSdk, unityCatalogAi, unityCatalogLangChain, unityCatalogOpenAi, unityCatalogAnthropic, pyIceberg, icebergRust
     autoLayout LeftRight
   }
@@ -79,7 +79,7 @@ views {
       deltaSpec, icebergSpec, parquetSpec, s3Spec, azureBlobSpec, gcsSpec,
       deltaRs, pyIceberg, icebergRust, deltaSpark, icebergSparkRuntime, duckdbDelta, duckdbIceberg,
       objectStore, obstore,
-      rustfs, amazonS3, azurite, azureBlobStorage
+      rustfs, amazonS3, azurite, azureBlobStorage, neonObjectStorage
     autoLayout LeftRight
   }
 
@@ -93,20 +93,20 @@ views {
       lakehouse.governance.fineGrainedAccess,
       lakehouse.lineage, lakehouse.observability,
       openLineageSpec, otlpSpec,
-      unityCatalogServer, lakekeeper, hydrofoil, authelia, openPolicyAgent,
+      unityCatalogServer, lakekeeper, hydrofoil, authelia, openPolicyAgent, olaiPdp,
       headwaters, jaeger
     autoLayout LeftRight
   }
 
   view techPlatform {
     title "Technology — model tracking, notebooks, orchestration, sharing, and the gateway"
-    description "The platform capabilities beside the read path and what realizes them. Omnigent is agent tooling with no capability, Trestle the generator and environment tooling the estate is built with, and Envoy the gateway the docs environments route through."
+    description "The platform capabilities beside the read path and what realizes them. Omnigent and the Unity Catalog MCP server are agent tooling with no capability, Trestle the generator and environment tooling the estate is built with, and Envoy the gateway the docs environments route through."
 
     include
       lakehouse.modelTracking, lakehouse.interactiveDevelopment,
       lakehouse.orchestration, lakehouse.sharing,
       openSharingSpec,
-      mlflow, marimo, rivers, omnigent, trestle, envoy
+      mlflow, databricksMlflow, marimo, rivers, omnigent, ucMcp, trestle, envoy
     autoLayout LeftRight
   }
 

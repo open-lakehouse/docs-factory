@@ -9,7 +9,7 @@ runs from anywhere and is safe to re-run. The services, their routes and address
 ```mermaid
 flowchart LR
     n0(["<b>Clients</b>"]):::clients
-    n1["<b>Unity Catalog</b><br/>data catalog"]:::component
+    n1["<b>Unity Catalog (OSS)</b><br/>data catalog"]:::component
     n0 -->|":8080"| n1
     classDef clients fill:#f1f5f9,stroke:#64748b
     classDef gateway fill:#ede9fe,stroke:#7c3aed

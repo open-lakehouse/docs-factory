@@ -19,6 +19,7 @@ from __future__ import annotations
 import dataclasses
 import fcntl
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -79,6 +80,24 @@ class ComposeError(RuntimeError):
     """A ``docker compose`` command failed; carries its command and output."""
 
 
+def _minted_env(compose: Path) -> dict[str, str]:
+    """Values for the secrets a generated stack won't start without, where unset.
+
+    Fixed per environment rather than random: what MLflow seals under its key
+    passphrase can't be read after a restart with another one.
+    """
+    plan = compose.parent / "plan.json"
+    if not plan.is_file():
+        return {}
+    return {
+        secret["name"]: f"docs-factory-{compose.parent.name}"
+        for secret in json.loads(plan.read_text()).get("secrets") or []
+        if secret.get("required")
+        and secret.get("minted")
+        and not os.environ.get(secret["name"])
+    }
+
+
 def _docker_compose(compose: Path, *args: str, capture: bool = True) -> str:
     """Run ``docker compose -f <compose> <args>``; return its output.
 
@@ -88,7 +107,11 @@ def _docker_compose(compose: Path, *args: str, capture: bool = True) -> str:
     cmd = ["docker", "compose", "-f", str(compose), *args]
     out = subprocess.PIPE if capture else None
     proc = subprocess.run(
-        cmd, stdout=out, stderr=subprocess.STDOUT if capture else None, text=True
+        cmd,
+        stdout=out,
+        stderr=subprocess.STDOUT if capture else None,
+        text=True,
+        env={**os.environ, **_minted_env(compose)},
     )
     if proc.returncode != 0:
         raise ComposeError(

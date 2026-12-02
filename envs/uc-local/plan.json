@@ -4,16 +4,16 @@
   "state": "planned",
   "generator": {
     "name": "trestle",
-    "version": "0.0.14",
-    "revision": "186c2d65f7f53b8b9bee1ce905d188e7b0df07c0"
+    "version": "0.0.44",
+    "revision": "13b54d3b8c78b6ec8adbf966b68f6112c11625bb"
   },
   "catalog": {
-    "baseline": "olai-stack-topology@0.0.10",
+    "baseline": "olai-stack-topology@0.0.30",
     "manifests": [],
-    "digest": "sha256:ad4c35d2d1b7bd4e2b32d1cd86e83e4caac2dcc6f349629fc4347dfb683e40c6"
+    "digest": "sha256:c49f57569e2bd4b491ce66aef9a2d9064e607209dd89dc11bd8c781e6534c13c"
   },
   "recipe": {
-    "digest": "sha256:3f0db56201159eed9e456c4c88d2d80024a4591187ab3591b868d3dd925e8cc0"
+    "digest": "sha256:c9934a2b592892b303479b404c804027a344dbfe97b9750a1b4bd2cc07ba2d34"
   },
   "context": {
     "env_name": "uc-local",
@@ -64,7 +64,7 @@
             "resource": "relational_db",
             "name": "unitycatalog",
             "consumers": [
-              "unity-catalog"
+              "unity-catalog-oss"
             ]
           }
         ],
@@ -95,7 +95,7 @@
             "resource": "object_store",
             "name": "unity",
             "consumers": [
-              "unity-catalog"
+              "unity-catalog-oss"
             ]
           }
         ],
@@ -108,15 +108,16 @@
         ]
       },
       {
-        "id": "unity-catalog",
+        "id": "unity-catalog-oss",
         "model": "unityCatalogServer",
         "kind": "component",
-        "display_name": "Unity Catalog",
+        "display_name": "Unity Catalog (OSS)",
         "summary": "Open-source Unity Catalog server; Databricks-shaped REST API.",
         "category": "catalog",
         "role": "data_catalog",
         "placement": "container:unitycatalog",
         "cloud": null,
+        "api": "unity-catalog",
         "surfaces": [],
         "offers": [],
         "provisions": [],
@@ -133,15 +134,15 @@
       },
       {
         "kind": "access",
-        "key": "access:@clients→unity-catalog:8080",
+        "key": "access:@clients→unity-catalog-oss:8080",
         "from": "@clients",
-        "to": "unity-catalog",
+        "to": "unity-catalog-oss",
         "host_port": 8080
       },
       {
         "kind": "uses",
-        "key": "uses:unity-catalog→postgres:relational_db",
-        "from": "unity-catalog",
+        "key": "uses:unity-catalog-oss→postgres:relational_db",
+        "from": "unity-catalog-oss",
         "to": "postgres",
         "role": "relational_db",
         "protocol": "PostgreSQL",
@@ -151,8 +152,8 @@
       },
       {
         "kind": "uses",
-        "key": "uses:unity-catalog→rustfs:object_store",
-        "from": "unity-catalog",
+        "key": "uses:unity-catalog-oss→rustfs:object_store",
+        "from": "unity-catalog-oss",
         "to": "rustfs",
         "role": "object_store",
         "protocol": "S3",
@@ -195,17 +196,17 @@
     },
     {
       "name": "unitycatalog",
-      "component": "unity-catalog",
+      "component": "unity-catalog-oss",
       "kind": "service"
     },
     {
       "name": "unitycatalog-storage",
-      "component": "unity-catalog",
+      "component": "unity-catalog-oss",
       "kind": "sidecar"
     },
     {
       "name": "unitycatalog-mounts",
-      "component": "unity-catalog",
+      "component": "unity-catalog-oss",
       "kind": "init"
     }
   ],
@@ -279,7 +280,7 @@
         "depends_on": []
       }
     ],
-    "unity-catalog": [
+    "unity-catalog-oss": [
       {
         "name": "unitycatalog",
         "role": "data_catalog",
@@ -446,23 +447,23 @@
       "sensitive": false
     },
     {
-      "path": "modules/unity-catalog/compose.yaml",
+      "path": "modules/unity-catalog-oss/compose.yaml",
       "sensitive": false
     },
     {
-      "path": "modules/unity-catalog/secrets/server.properties",
+      "path": "modules/unity-catalog-oss/secrets/server.properties",
       "sensitive": false
     },
     {
-      "path": "modules/unity-catalog/secrets/hibernate.properties",
+      "path": "modules/unity-catalog-oss/secrets/hibernate.properties",
       "sensitive": false
     },
     {
-      "path": "modules/unity-catalog/storage.txt",
+      "path": "modules/unity-catalog-oss/storage.txt",
       "sensitive": false
     },
     {
-      "path": "modules/unity-catalog/bootstrap_storage.py",
+      "path": "modules/unity-catalog-oss/bootstrap_storage.py",
       "sensitive": false
     }
   ],

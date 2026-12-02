@@ -91,4 +91,28 @@ model {
     }
   }
 
+  databricksMlflow = implementation "MLflow (Databricks)" {
+    #service
+
+    description "The MLflow tracking server of a Databricks workspace."
+    link https://docs.databricks.com/en/mlflow/
+  }
+  databricksMlflow -[realizes]-> lakehouse.modelTracking {
+    #partial
+  }
+
+  // Agent tooling, like omnigent: deliberately no capability edge.
+  ucMcp = implementation "Unity Catalog MCP" {
+    #service
+
+    description "Unity Catalog tools for agents, served over MCP by mangrove's `uc` binary."
+
+    metadata {
+      sourceRepo "open-lakehouse/mangrove"
+      license "Apache-2.0"
+      language "Rust"
+    }
+  }
+  ucMcp -[consumes]-> unityCatalogSpec "calls the catalog through"
+
 }

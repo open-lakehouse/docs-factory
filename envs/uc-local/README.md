@@ -11,7 +11,7 @@ flowchart LR
     n0(["<b>Clients</b>"]):::clients
     n1["<b>Postgres</b><br/>relational db"]:::component
     n2["<b>RustFS</b><br/>object store"]:::component
-    n3["<b>Unity Catalog</b><br/>data catalog"]:::component
+    n3["<b>Unity Catalog (OSS)</b><br/>data catalog"]:::component
     n0 -->|":9000"| n2
     n0 -->|":8080"| n3
     n3 -->|"PostgreSQL: unitycatalog"| n1

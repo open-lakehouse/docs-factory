@@ -71,4 +71,13 @@ model {
   mangrove -[implements]-> unityCatalogDeltaApiSpec
   mangrove -[realizes]-> lakehouse.catalog
 
+  databricksUnityCatalog = implementation "Unity Catalog (Databricks)" {
+    #service
+
+    description "The Unity Catalog of a Databricks workspace."
+    link https://docs.databricks.com/en/data-governance/unity-catalog/
+  }
+  databricksUnityCatalog -[implements]-> unityCatalogSpec
+  databricksUnityCatalog -[realizes]-> lakehouse.catalog
+
 }

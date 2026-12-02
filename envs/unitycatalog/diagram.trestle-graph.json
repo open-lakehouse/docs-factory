@@ -21,15 +21,16 @@
         "resource_nouns": []
       },
       {
-        "id": "unity-catalog",
+        "id": "unity-catalog-oss",
         "model": "unityCatalogServer",
         "kind": "component",
-        "display_name": "Unity Catalog",
+        "display_name": "Unity Catalog (OSS)",
         "summary": "Open-source Unity Catalog server; Databricks-shaped REST API.",
         "category": "catalog",
         "role": "data_catalog",
         "placement": "container:unitycatalog",
         "cloud": null,
+        "api": "unity-catalog",
         "surfaces": [],
         "offers": [],
         "provisions": [],
@@ -39,9 +40,9 @@
     "edges": [
       {
         "kind": "access",
-        "key": "access:@clients→unity-catalog:8080",
+        "key": "access:@clients→unity-catalog-oss:8080",
         "from": "@clients",
-        "to": "unity-catalog",
+        "to": "unity-catalog-oss",
         "host_port": 8080
       }
     ]
@@ -54,8 +55,8 @@
     "client/container.env",
     "LAYOUT.md",
     "README.md",
-    "modules/unity-catalog/compose.yaml",
-    "modules/unity-catalog/secrets/server.properties"
+    "modules/unity-catalog-oss/compose.yaml",
+    "modules/unity-catalog-oss/secrets/server.properties"
   ],
   "deploy": [
     {

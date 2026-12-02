@@ -8,7 +8,7 @@
     "build": "bun build.mjs"
   },
   "dependencies": {
-    "@open-lakehouse/trestle-diagram": "0.5.2",
+    "@open-lakehouse/trestle-diagram": "0.16.1",
     "react": "19.2.7",
     "react-dom": "19.2.7"
   },

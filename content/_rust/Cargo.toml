@@ -7,7 +7,7 @@ repository.workspace = true
 publish = false
 
 [dependencies]
-deltalake = { version = "=1.1.2", features = ["datafusion"] }
+deltalake = { version = "=1.1.1", features = ["datafusion"] }
 # The DataFusion deltalake builds on; iceberg-datafusion must share it.
 datafusion = "55.3"
 # Unreleased: datafusion-iceberg's first release (0.12) is the one on DataFusion

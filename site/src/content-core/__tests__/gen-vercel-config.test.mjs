@@ -2,9 +2,10 @@
 // last, filesystem before catch-all; header rules use continue:true. Exercises
 // the pure buildRoutes().
 import { expect, test } from "bun:test";
-import { buildRoutes } from "../../../scripts/gen-vercel-config.mjs";
+import { buildRoutes, normalizeAuthUrl } from "../../../scripts/gen-vercel-config.mjs";
 
-const routes = buildRoutes({ fnHost: "review-abc.functions.neon.tech" });
+const AUTH_URL = "https://ep-abc.neonauth.us-east-2.aws.neon.tech/neondb/auth";
+const routes = buildRoutes({ fnHost: "review-abc.functions.neon.tech", authUrl: AUTH_URL });
 
 test("/api proxy is first and catch-all is last", () => {
   expect(routes[0].src).toBe("/api/(.*)");
@@ -60,4 +61,25 @@ test("companion-file misses 404 AFTER filesystem and BEFORE the SPA catch-all", 
     expect(idx).toBeGreaterThan(fsIdx);
     expect(idx).toBeLessThan(catchAll);
   }
+});
+
+test("/auth proxies Neon Auth, keeping its path, before the filesystem", () => {
+  // Same-origin so the Neon Auth session cookie is first-party (third-party
+  // cookie blocking otherwise signs users out on the next session read).
+  const authIdx = routes.findIndex((r) => r.src === "/auth/(.*)");
+  const fsIdx = routes.findIndex((r) => r.handle === "filesystem");
+  expect(routes[authIdx].dest).toBe(`${AUTH_URL}/$1`);
+  expect(authIdx).toBeGreaterThan(0);
+  expect(authIdx).toBeLessThan(fsIdx);
+});
+
+test("no /auth route without a Neon Auth URL", () => {
+  const bare = buildRoutes({ fnHost: "review-abc.functions.neon.tech" });
+  expect(bare.some((r) => r.src === "/auth/(.*)")).toBe(false);
+});
+
+test("normalizeAuthUrl trims trailing slashes and treats blank as unset", () => {
+  expect(normalizeAuthUrl(`${AUTH_URL}/`)).toBe(AUTH_URL);
+  expect(normalizeAuthUrl("  ")).toBeUndefined();
+  expect(normalizeAuthUrl(undefined)).toBeUndefined();
 });

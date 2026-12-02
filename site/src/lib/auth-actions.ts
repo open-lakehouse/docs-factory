@@ -15,13 +15,16 @@
 // https://ep-….neonauth.<region>.aws.neon.tech/<db>/auth. Until it's set the
 // client is undefined and the "Sign in" affordance is hidden.
 //
-// Why the API gets a *bearer token*, not the session cookie: Neon Auth sets its
-// session cookie on the AUTH origin (VITE_NEON_AUTH_URL's host). The API is a
-// different origin (the Neon Function, reached via the /api same-origin rewrite),
-// so that cookie is never sent to it — a cross-origin cookie the browser scopes
-// to the auth host. So we read the JWT client-side and send it as `Authorization:
-// Bearer` on every RPC; the server verifies it via JWKS (server/src/auth/
-// neon-auth.ts).
+// The session cookie: deployed builds talk to Neon Auth through the site's own
+// `/auth` rewrite (site/scripts/gen-vercel-config.mjs), never its origin directly.
+// Called on its own origin, Neon Auth's session cookie is a third-party cookie,
+// which Safari, Firefox, Brave, and Chrome incognito block: the OAuth verifier
+// admits the user once, then the next getSession (reload, new tab, JWT expiry)
+// finds no session and the gate asks them to sign in again.
+//
+// Why the API gets a *bearer token*, not that cookie: the Function behind `/api`
+// verifies Neon Auth JWTs and has no access to Better Auth sessions. So we read the JWT client-side and send it as `Authorization: Bearer`
+// on every RPC; the server verifies it via JWKS (server/src/auth/neon-auth.ts).
 //
 // The bearer IS the signed JWT (Better Auth's `set-auth-jwt`), not the opaque
 // session token. The Neon Auth adapter installs a Better Auth `onSuccess` hook
@@ -46,7 +49,10 @@ function authUrl(): string | undefined {
 // constructs nothing.
 let neonAuth: ReturnType<typeof makeNeonAuth> | undefined;
 function makeNeonAuth(url: string) {
-  return createInternalNeonAuth(url, { adapter: BetterAuthVanillaAdapter() });
+  // Deployed builds go through the same-origin `/auth` proxy so the session
+  // cookie is first-party (see "the session cookie" above); dev has no proxy.
+  const base = import.meta.env.DEV ? url : `${window.location.origin}/auth`;
+  return createInternalNeonAuth(base, { adapter: BetterAuthVanillaAdapter() });
 }
 function neonAuthInstance() {
   const url = authUrl();

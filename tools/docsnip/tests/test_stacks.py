@@ -63,3 +63,25 @@ def test_up_refuses_an_unknown_environment(tmp_path: Path):
     (tmp_path / "envs" / "uc" / "compose.yaml").write_text("services: {}\n")
     with pytest.raises(SystemExit, match="one of: uc"):
         stacks.up(tmp_path, "nope")
+
+
+def test_compose_supplies_a_fixed_minted_secret_unless_set(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    env_dir = tmp_path / "uc-mlflow"
+    env_dir.mkdir()
+    (env_dir / "plan.json").write_text(
+        json.dumps({"secrets": [{"name": "KEK", "required": True, "minted": True}]})
+    )
+    seen: list[dict] = []
+
+    def fake_run(cmd, **kwargs):
+        seen.append(kwargs["env"])
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(stacks.subprocess, "run", fake_run)
+    monkeypatch.delenv("KEK", raising=False)
+    stacks.compose_up(env_dir / "compose.yaml")
+    monkeypatch.setenv("KEK", "mine")
+    stacks.compose_up(env_dir / "compose.yaml")
+    assert [env["KEK"] for env in seen] == ["docs-factory-uc-mlflow", "mine"]

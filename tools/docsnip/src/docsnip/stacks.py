@@ -23,7 +23,7 @@ import os
 import subprocess
 import sys
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -45,7 +45,7 @@ class Stack:
 
 
 @contextmanager
-def lock() -> Iterator[None]:
+def lock() -> Generator[None]:
     """Hold the machine-wide environment lock, waiting for it if it's taken."""
     with LOCK.open("w") as fh:
         try:

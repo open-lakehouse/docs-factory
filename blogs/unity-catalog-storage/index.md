@@ -9,23 +9,29 @@ target: unitycatalog
 
 # Unity Catalog storage: credentials, external locations, and managed storage
 
-**Unity Catalog turns storage from a liability into a default-safe path.** Instead of
-scattering long-lived cloud keys and hand-maintaining bucket ACLs, you describe your
-storage with three small primitives — credentials, external locations, and managed
-storage — and let the catalog vend short-lived, downscoped access on demand. This post
-walks those primitives and ends with a local instance you can try yourself.
+**Unity Catalog manages and governs storage in the cloud or on-prem, and turns it from
+a liability into a default-safe path.** Instead of scattering long-lived keys and
+hand-maintaining bucket ACLs, you describe your storage with three small primitives —
+credentials, external locations, and managed storage — and let the catalog vend
+short-lived, downscoped access on demand. Unity Catalog 0.8 extends that to any
+S3-compatible store, such as MinIO or RustFS, so the same model now covers a rack in
+your data center or a container on your laptop. This post walks those primitives and
+ends with a local stack you can try yourself.
 
 ## Key takeaways
 
 - Almost everything in a lakehouse is **just files** — data, tables, notebooks, ML
   models, even agent extensions — so governing storage access is *the* foundational
-  problem, not a detail.
+  problem.
 - Unity Catalog models storage with three primitives: a **credential** (a secret for a
   bucket), an **external location** (a URL plus a credential), and **managed storage**
   (the catalog owns the physical layout so you don't have to).
 - **Grants** assign privileges to principals; **credential vending** then hands a
   client a short-lived, downscoped token instead of a long-lived key.
-- The payoff: powerful long-lived credentials live in exactly one place, users only
+- Unity Catalog 0.8 adds first-class **S3-compatible storage**: register a MinIO,
+  RustFS, or other S3-compatible bucket by its endpoint, and the catalog vends scoped
+  credentials for it just like it does for Amazon S3.
+- Powerful long-lived credentials live in exactly one place, users only
   ever hold short-lived downscoped ones, and a policy change takes effect almost
   immediately — no key rotation, no ACL sprawl.
 
@@ -135,88 +141,106 @@ adopting as the default:
 - A policy change propagates almost immediately — the longest delay is the lifetime of
   an already-vended token. No credential invalidation or rotation required.
 
+## S3-compatible storage
+
+Until now, a storage credential in open-source Unity Catalog was an AWS IAM role, and
+a store on your own hardware had to pretend to be AWS to take part in credential
+vending. Unity Catalog 0.8 makes any S3-compatible store a first-class citizen, so
+MinIO, Ceph, SeaweedFS, RustFS, or Garage get the same handrail as Amazon S3.
+
+It takes the same two primitives:
+
+- An **`s3_compatible_access_key` credential** holds the store's access key pair.
+  The secret is write-only, and the server encrypts it at rest. Add a `role_arn` and
+  the server calls the store's Security Token Service (STS) for every vend, handing
+  clients short-lived keys scoped to the path they asked for, never the stored pair.
+- An **external location** names the store's `endpoint` next to the bucket URL, and
+  whether requests put the bucket in the path (`path_style_access`), as most local
+  stores expect. Because the endpoint lives on the location, one credential can serve
+  buckets on several hosts.
+
+When a client asks for access, the vend carries the endpoint, region, and addressing
+style along with the keys, so engines like Spark and the Unity Catalog CLI configure
+themselves per bucket. Amazon S3 and a store in your basement can sit side by side in
+the same catalog.
+
 ## Try this at home
 
-You can run all of this locally against the open-source Unity Catalog. Start an
-instance with the project's Docker Compose setup (server on `:8080`, UI on `:3000`):
+You can run all of this on a laptop. The docs ship `uc-local`, a Docker Compose
+environment generated with [Trestle](https://github.com/open-lakehouse/trestle):
+Unity Catalog, PostgreSQL for its metadata, and RustFS as the S3-compatible store,
+with no gateway in front. Each service publishes its own port: Unity Catalog on
+`8080`, RustFS's S3 API on `9000`.
+
+```trestle uc-local
+Clients on the host reach Unity Catalog on port 8080 and RustFS on port 9000; Unity Catalog keeps its metadata in PostgreSQL and its files in RustFS
+```
+
+Download the environment and start it (you need Docker and
+[uv](https://docs.astral.sh/uv/)):
 
 ```bash
-docker compose up -d
+curl -fsSL https://unitycatalog.io/docs/env/uc-local.tar.gz | tar -xz
+cd uc-docs-env/uc-local
+docker compose up -d --wait
 ```
 
-<!-- TODO(verify): confirm the compose file / images against the pinned v0.5.0 ref
-before publish; the original draft used a `unitycatalog/unitycatalog:all-in-one`
-image that does not exist in-tree. See brief.md §9. For deployment options see
-https://docs.unitycatalog.io/server/deployment/ (verify the exact path). -->
+<!-- TODO(verify): uc-local runs Unity Catalog 0.7.0 today and fakes AWS for
+storage (aws_iam_role, internal Envoy, sts-shim). Re-run snippets/try_storage.sh once
+it runs 0.8 with RustFS's own STS and an s3_compatible credential (docs-factory #439),
+and fill its Verified: line. Open: should the post explain path_style_access, or should
+the environment hide it (brief.md, 0.8 refresh)? -->
 
-Define a convenience alias so you can drive the `uc` CLI without a local build:
+::::journey
+### Point the CLI at the server
 
-```bash
-alias uc='docker run -it --network="host" unitycatalog/unitycatalog:latest ./bin/uc --server http://localhost:8080'
+The Unity Catalog CLI ships in the server image, so run it there. Inside the stack,
+RustFS answers at `http://rustfs:9000`.
+
+```bash file=./snippets/try_storage.sh start=start:cli end=end:cli
 ```
 
-For the example to be meaningful you need real storage to persist to, so create an S3
-bucket and an IAM role UC can assume.
+### Create a bucket
 
-<!-- TODO: minimal, verified S3 + IAM-role setup steps. The doc pointed at
-unitycatalog PR #1374 ("IAM everywhere") but that PR was closed unmerged, so its
-example is not in-tree — write a minimal verified setup or link one that landed.
-See brief.md §9/§10. -->
+The stack's own bucket is already registered, so make a fresh one with RustFS's
+root keys. This is the last time you'll touch them by hand.
 
-Register the credential (note the underscore flags):
-
-```bash
-uc credential create \
-  --name my-s3-credential \
-  --aws_iam_role_arn arn:aws:iam::123456789012:role/my-data-role
+```bash file=./snippets/try_storage.sh start=start:bucket end=end:bucket
 ```
 
-Register the bucket as an external location that uses it:
+### Register the credential
 
-```bash
-uc external-location create \
-  --name my-s3-data \
-  --url s3://my-bucket/data \
-  --credential_name my-s3-credential
+Hand the key pair to Unity Catalog once. The role ARN turns on STS, so clients only
+ever get short-lived keys scoped to a path.
+
+```bash file=./snippets/try_storage.sh start=start:credential end=end:credential
 ```
 
-Now point Spark at the catalog to read and write through UC. This uses UC's Spark
-catalog with OAuth, vending credentials for the external location on demand:
+### Register the external location
 
-```python
-builder = (
-    pyspark.sql.SparkSession.builder.appName("external-credential")
-    .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension")
-    .config("spark.sql.catalog.spark_catalog", "io.unitycatalog.spark.UCSingleCatalog")
-    .config(
-        f"spark.sql.catalog.{catalog_name}", "io.unitycatalog.spark.UCSingleCatalog"
-    )
-    .config(f"spark.sql.catalog.{catalog_name}.uri", f"{workspace_url}")
-    .config(f"spark.sql.catalog.{catalog_name}.auth.type", "oauth")
-    .config(
-        f"spark.sql.catalog.{catalog_name}.auth.oauth.uri",
-        f"https://accounts.cloud.databricks.com/oidc/accounts/{account_id}/v1/token",
-    )
-    .config(f"spark.sql.catalog.{catalog_name}.auth.oauth.clientId", clientId)
-    .config(f"spark.sql.catalog.{catalog_name}.auth.oauth.clientSecret", secret)
-    .config("spark.hadoop.fs.s3.impl", "org.apache.hadoop.fs.s3a.S3AFileSystem")
-    .config("spark.sql.defaultCatalog", catalog_name)
-)
+Point a location at the bucket, with the endpoint and path-style addressing a local
+store needs.
 
-extra_packages = [
-    "io.unitycatalog:unitycatalog-spark_2.13:0.5.0",
-    "org.apache.hadoop:hadoop-aws:3.4.2",
-]
-
-spark = configure_spark_with_delta_pip(
-    builder, extra_packages=extra_packages
-).getOrCreate()
+```bash file=./snippets/try_storage.sh start=start:location end=end:location
 ```
 
-<!-- TODO(verify): the artifact may carry a Spark-version qualifier
-(unitycatalog-spark_<spark>_2.13) at v0.5.0; confirm the exact coordinate and that
-0.5.0 / hadoop-aws 3.4.2 are what a reader should use. Extract to snippets/ and run
-it before publish. See brief.md §9. -->
+### Give a catalog managed storage
+
+Set the catalog's storage root inside the location, and Unity Catalog lays out every
+managed table and volume beneath it.
+
+```bash file=./snippets/try_storage.sh start=start:catalog end=end:catalog
+```
+
+### Write and read through vended credentials
+
+Create a table in the bucket, write sample rows, and read them back. The CLI holds
+no storage keys: for each call it asks Unity Catalog for temporary credentials scoped
+to the table's path.
+
+```bash file=./snippets/try_storage.sh start=start:table end=end:table
+```
+::::
 
 ## Summary: make the safe path the default
 
@@ -228,12 +252,11 @@ governed access across the whole estate:
 - Users only ever use short-lived, downscoped credentials to reach tables and volumes.
 - Managed storage keeps the on-disk layout well-structured — and it should be your
   default, not an afterthought.
+- Since 0.8, all of this works the same on S3-compatible storage, in the cloud or
+  on-prem.
 
 Credential vending is one of three governance patterns I've argued for at the platform
 level; if you want the theory behind *why* the catalog should vend rather than hand out
 keys, see [Trust in your Open Lakehouse](../trust-in-your-open-lakehouse/). Then go
-reach for the handrail: run the local instance above, register your own external
-location, and make vended, downscoped access the default in your platform.
-
-<!-- CTA note: primary CTA is "run OSS UC locally + adopt vending as default";
-secondary is the Trust post. Finalize once the "try this at home" steps are verified. -->
+reach for the handrail: start `uc-local`, register your own bucket, and make vended,
+downscoped access the default in your platform.

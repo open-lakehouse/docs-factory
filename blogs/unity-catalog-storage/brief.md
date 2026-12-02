@@ -33,6 +33,11 @@ section overrides them where they conflict.
 - **§5 outline.** Add a section "S3-compatible storage" `[code]` after "Grants
   and credential vending". Rewrite "Try this at home" `[code]` on a local
   RustFS (or MinIO) with STS, run from a Trestle environment.
+  *Drafted 2026-12-02 (review threads 01a2374c/01a2374f):* both sections are in
+  `index.md`. "Try this at home" runs on `envs/uc-local` (Compose, PostgreSQL,
+  RustFS, no gateway) and uses only the UC CLI, in `snippets/try_storage.sh`.
+  The Spark/OAuth sample is dropped. The CLI flags come from #2289 at
+  `279e4214`. Not run yet: uc-local is still on 0.7.0 and needs #439.
 - **§6 sources.** Re-pin from `v0.5.0` to `v0.8.0`; until it's tagged, use
   `f59e83d3`. The original pointers are now three releases stale.
 - **§9 verification.** The 0.5-era CLI and Spark notes need redoing against

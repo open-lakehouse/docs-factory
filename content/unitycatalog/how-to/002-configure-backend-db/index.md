@@ -19,7 +19,7 @@ start.
 
 :::prerequisites
 - A PostgreSQL database that the server can reach, and a role that owns it. This
-  page uses PostgreSQL 16.
+  page uses PostgreSQL 18.
 :::
 
 ## Create the database
@@ -81,7 +81,7 @@ It runs the server next to a `db` PostgreSQL service, with its data in the
 `postgres-data` volume. The server's `hibernate.properties` names that
 database:
 
-```properties file=../../../../envs/uc-aws/modules/unity-catalog/secrets/hibernate.properties title="modules/unity-catalog/secrets/hibernate.properties"
+```properties file=../../../../envs/uc-aws/modules/unity-catalog-oss/secrets/hibernate.properties title="modules/unity-catalog-oss/secrets/hibernate.properties"
 ```
 
 The server starts with an empty metastore. The sample catalog `unity` lives in

@@ -39,7 +39,7 @@
             "resource": "relational_db",
             "name": "unitycatalog",
             "consumers": [
-              "unity-catalog"
+              "unity-catalog-oss"
             ]
           }
         ],
@@ -70,7 +70,7 @@
             "resource": "object_store",
             "name": "unity",
             "consumers": [
-              "unity-catalog"
+              "unity-catalog-oss"
             ]
           }
         ],
@@ -83,15 +83,16 @@
         ]
       },
       {
-        "id": "unity-catalog",
+        "id": "unity-catalog-oss",
         "model": "unityCatalogServer",
         "kind": "component",
-        "display_name": "Unity Catalog",
+        "display_name": "Unity Catalog (OSS)",
         "summary": "Open-source Unity Catalog server; Databricks-shaped REST API.",
         "category": "catalog",
         "role": "data_catalog",
         "placement": "container:unitycatalog",
         "cloud": null,
+        "api": "unity-catalog",
         "surfaces": [],
         "offers": [],
         "provisions": [],
@@ -108,15 +109,15 @@
       },
       {
         "kind": "access",
-        "key": "access:@clients→unity-catalog:8080",
+        "key": "access:@clients→unity-catalog-oss:8080",
         "from": "@clients",
-        "to": "unity-catalog",
+        "to": "unity-catalog-oss",
         "host_port": 8080
       },
       {
         "kind": "uses",
-        "key": "uses:unity-catalog→postgres:relational_db",
-        "from": "unity-catalog",
+        "key": "uses:unity-catalog-oss→postgres:relational_db",
+        "from": "unity-catalog-oss",
         "to": "postgres",
         "role": "relational_db",
         "protocol": "PostgreSQL",
@@ -126,8 +127,8 @@
       },
       {
         "kind": "uses",
-        "key": "uses:unity-catalog→rustfs:object_store",
-        "from": "unity-catalog",
+        "key": "uses:unity-catalog-oss→rustfs:object_store",
+        "from": "unity-catalog-oss",
         "to": "rustfs",
         "role": "object_store",
         "protocol": "S3",
@@ -155,11 +156,11 @@
     "modules/rustfs/compose.yaml",
     "modules/rustfs/.env/rustfs.env",
     "modules/rustfs/sts_shim.py",
-    "modules/unity-catalog/compose.yaml",
-    "modules/unity-catalog/secrets/server.properties",
-    "modules/unity-catalog/secrets/hibernate.properties",
-    "modules/unity-catalog/storage.txt",
-    "modules/unity-catalog/bootstrap_storage.py"
+    "modules/unity-catalog-oss/compose.yaml",
+    "modules/unity-catalog-oss/secrets/server.properties",
+    "modules/unity-catalog-oss/secrets/hibernate.properties",
+    "modules/unity-catalog-oss/storage.txt",
+    "modules/unity-catalog-oss/bootstrap_storage.py"
   ],
   "deploy": [
     {

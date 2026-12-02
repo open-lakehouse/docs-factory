@@ -91,6 +91,10 @@
             "via": []
           },
           {
+            "id": "ucMcp",
+            "via": []
+          },
+          {
             "id": "unityCatalogAi",
             "via": []
           },
@@ -120,6 +124,10 @@
           }
         ],
         "catalog": [
+          {
+            "id": "databricksUnityCatalog",
+            "via": []
+          },
           {
             "id": "mangrove",
             "via": []
@@ -181,6 +189,10 @@
           }
         ],
         "catalog": [
+          {
+            "id": "databricksUnityCatalog",
+            "via": []
+          },
           {
             "id": "mangrove",
             "via": []

@@ -20,18 +20,18 @@ deployment {
       instanceOf rustfs
     }
 
-    unityCatalog = service "unitycatalog" {
+    unityCatalogOss = service "unitycatalog" {
       #generated
       description "Open-source Unity Catalog server; Databricks-shaped REST API."
-      metadata { trestleModule "unity-catalog" }
+      metadata { trestleModule "unity-catalog-oss" }
       instanceOf unityCatalogServer
     }
 
-    ucLocal.unityCatalog -[uses]-> ucLocal.postgres "PostgreSQL" {
-      metadata { trestleEdge "uses:unity-catalog→postgres:relational_db" }
+    ucLocal.unityCatalogOss -[uses]-> ucLocal.postgres "PostgreSQL" {
+      metadata { trestleEdge "uses:unity-catalog-oss→postgres:relational_db" }
     }
-    ucLocal.unityCatalog -[uses]-> ucLocal.rustfs "S3" {
-      metadata { trestleEdge "uses:unity-catalog→rustfs:object_store" }
+    ucLocal.unityCatalogOss -[uses]-> ucLocal.rustfs "S3" {
+      metadata { trestleEdge "uses:unity-catalog-oss→rustfs:object_store" }
     }
   }
 }

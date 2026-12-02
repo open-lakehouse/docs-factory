@@ -9,16 +9,16 @@ runs from anywhere and is safe to re-run. The services, their routes and address
 ```mermaid
 flowchart LR
     n0(["<b>Clients</b>"]):::clients
-    n3["<b>Unity Catalog</b><br/>data catalog"]:::component
+    n3["<b>Unity Catalog (OSS)</b><br/>data catalog"]:::component
     subgraph cloud0["Hosted"]
         n1["<b>Amazon S3</b><br/>object store"]:::external
     end
-    subgraph cloud1["neon"]
+    subgraph cloud1["Neon"]
         n2["<b>Hosted Postgres</b><br/>relational db"]:::external
     end
     n0 -->|":8080"| n3
-    n3 -->|"PostgreSQL: unitycatalog"| n2
-    n3 -->|"S3: unity"| n1
+    n3 -->|"PostgreSQL: unitycatalog · token"| n2
+    n3 -->|"S3: unity · token"| n1
     classDef clients fill:#f1f5f9,stroke:#64748b
     classDef gateway fill:#ede9fe,stroke:#7c3aed
     classDef component fill:#eff6ff,stroke:#2563eb

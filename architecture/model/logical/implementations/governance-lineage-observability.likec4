@@ -68,4 +68,21 @@ model {
   jaeger -[realizes]-> lakehouse.observability "realizes tracing"
   jaeger -[consumes]-> otlpSpec "receives traces via"
 
+  // First-party: breakwater's Cedar decision point behind olai-auth's
+  // /v1/authorize, for services that authorize their own callers.
+  olaiPdp = implementation "olai policy decision point" {
+    #service
+
+    description "Cedar policy decision point for services that authorize their own callers, in a container or as a Neon Function."
+
+    metadata {
+      sourceRepo "open-lakehouse/breakwater"
+      license "Apache-2.0"
+      language "Rust"
+    }
+  }
+  olaiPdp -[realizes]-> lakehouse.governance.authorization "decides access policy" {
+    #partial
+  }
+
 }

@@ -79,4 +79,21 @@ model {
   azureBlobStorage -[implements]-> azureBlobSpec
   azureBlobStorage -[realizes]-> lakehouse.objectStorage
 
+  neonObjectStorage = implementation "Neon Object Storage" {
+    #infra
+
+    description "The S3-compatible object storage of a Neon branch; the branch supplies its keys."
+    link https://neon.com
+  }
+  neonObjectStorage -[implements]-> s3Spec
+  neonObjectStorage -[realizes]-> lakehouse.objectStorage
+
+  lakebase = implementation "Lakebase" {
+    #infra
+
+    description "The managed Postgres of a Databricks workspace."
+    link https://www.databricks.com/product/lakebase
+  }
+  lakebase -[realizes]-> lakehouse.metadataStore
+
 }

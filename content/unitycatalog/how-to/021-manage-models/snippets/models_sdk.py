@@ -22,6 +22,7 @@ MLflow registers on the page; this script creates them itself first.
 
 Start the environment from `uc-docs-env/uc-mlflow`:
 
+    export MLFLOW_CRYPTO_KEK_PASSPHRASE="${MLFLOW_CRYPTO_KEK_PASSPHRASE:-$(openssl rand -base64 32)}"
     docker compose up -d --wait
 
 Then run this script:

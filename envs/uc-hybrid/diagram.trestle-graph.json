@@ -30,6 +30,7 @@
         "role": "object_store",
         "placement": "external:https://your-account.r2.cloudflarestorage.com",
         "cloud": "",
+        "cloud_name": "Hosted",
         "surfaces": [],
         "offers": [
           "S3"
@@ -39,7 +40,7 @@
             "resource": "object_store",
             "name": "unity",
             "consumers": [
-              "unity-catalog"
+              "unity-catalog-oss"
             ]
           }
         ],
@@ -61,6 +62,7 @@
         "role": "relational_db",
         "placement": "external:tcp://ep-your-project.us-east-2.aws.neon.tech:5432",
         "cloud": "neon",
+        "cloud_name": "Neon",
         "surfaces": [],
         "offers": [
           "PostgreSQL"
@@ -70,7 +72,7 @@
             "resource": "relational_db",
             "name": "unitycatalog",
             "consumers": [
-              "unity-catalog"
+              "unity-catalog-oss"
             ]
           }
         ],
@@ -83,15 +85,16 @@
         ]
       },
       {
-        "id": "unity-catalog",
+        "id": "unity-catalog-oss",
         "model": "unityCatalogServer",
         "kind": "component",
-        "display_name": "Unity Catalog",
+        "display_name": "Unity Catalog (OSS)",
         "summary": "Open-source Unity Catalog server; Databricks-shaped REST API.",
         "category": "catalog",
         "role": "data_catalog",
         "placement": "container:unitycatalog",
         "cloud": null,
+        "api": "unity-catalog",
         "surfaces": [],
         "offers": [],
         "provisions": [],
@@ -101,32 +104,34 @@
     "edges": [
       {
         "kind": "access",
-        "key": "access:@clients→unity-catalog:8080",
+        "key": "access:@clients→unity-catalog-oss:8080",
         "from": "@clients",
-        "to": "unity-catalog",
+        "to": "unity-catalog-oss",
         "host_port": 8080
       },
       {
         "kind": "uses",
-        "key": "uses:unity-catalog→hosted-postgres:relational_db",
-        "from": "unity-catalog",
+        "key": "uses:unity-catalog-oss→hosted-postgres:relational_db",
+        "from": "unity-catalog-oss",
         "to": "hosted-postgres",
         "role": "relational_db",
         "protocol": "PostgreSQL",
         "resources": [
           "unitycatalog"
-        ]
+        ],
+        "auth": "token"
       },
       {
         "kind": "uses",
-        "key": "uses:unity-catalog→aws-s3:object_store",
-        "from": "unity-catalog",
+        "key": "uses:unity-catalog-oss→aws-s3:object_store",
+        "from": "unity-catalog-oss",
         "to": "aws-s3",
         "role": "object_store",
         "protocol": "S3",
         "resources": [
           "unity"
-        ]
+        ],
+        "auth": "token"
       }
     ]
   },
@@ -137,7 +142,9 @@
     "client/container.env",
     "LAYOUT.md",
     "README.md",
-    "modules/unity-catalog/storage.txt",
+    "modules/unity-catalog-oss/compose.yaml",
+    "modules/unity-catalog-oss/storage.txt",
+    "modules/unity-catalog-oss/bootstrap_storage.py",
     "deploy/aws-s3-buckets.sh",
     "deploy/hosted-postgres-server.sh",
     "deploy/hosted-postgres-databases.sh"

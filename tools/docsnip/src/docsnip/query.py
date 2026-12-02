@@ -679,7 +679,9 @@ def impact(idx: Index, ident: str) -> dict:
         }
     )
     pages = {
-        idx.scripts[s].page for s in scripts if s in idx.scripts and idx.scripts[s].page
+        page
+        for page in (idx.scripts[s].page for s in scripts if s in idx.scripts)
+        if page
     }
     pages |= {f for f in files if f in idx.pages}
     citing = (

@@ -27,24 +27,24 @@ deployment {
       instanceOf rustfs
     }
 
-    unityCatalog = service "unitycatalog" {
+    unityCatalogOss = service "unitycatalog" {
       #generated
       description "Open-source Unity Catalog server; Databricks-shaped REST API."
-      metadata { trestleModule "unity-catalog" }
+      metadata { trestleModule "unity-catalog-oss" }
       instanceOf unityCatalogServer
     }
 
-    ucAws.envoy -[flows]-> ucAws.unityCatalog ":8080 /api/2.1/unity-catalog, /unity-catalog" {
-      metadata { trestleEdge "route:envoy→unity-catalog:8080" }
+    ucAws.envoy -[flows]-> ucAws.unityCatalogOss ":8080 /api/2.1/unity-catalog, /unity-catalog" {
+      metadata { trestleEdge "route:envoy→unity-catalog-oss:8080" }
     }
     ucAws.envoy -[flows]-> ucAws.rustfs ":9000 /" {
       metadata { trestleEdge "route:envoy→rustfs:9000" }
     }
-    ucAws.unityCatalog -[uses]-> ucAws.postgres "PostgreSQL" {
-      metadata { trestleEdge "uses:unity-catalog→postgres:relational_db" }
+    ucAws.unityCatalogOss -[uses]-> ucAws.postgres "PostgreSQL" {
+      metadata { trestleEdge "uses:unity-catalog-oss→postgres:relational_db" }
     }
-    ucAws.unityCatalog -[uses]-> ucAws.rustfs "S3" {
-      metadata { trestleEdge "uses:unity-catalog→rustfs:object_store" }
+    ucAws.unityCatalogOss -[uses]-> ucAws.rustfs "S3" {
+      metadata { trestleEdge "uses:unity-catalog-oss→rustfs:object_store" }
     }
   }
 }

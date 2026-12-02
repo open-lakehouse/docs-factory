@@ -91,6 +91,10 @@
             "via": []
           },
           {
+            "id": "ucMcp",
+            "via": []
+          },
+          {
             "id": "unityCatalogAi",
             "via": []
           },
@@ -120,6 +124,10 @@
           }
         ],
         "catalog": [
+          {
+            "id": "databricksUnityCatalog",
+            "via": []
+          },
           {
             "id": "mangrove",
             "via": []
@@ -181,6 +189,10 @@
           }
         ],
         "catalog": [
+          {
+            "id": "databricksUnityCatalog",
+            "via": []
+          },
           {
             "id": "mangrove",
             "via": []
@@ -597,7 +609,7 @@
       ],
       "rollup": [],
       "projects": {
-        "unitycatalog": "55.1"
+        "unitycatalog": "55.3"
       }
     },
     "cli": {

@@ -20,18 +20,18 @@ deployment {
       instanceOf postgresql
     }
 
-    unityCatalog = service "unitycatalog" {
+    unityCatalogOss = service "unitycatalog" {
       #generated
       description "Open-source Unity Catalog server; Databricks-shaped REST API."
-      metadata { trestleModule "unity-catalog" }
+      metadata { trestleModule "unity-catalog-oss" }
       instanceOf unityCatalogServer
     }
 
-    ucHybrid.unityCatalog -[uses]-> ucHybrid.hostedPostgres "PostgreSQL" {
-      metadata { trestleEdge "uses:unity-catalog→hosted-postgres:relational_db" }
+    ucHybrid.unityCatalogOss -[uses]-> ucHybrid.hostedPostgres "PostgreSQL" {
+      metadata { trestleEdge "uses:unity-catalog-oss→hosted-postgres:relational_db" }
     }
-    ucHybrid.unityCatalog -[uses]-> ucHybrid.awsS3 "S3" {
-      metadata { trestleEdge "uses:unity-catalog→aws-s3:object_store" }
+    ucHybrid.unityCatalogOss -[uses]-> ucHybrid.awsS3 "S3" {
+      metadata { trestleEdge "uses:unity-catalog-oss→aws-s3:object_store" }
     }
   }
 }

@@ -31,6 +31,7 @@ test("an authored entry reads as written", () => {
     files: null,
     deploy: [],
     deploySetup: null,
+    mintedEnv: [],
   });
 });
 
@@ -62,6 +63,7 @@ test("a generated entry takes ports, client env, services, files, and deploy ste
     files: ["compose.yaml"],
     deploy: [{ order: 1, phase: "start", id: "up", title: "Start", instructions: "x" }],
     deploySetup: null,
+    mintedEnv: [],
   });
 });
 

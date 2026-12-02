@@ -2,8 +2,8 @@
   "format": "docs-factory-trestle-context",
   "version": 1,
   "catalog": {
-    "baseline": "olai-stack-topology@0.0.10",
-    "digest": "sha256:ad4c35d2d1b7bd4e2b32d1cd86e83e4caac2dcc6f349629fc4347dfb683e40c6"
+    "baseline": "olai-stack-topology@0.0.30",
+    "digest": "sha256:c49f57569e2bd4b491ce66aef9a2d9064e607209dd89dc11bd8c781e6534c13c"
   },
   "modules": {
     "authelia": {
@@ -35,6 +35,24 @@
         "azureBlobSpec"
       ]
     },
+    "databricks-mlflow": {
+      "title": "MLflow (Databricks)",
+      "role": "experiment_tracking",
+      "model": "databricksMlflow"
+    },
+    "databricks-unity-catalog": {
+      "title": "Unity Catalog (Databricks)",
+      "role": "data_catalog",
+      "model": "databricksUnityCatalog",
+      "implements": [
+        "unityCatalogSpec"
+      ]
+    },
+    "egress-gateway": {
+      "title": "Egress gateway",
+      "role": "egress",
+      "model": "envoy"
+    },
     "envoy": {
       "title": "Envoy",
       "role": "gateway",
@@ -58,6 +76,11 @@
       "role": "tracing",
       "model": "jaeger"
     },
+    "lakebase": {
+      "title": "Lakebase",
+      "role": "relational_db",
+      "model": "lakebase"
+    },
     "marimo": {
       "title": "marimo",
       "role": "notebooks",
@@ -67,6 +90,19 @@
       "title": "MLflow",
       "role": "experiment_tracking",
       "model": "mlflow"
+    },
+    "neon-storage": {
+      "title": "Neon Object Storage",
+      "role": "object_store",
+      "model": "neonObjectStorage",
+      "implements": [
+        "s3Spec"
+      ]
+    },
+    "olai-pdp": {
+      "title": "olai policy decision point",
+      "role": "policy",
+      "model": "olaiPdp"
     },
     "omnigent": {
       "title": "Omnigent",
@@ -104,12 +140,25 @@
         "s3Spec"
       ]
     },
-    "unity-catalog": {
-      "title": "Unity Catalog",
+    "uc-mcp": {
+      "title": "Unity Catalog MCP",
+      "model": "ucMcp"
+    },
+    "unity-catalog-oss": {
+      "title": "Unity Catalog (OSS)",
       "role": "data_catalog",
       "model": "unityCatalogServer",
       "implements": [
         "icebergRestSpec",
+        "unityCatalogDeltaApiSpec",
+        "unityCatalogSpec"
+      ]
+    },
+    "unity-catalog-rs": {
+      "title": "Unity Catalog (Rust)",
+      "role": "data_catalog",
+      "model": "mangrove",
+      "implements": [
         "unityCatalogDeltaApiSpec",
         "unityCatalogSpec"
       ]
@@ -129,6 +178,9 @@
     "data_catalog": {
       "target": "lakehouse.catalog",
       "scope": "full"
+    },
+    "egress": {
+      "unmapped": "infrastructure"
     },
     "experiment_tracking": {
       "target": "lakehouse.modelTracking",
@@ -214,6 +266,34 @@
         "https://github.com/Azure/Azurite"
       ]
     },
+    "databricksMlflow": {
+      "kind": "implementation",
+      "title": "MLflow (Databricks)",
+      "description": "The MLflow tracking server of a Databricks workspace.",
+      "links": [
+        "https://docs.databricks.com/en/mlflow/"
+      ]
+    },
+    "databricksUnityCatalog": {
+      "kind": "implementation",
+      "title": "Unity Catalog (Databricks)",
+      "description": "The Unity Catalog of a Databricks workspace.",
+      "links": [
+        "https://docs.databricks.com/en/data-governance/unity-catalog/"
+      ],
+      "assets": [
+        "lakehouse.namespace",
+        "lakehouse.table",
+        "lakehouse.sqlView",
+        "lakehouse.metricView",
+        "lakehouse.volume",
+        "lakehouse.function",
+        "lakehouse.mlModel",
+        "lakehouse.agentSkill",
+        "lakehouse.credential",
+        "lakehouse.externalLocation"
+      ]
+    },
     "envoy": {
       "kind": "implementation",
       "title": "Envoy",
@@ -244,6 +324,14 @@
       "description": "Open source distributed tracing backend: collects, stores, and visualizes traces.",
       "links": [
         "https://www.jaegertracing.io"
+      ]
+    },
+    "lakebase": {
+      "kind": "implementation",
+      "title": "Lakebase",
+      "description": "The managed Postgres of a Databricks workspace.",
+      "links": [
+        "https://www.databricks.com/product/lakebase"
       ]
     },
     "lakehouse.agentSkill": {
@@ -352,6 +440,26 @@
       "title": "Volume",
       "description": "A volume names a directory of arbitrary files (images, PDFs,\ncheckpoints) in object storage so the catalog can govern access to it.\nIt is metadata only: the volume stores nothing itself, and its files\nstay at the path it names."
     },
+    "mangrove": {
+      "kind": "implementation",
+      "title": "mangrove",
+      "description": "Pluggable framework for Unity Catalog APIs: governs securables, serves resource facts, and vends short-lived scoped credentials after an authorize check.",
+      "links": [
+        "https://github.com/open-lakehouse/mangrove"
+      ],
+      "assets": [
+        "lakehouse.namespace",
+        "lakehouse.table",
+        "lakehouse.sqlView",
+        "lakehouse.metricView",
+        "lakehouse.volume",
+        "lakehouse.function",
+        "lakehouse.mlModel",
+        "lakehouse.agentSkill",
+        "lakehouse.credential",
+        "lakehouse.externalLocation"
+      ]
+    },
     "marimo": {
       "kind": "implementation",
       "title": "marimo",
@@ -370,6 +478,19 @@
       "assets": [
         "lakehouse.mlModel"
       ]
+    },
+    "neonObjectStorage": {
+      "kind": "implementation",
+      "title": "Neon Object Storage",
+      "description": "The S3-compatible object storage of a Neon branch; the branch supplies its keys.",
+      "links": [
+        "https://neon.com"
+      ]
+    },
+    "olaiPdp": {
+      "kind": "implementation",
+      "title": "olai policy decision point",
+      "description": "Cedar policy decision point for services that authorize their own callers, in a container or as a Neon Function."
     },
     "omnigent": {
       "kind": "implementation",
@@ -442,6 +563,11 @@
       "links": [
         "https://docs.aws.amazon.com/AmazonS3/latest/API/Welcome.html"
       ]
+    },
+    "ucMcp": {
+      "kind": "implementation",
+      "title": "Unity Catalog MCP",
+      "description": "Unity Catalog tools for agents, served over MCP by mangrove's `uc` binary."
     },
     "unityCatalogDeltaApiSpec": {
       "kind": "openSpecification",

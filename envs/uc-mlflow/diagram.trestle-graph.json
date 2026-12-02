@@ -37,14 +37,14 @@
             "protocols": [],
             "exposes": [
               {
-                "module": "unity-catalog",
+                "module": "unity-catalog-oss",
                 "endpoint": "rest",
                 "kind": "api",
                 "prefix": "/api/2.1/unity-catalog",
                 "gated": false
               },
               {
-                "module": "unity-catalog",
+                "module": "unity-catalog-oss",
                 "endpoint": "rest_alias",
                 "kind": "api",
                 "prefix": "/unity-catalog",
@@ -134,7 +134,7 @@
             "resource": "relational_db",
             "name": "unitycatalog",
             "consumers": [
-              "unity-catalog"
+              "unity-catalog-oss"
             ]
           },
           {
@@ -172,7 +172,7 @@
             "resource": "object_store",
             "name": "amzn-s3-demo-bucket",
             "consumers": [
-              "unity-catalog"
+              "unity-catalog-oss"
             ]
           },
           {
@@ -192,15 +192,16 @@
         ]
       },
       {
-        "id": "unity-catalog",
+        "id": "unity-catalog-oss",
         "model": "unityCatalogServer",
         "kind": "component",
-        "display_name": "Unity Catalog",
+        "display_name": "Unity Catalog (OSS)",
         "summary": "Open-source Unity Catalog server; Databricks-shaped REST API.",
         "category": "catalog",
         "role": "data_catalog",
         "placement": "container:unitycatalog",
         "cloud": null,
+        "api": "unity-catalog",
         "surfaces": [],
         "offers": [],
         "provisions": [],
@@ -239,9 +240,9 @@
       },
       {
         "kind": "route",
-        "key": "route:envoy→unity-catalog:8080",
+        "key": "route:envoy→unity-catalog-oss:8080",
         "from": "envoy",
-        "to": "unity-catalog",
+        "to": "unity-catalog-oss",
         "host_port": 8080,
         "gated": false
       },
@@ -263,8 +264,8 @@
       },
       {
         "kind": "uses",
-        "key": "uses:unity-catalog→postgres:relational_db",
-        "from": "unity-catalog",
+        "key": "uses:unity-catalog-oss→postgres:relational_db",
+        "from": "unity-catalog-oss",
         "to": "postgres",
         "role": "relational_db",
         "protocol": "PostgreSQL",
@@ -274,8 +275,8 @@
       },
       {
         "kind": "uses",
-        "key": "uses:unity-catalog→rustfs:object_store",
-        "from": "unity-catalog",
+        "key": "uses:unity-catalog-oss→rustfs:object_store",
+        "from": "unity-catalog-oss",
         "to": "rustfs",
         "role": "object_store",
         "protocol": "S3",
@@ -307,9 +308,9 @@
       },
       {
         "kind": "uses",
-        "key": "uses:mlflow→unity-catalog:data_catalog",
+        "key": "uses:mlflow→unity-catalog-oss:data_catalog",
         "from": "mlflow",
-        "to": "unity-catalog",
+        "to": "unity-catalog-oss",
         "role": "data_catalog",
         "protocol": "HTTP",
         "resources": []
@@ -334,11 +335,11 @@
     "modules/rustfs/compose.yaml",
     "modules/rustfs/.env/rustfs.env",
     "modules/rustfs/sts_shim.py",
-    "modules/unity-catalog/compose.yaml",
-    "modules/unity-catalog/secrets/server.properties",
-    "modules/unity-catalog/secrets/hibernate.properties",
-    "modules/unity-catalog/storage.txt",
-    "modules/unity-catalog/bootstrap_storage.py",
+    "modules/unity-catalog-oss/compose.yaml",
+    "modules/unity-catalog-oss/secrets/server.properties",
+    "modules/unity-catalog-oss/secrets/hibernate.properties",
+    "modules/unity-catalog-oss/storage.txt",
+    "modules/unity-catalog-oss/bootstrap_storage.py",
     "modules/mlflow/compose.yaml",
     "modules/mlflow/.env/mlflow.env",
     "modules/mlflow/seed_gateway.py",
@@ -350,16 +351,32 @@
     {
       "order": 1,
       "phase": "configure",
+      "module": "mlflow",
+      "id": "kek",
+      "title": "Set the AI Gateway's key passphrase",
+      "instructions": "MLflow seals the provider keys and tokens its AI Gateway stores with a passphrase, read from\n`MLFLOW_CRYPTO_KEK_PASSPHRASE` in the environment of the process that starts the stack. Compose\npasses it through to the server; it is never written into this directory, and without it the\nstack doesn't start. Generate one once and keep it: keys sealed under it can't be read with\nanother.\n\n```sh\nexport MLFLOW_CRYPTO_KEK_PASSPHRASE=\"$(openssl rand -base64 32)\"\n```\n\nWith trestle's state store, keep it in the keychain instead (`<target>` is the workspace or\nenvironment, as for any `trestle var set`):\n`openssl rand -base64 32 | trestle var set <target> --secret MLFLOW_CRYPTO_KEK_PASSPHRASE`.\n\nAn environment made before the passphrase was required sealed its keys under\n`lakehouse-dev-kek`: set that value to keep them, or delete the gateway's secrets in the MLflow\nUI and let the next start store them again."
+    },
+    {
+      "order": 2,
+      "phase": "configure",
       "id": "local-credentials",
       "title": "Set the services' own credentials",
       "instructions": "The services the stack runs use these credentials. Unless `secrets.env` sets them, they are fixed development values, the same in every environment.\n\n| Credential | Name in `secrets.env` |\n| --- | --- |\n| Postgres superuser password | `LOCAL_POSTGRES_PASSWORD` |\n| RustFS root access key | `LOCAL_RUSTFS_ACCESS_KEY` |\n| RustFS root secret key | `LOCAL_RUSTFS_SECRET_KEY` |\n\nTo replace them with random ones, add them to `secrets.env` and render again. Rendering writes each value into every file that uses it (`.env`, `modules/*/.env/`, `modules/*/secrets/`):\n\n```bash\ncat >> secrets.env <<EOF\nLOCAL_POSTGRES_PASSWORD=$(openssl rand -hex 32)\nLOCAL_RUSTFS_ACCESS_KEY=$(openssl rand -hex 10)\nLOCAL_RUSTFS_SECRET_KEY=$(openssl rand -hex 20)\nEOF\ntrestle env render .\n```\n\nDo this before the first start. Services keep the credentials they first started with in their persisted data (under the data root, `.data/` by default), so a later change also needs that data removed, or the credential changed inside the service."
     },
     {
-      "order": 2,
+      "order": 3,
       "phase": "start",
       "id": "up",
       "title": "Start the stack",
       "instructions": "Start every service and wait until each one is healthy:\n\n```bash\ndocker compose up -d --wait\n```\n\nThe gateway then serves the stack at <http://localhost:8080>. [LAYOUT.md](LAYOUT.md) lists every route and address."
+    },
+    {
+      "order": 4,
+      "phase": "verify",
+      "module": "mlflow",
+      "id": "traces",
+      "title": "Find the AI Gateway's traces",
+      "instructions": "Each call through the AI Gateway (`/ai-gateway/…` at the gateway, see [LAYOUT.md](LAYOUT.md)) is\nrecorded as a trace in MLflow. The traces of an endpoint go to its own experiment, named\n`gateway/<endpoint>` (e.g. `gateway/claude-opus-5-5`), not to `Default`: open it under\n**Experiments**, then **Traces**. The `mlflow-gateway-init` job creates every endpoint with\ntracing on, and turns it back on at each start if it was switched off.\n\nThe server logs `Failed to send trace to MLflow backend: When an mlflow-artifacts URI was\nsupplied, …` for each call. That warning is harmless: MLflow has already stored the trace's\nspans in its database and only fails to write an extra copy to artifact storage."
     }
   ]
 }

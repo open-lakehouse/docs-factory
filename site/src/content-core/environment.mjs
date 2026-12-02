@@ -28,11 +28,16 @@ export function archiveUrl(key, archiveBase) {
  * The reader's commands for one registry entry: download its archive, start
  * the stack from its folder, export its client env. `bundle` is the folder the
  * archive extracts into, `archiveBase` the absolute URL the archives sit under.
+ * A secret the stack won't start without (`mintedEnv`) is generated first,
+ * keeping a value the shell already has: what it seals can't be read with another.
  */
 export function startCommands(key, env, { bundle, archiveBase }) {
   const { dir, flag } = composeParts(key);
   return [
     `curl -fsSL ${archiveUrl(key, archiveBase)} | tar -xz`,
+    ...(env.mintedEnv ?? []).map(
+      (name) => `export ${name}="\${${name}:-$(openssl rand -base64 32)}"`,
+    ),
     `cd ${bundle}/${dir} && docker compose ${flag}up -d --wait`,
     ...exportLines(env.clientEnv),
   ];

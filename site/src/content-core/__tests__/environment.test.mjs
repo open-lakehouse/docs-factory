@@ -36,6 +36,17 @@ test("the default compose starts without -f", () => {
   expect(env.stop).toBe("docker compose down");
 });
 
+test("a secret the stack needs is generated before it starts, unless already set", () => {
+  const registry = { "uc-mlflow/compose.yaml": { title: "MLflow", mintedEnv: ["KEK"] } };
+  const env = pageEnvironment([py("uc-mlflow/compose.yaml")], { ...OPTS, registry });
+  expect(env.commands).toEqual([
+    "curl -fsSL https://d.io/env/uc-mlflow.tar.gz | tar -xz",
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: a shell expansion, not a template
+    'export KEK="${KEK:-$(openssl rand -base64 32)}"',
+    "cd uc-docs-env/uc-mlflow && docker compose up -d --wait",
+  ]);
+});
+
 test("a variant passes -f and exports its client env", () => {
   const shell = { kind: "shell", environment: "unitycatalog/compose.aws.yaml" };
   const env = pageEnvironment([py("unitycatalog/compose.aws.yaml"), shell], OPTS);

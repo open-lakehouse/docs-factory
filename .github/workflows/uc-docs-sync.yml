@@ -50,14 +50,14 @@ jobs:
       OWNED: src/content/docs src/generated/docs src/vendor/docs-plugins public/docs
       MANIFEST: src/generated/docs/.docs-emit.json
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The PR body lists the source commits since the last merged sync.
           fetch-depth: 0
           persist-credentials: false
 
       - uses: ./.github/actions/bun-setup
-      - uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
       - uses: ./.github/actions/pypi-public
       # The emitter exports runnable scripts via `uv run docsnip scripts --json`.
       - name: Sync Python env (docsnip)
@@ -74,7 +74,7 @@ jobs:
 
       - name: Mint upstream token
         id: app-token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.UC_DOCS_APP_CLIENT_ID }}
           private-key: ${{ secrets.UC_DOCS_APP_PRIVATE_KEY }}
@@ -83,7 +83,7 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
 
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ vars.UC_DOCS_UPSTREAM_REPO }}
           ref: main

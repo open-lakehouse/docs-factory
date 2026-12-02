@@ -22,6 +22,7 @@ The regions are what a reader types into `python -m asyncio`, step by step.
 
 Start the environment from `uc-docs-env/uc-mlflow`:
 
+    export MLFLOW_CRYPTO_KEK_PASSPHRASE="${MLFLOW_CRYPTO_KEK_PASSPHRASE:-$(openssl rand -base64 32)}"
     docker compose up -d --wait
 
 Then run this script:

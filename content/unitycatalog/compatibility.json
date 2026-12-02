@@ -148,7 +148,7 @@
     {
       "key": "datafusion-rust",
       "label": "DataFusion · Rust",
-      "version": "55.1",
+      "version": "55.3",
       "package": "datafusion",
       "model": "datafusion",
       "via": null,
@@ -5299,7 +5299,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "55.1",
+              "version": "55.3",
               "api": "Catalog::list_namespaces",
               "note": null
             }
@@ -5443,7 +5443,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "55.1",
+              "version": "55.3",
               "api": "Catalog::create_namespace",
               "note": null
             }
@@ -5620,7 +5620,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "55.1",
+              "version": "55.3",
               "api": "Catalog::drop_namespace",
               "note": null
             }
@@ -5803,7 +5803,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "55.1",
+              "version": "55.3",
               "api": "CREATE TABLE",
               "note": null
             },
@@ -5818,7 +5818,7 @@
               "ready": false,
               "works": true,
               "fails": null,
-              "version": "55.1",
+              "version": "55.3",
               "api": "DataFusion CREATE TABLE",
               "note": null
             }
@@ -5965,7 +5965,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "55.1",
+              "version": "55.3",
               "api": "INSERT INTO",
               "note": null
             },
@@ -5980,7 +5980,7 @@
               "ready": false,
               "works": true,
               "fails": null,
-              "version": "55.1",
+              "version": "55.3",
               "api": "DataFusion INSERT INTO",
               "note": null
             }
@@ -6163,7 +6163,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "55.1",
+              "version": "55.3",
               "api": "SELECT",
               "note": null
             },
@@ -6178,7 +6178,7 @@
               "ready": false,
               "works": true,
               "fails": null,
-              "version": "55.1",
+              "version": "55.3",
               "api": "DataFusion SELECT",
               "note": null
             }
@@ -6325,7 +6325,7 @@
               "ready": true,
               "works": false,
               "fails": "UPDATE not supported",
-              "version": "55.1",
+              "version": "55.3",
               "api": null,
               "note": null
             }
@@ -6472,7 +6472,7 @@
               "ready": true,
               "works": false,
               "fails": "DELETE not supported",
-              "version": "55.1",
+              "version": "55.3",
               "api": null,
               "note": null
             }
@@ -6700,7 +6700,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "55.1",
+              "version": "55.3",
               "api": "Catalog::rename_table",
               "note": null
             }
@@ -6989,7 +6989,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "55.1",
+              "version": "55.3",
               "api": "Catalog::drop_table",
               "note": null
             }

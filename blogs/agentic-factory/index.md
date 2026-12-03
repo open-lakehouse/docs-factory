@@ -15,4 +15,8 @@ control plane around them is right, so that's where verification goes. We model
 the control plane, check our Rust against the model, and then point the same
 model at Unity Catalog servers we didn't write.
 
+The other half is what the agents build. The plan settles the design before
+anything is dispatched, so implementing agents only execute, and a run can
+add work but not design without a person.
+
 The outline, the sources and the open questions are in [`brief.md`](brief.md).

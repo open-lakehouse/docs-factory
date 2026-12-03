@@ -247,7 +247,9 @@ construct. Heading ids are the section anchors.
 and, when one page owns it, that page's identity, `content_hash` and status. Its
 schema is [`schema/review-manifest.v1.schema.json`](schema/review-manifest.v1.schema.json).
 The output is a pure function of the commit, so two runs are byte-identical.
-`--no-companions` skips the docs sites and blog targets. Tests:
+`--no-companions` skips the docs sites and blog targets. On every push to `main`,
+[`review-manifest.yml`](../.github/workflows/review-manifest.yml) uploads the
+bundle to the staging review volume, `manifest.json` last. Tests:
 `bun test __tests__/review`.
 
 ## Prerequisites

@@ -1,0 +1,166 @@
+# Upload the review bundle for every commit on main (ADR-0004).
+#
+# `emit/targets/review.mjs` renders the bundle; this copies it to the staging
+# volume at $REVIEW_VOLUME/<sha>/, every other file first and manifest.json
+# last, so a manifest marks a complete upload. A SHA that already has one is
+# skipped: bundles are immutable. Then it tells olai-matrix which commit to
+# test. Registering the bundle with olai-sigint waits behind
+# REVIEW_REGISTER_SIGINT until its IngestService exists.
+#
+# The upload signs in as olai-docs-factory-ci through GitHub OIDC. Its
+# federation policy accepts only this repository's main branch, so the upload
+# job must not name an `environment`: that would change the token's subject
+# (lakehouse-data docs/deployment.md#review-ingest-identities).
+
+name: Review manifest
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One run per commit: a re-dispatch waits for the push run, then skips. Grouping
+# by SHA keeps a burst of merges from cancelling each other's pending runs.
+concurrency:
+  group: review-manifest-${{ github.sha }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      uploaded: ${{ steps.upload.outputs.uploaded }}
+    env:
+      DATABRICKS_AUTH_TYPE: github-oidc
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+      REVIEW_VOLUME: ${{ vars.REVIEW_VOLUME }}
+      SHA: ${{ github.sha }}
+    steps:
+      - name: Check the configuration
+        run: |
+          missing=""
+          for v in DATABRICKS_HOST DATABRICKS_CLIENT_ID REVIEW_VOLUME; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::repository variables not set:$missing"
+            exit 1
+          fi
+
+      - uses: databricks/setup-cli@fd84cdb63e22900ca8c4d6055792f7ead9d6e5fb # v1.29.0
+
+      # Listing the volume proves the sign-in works, so a failure below means
+      # the bundle really is missing.
+      - name: Skip a SHA that already has a bundle
+        id: existing
+        run: |
+          databricks fs ls "dbfs:${REVIEW_VOLUME}" > /dev/null
+          listing=$(databricks fs ls "dbfs:${REVIEW_VOLUME}/${SHA}" --output json 2> /dev/null || echo '[]')
+          if jq -e 'map(.name | split("/") | last) | index("manifest.json") != null' <<< "$listing" > /dev/null; then
+            echo "::notice::${REVIEW_VOLUME}/${SHA} already has a manifest.json; skipping"
+            echo "complete=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "complete=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.existing.outputs.complete != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Each page's sitemap <lastmod> is its last commit's date.
+          fetch-depth: 0
+          persist-credentials: false
+      - if: steps.existing.outputs.complete != 'true'
+        uses: ./.github/actions/bun-setup
+      - if: steps.existing.outputs.complete != 'true'
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+      - if: steps.existing.outputs.complete != 'true'
+        uses: ./.github/actions/pypi-public
+
+      # docsnip lists the runnable scripts; site/'s likec4 renders the views'
+      # Mermaid; content-core resolves its imports from site/node_modules.
+      - name: Build the review bundle
+        if: steps.existing.outputs.complete != 'true'
+        run: |
+          uv sync --package docsnip
+          (cd site && bun install --frozen-lockfile)
+          cd emit && bun install --frozen-lockfile
+          bun targets/review.mjs --out "$RUNNER_TEMP/bundle"
+          test "$(jq -r .git_sha "$RUNNER_TEMP/bundle/manifest.json")" = "$SHA"
+
+      - name: Upload, manifest.json last
+        id: upload
+        if: steps.existing.outputs.complete != 'true'
+        run: |
+          mv "$RUNNER_TEMP/bundle/manifest.json" "$RUNNER_TEMP/manifest.json"
+          # --overwrite only matters after a run that died mid-upload: a
+          # directory with a manifest.json is never written again.
+          databricks fs cp -r --overwrite "$RUNNER_TEMP/bundle" "dbfs:${REVIEW_VOLUME}/${SHA}/"
+          databricks fs cp --overwrite "$RUNNER_TEMP/manifest.json" "dbfs:${REVIEW_VOLUME}/${SHA}/manifest.json"
+          echo "uploaded=true" >> "$GITHUB_OUTPUT"
+          echo "Uploaded $(jq '.files | length' "$RUNNER_TEMP/manifest.json") files to ${REVIEW_VOLUME}/${SHA}/" >> "$GITHUB_STEP_SUMMARY"
+
+      # Off until olai-sigint serves IngestService.RegisterManifest. The Apps
+      # proxy takes a workspace OAuth token, minted here from the job's GitHub
+      # OIDC token through the same federation policy the CLI uses.
+      - name: Register the manifest with olai-sigint
+        if: vars.REVIEW_REGISTER_SIGINT == 'true' && steps.upload.outputs.uploaded == 'true'
+        env:
+          SIGINT_URL: ${{ vars.SIGINT_URL }}
+        run: |
+          audience="${DATABRICKS_HOST%/}/oidc/v1/token"
+          id_token=$(curl -fsS -H "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${audience}" | jq -r .value)
+          token=$(curl -fsS -X POST "${DATABRICKS_HOST%/}/oidc/v1/token" \
+            --data-urlencode "grant_type=urn:ietf:params:oauth:grant-type:token-exchange" \
+            --data-urlencode "subject_token_type=urn:ietf:params:oauth:token-type:jwt" \
+            --data-urlencode "subject_token=${id_token}" \
+            --data-urlencode "client_id=${DATABRICKS_CLIENT_ID}" \
+            --data-urlencode "scope=all-apis" | jq -r .access_token)
+          echo "::add-mask::${token}"
+          # RegisterManifest is idempotent per SHA, so a retried run is harmless.
+          curl -fsS -X POST "${SIGINT_URL%/}/olai.sigint.v1.IngestService/RegisterManifest" \
+            -H "Authorization: Bearer ${token}" \
+            -H "Content-Type: application/json" \
+            --data "$(jq -cn --arg sha "$SHA" '{sha: $sha}')"
+
+  notify-matrix:
+    needs: upload
+    if: needs.upload.outputs.uploaded == 'true'
+    runs-on: ubuntu-latest
+    # Holds the uc-docs-sync GitHub App's credentials. This job doesn't sign in
+    # to Databricks, so naming an environment is fine here.
+    environment: uc-docs-sync
+    permissions: {}
+    steps:
+      # Fails when the App isn't installed on olai-matrix; that skips the
+      # dispatch with a warning instead of failing the upload's run.
+      - name: Mint an olai-matrix token
+        id: app-token
+        continue-on-error: true
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.UC_DOCS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.UC_DOCS_APP_PRIVATE_KEY }}
+          owner: open-lakehouse
+          repositories: olai-matrix
+          permission-contents: write
+
+      - name: No olai-matrix token
+        if: steps.app-token.outcome != 'success'
+        run: echo "::warning::The uc-docs-sync GitHub App can't mint a token for open-lakehouse/olai-matrix (not installed there?); skipping the dispatch."
+
+      - name: Dispatch docs-factory-main to olai-matrix
+        if: steps.app-token.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          gh api repos/open-lakehouse/olai-matrix/dispatches \
+            -f event_type=docs-factory-main \
+            -f "client_payload[sha]=${SHA}"

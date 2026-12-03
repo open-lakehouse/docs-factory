@@ -224,6 +224,10 @@ jobs:
       # The docs-site emitter's sync/diff, nav projection, and page rendering.
       - name: docs-site emitter tests
         run: cd emit && bun test docs
+      # The review bundle (ADR-0004): a fixture page against the manifest schema,
+      # then the whole repository with its companions.
+      - name: review bundle tests
+        run: cd emit && bun test __tests__/review
       # A moved API pin needs its spec vendored (`just api-specs`), or emit fails.
       - name: Vendored API specs match the pins
         run: cd emit && bun docs/api-specs.mjs --check

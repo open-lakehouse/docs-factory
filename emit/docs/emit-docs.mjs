@@ -87,6 +87,7 @@ import { apiEntries, apiIndexRoute, vendoredSpecs } from "./api.mjs";
 import { apiOperations, renderApiTwin } from "./api-reference.mjs";
 import {
   conceptEnvironments,
+  llmsLine,
   renderConcepts,
   renderHomeTwin,
   renderLlmsFull,
@@ -225,8 +226,19 @@ function homeCanonical(identity, homes) {
   return home ? canonicalUrl(identity, home.origin, home.hrefFor) : null;
 }
 
-export async function emitDocs({ site: config, drafts = false, homes = DOCS_SITES }) {
-  const isIncluded = (meta) => isEmitted(meta, { drafts });
+/**
+ * Render one site in memory. `select` overrides which pages are emitted (the
+ * review bundle passes every page, private ones included, so a reviewer sees each
+ * page's companions). `companions` maps each emitted page's key to the files a
+ * reader of this site gets for it, and its llms.txt line.
+ */
+export async function emitDocs({
+  site: config,
+  drafts = false,
+  homes = DOCS_SITES,
+  select = null,
+}) {
+  const isIncluded = select ?? ((meta) => isEmitted(meta, { drafts }));
   // `base` is the site's mount path ("" at its host's root). Routes carry it;
   // `root` is where the files a reader downloads live.
   const base = config.base ?? "";
@@ -424,6 +436,7 @@ export async function emitDocs({ site: config, drafts = false, homes = DOCS_SITE
     const environments = new Map();
     const search = [];
     const manifestPages = {};
+    const companions = {};
     let hasLikeC4 = false;
     let hasTrestle = false;
     let likec4Exported = false;
@@ -633,6 +646,17 @@ export async function emitDocs({ site: config, drafts = false, homes = DOCS_SITE
         sections: renderedSections(renderedBody),
         outputs: [`${paths.content}${file}`, `public${twinPath(route)}`],
       };
+      companions[`${identity.project}/${identity.bucket}/${identity.slug}`] = {
+        page: `${paths.content}${file}`,
+        twin: `public${twinPath(route)}`,
+        scripts: [
+          ...new Set(owned.flatMap((s) => [s.fetchUrl, ...s.helpers.map((h) => h.fetchUrl)])),
+        ].map((url) => `public${url}`),
+        environment: environment ? `public${environment.bundleUrl.slice(origin.length)}` : null,
+        // Images and diagram snapshots this page ships live under its asset base.
+        assetPrefix: `public${assetBase}/`,
+        llms: null,
+      };
     }
     if (links.errors.size) {
       const list = [...links.errors].join("\n  ");
@@ -751,6 +775,10 @@ export async function emitDocs({ site: config, drafts = false, homes = DOCS_SITE
         const canonical = canonicalOf(e.identity);
         return { ...e, canonical, twin: `${canonical}.md` };
       });
+    for (const e of entries) {
+      const c = companions[`${e.identity.project}/${e.identity.bucket}/${e.identity.slug}`];
+      if (c) c.llms = llmsLine(e);
+    }
     files.set(
       `public${base}/llms.txt`,
       renderLlmsIndex(entries, {
@@ -822,7 +850,7 @@ export async function emitDocs({ site: config, drafts = false, homes = DOCS_SITE
       if (errors.length) throw new Error(`redirects:\n  ${errors.join("\n  ")}`);
     }
 
-    return { files, manifestPages };
+    return { files, manifestPages, companions };
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

@@ -213,6 +213,43 @@ site config (`docs/sites/<site>.mjs`) holds the project and the URL scheme.
 Design: [`docs/design/docs-site-emission.md`](../docs/design/docs-site-emission.md).
 Tests: `bun test docs`.
 
+## Review bundle (`targets/review.mjs`)
+
+`just emit review [--out DIR]` (`bun targets/review.mjs`) writes the review bundle
+for HEAD, the contract between docs-factory and any review host
+([ADR-0004](../docs/decisions/ADR-0004-review-bundle-contract.md)). It is a third
+driver, over the whole repository rather than one draft or one project, and
+writes to `dist/review/<sha>/` by default. Every page under `content/` and
+`blogs/` is included, in every status:
+
+```
+pages/docs/<project>/<bucket>/<slug>/   page.json, source.md, sources/<repo path>
+pages/blogs/<slug>/                     the same, plus emitted/<target>/ and emitted/md-twin/
+companions/<site>/                      everything emitDocs writes for the site, every page selected,
+                                        and llms/<project>/<bucket>/<slug>.txt (the page's llms.txt line)
+nav/<project>/                          nav.yml as authored, nav.json resolved
+compatibility/<project>/                compatibility.json
+architecture/dist/                      the committed model export
+manifest.json                           written last
+```
+
+`page.json` holds the frontmatter, the sections (anchor, fingerprint, heading,
+level, Merkle `node_hash` / `subtree_hash`) and Merkle tree from content-core's
+`entryFor`, the version manifest's code, plus the snippet refs, the page's
+companions, and the page as a hast tree (`review/hast.mjs`). Custom constructs
+stay named elements: `journey` / `journey-step`, `compatibility-grid`,
+`engine-coverage`, `engine-support`, `likec4-view`, `trestle-diagram`,
+`code-block` (`file`, `start`, `end`, `startLine`, `endLine`, `fileHash` for a
+snippet), and `directive` (`name`, `kind`, attributes) for any other `:::`
+construct. Heading ids are the section anchors.
+
+`manifest.json` lists every other file with its SHA-256, size, media type, kind
+and, when one page owns it, that page's identity, `content_hash` and status. Its
+schema is [`schema/review-manifest.v1.schema.json`](schema/review-manifest.v1.schema.json).
+The output is a pure function of the commit, so two runs are byte-identical.
+`--no-companions` skips the docs sites and blog targets. Tests:
+`bun test __tests__/review`.
+
 ## Prerequisites
 
 - Bun (matches `preview/`). Deps installed via `bun install`, plus `site/`'s

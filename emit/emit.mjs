@@ -326,7 +326,7 @@ function sidecarPath(draftDir) {
   return join(draftDir, ".emitted.json");
 }
 
-function readSidecar(draftDir) {
+export function readSidecar(draftDir) {
   const p = sidecarPath(draftDir);
   if (!existsSync(p)) return {};
   try {

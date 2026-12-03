@@ -60,8 +60,11 @@ _site-deps:
 # (unitycatalog.io) and/or `delta` (delta.io); with none given, every target in
 # the draft's `target:` list. Produces blogs/<slug>/dist/<target>/ for each.
 # See emit/README.md.
-emit slug *targets: _emit-deps
-    cd emit && bun emit.mjs --slug {{slug}} {{ if targets == "" { "" } else { "--target " + replace(targets, " ", ",") } }}
+#
+# `just emit review [--out DIR]` writes the review bundle for every page at HEAD
+# instead (ADR-0004), to emit/dist/review/<sha>/ by default.
+emit slug *targets: _emit-deps _site-deps
+    cd emit && {{ if slug == "review" { "bun targets/review.mjs " + targets } else { "bun emit.mjs --slug " + slug + if targets == "" { "" } else { " --target " + replace(targets, " ", ",") } } }}
 
 # --- Emit a project's docs into a static target site ------------------------
 

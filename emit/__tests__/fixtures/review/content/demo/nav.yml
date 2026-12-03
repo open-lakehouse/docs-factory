@@ -1,0 +1,4 @@
+nav:
+  - section: How-to guides
+    items:
+      - page: how-to/fixture-page

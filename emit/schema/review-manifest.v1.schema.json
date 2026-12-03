@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/open-lakehouse/docs-factory/blob/main/emit/schema/review-manifest.v1.schema.json",
+  "title": "docs-factory review bundle manifest, schema version 1",
+  "description": "manifest.json at the root of a review bundle (docs/decisions/ADR-0004). Written last: its presence marks a complete upload. Lists every other file in the bundle with its SHA-256. Hosts ignore fields they don't know; a breaking change ships a new schema file and schema_version.",
+  "type": "object",
+  "required": ["schema_version", "generator", "git_sha", "commit_time", "pages", "files"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "generator": { "type": "string", "minLength": 1 },
+    "git_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "commit_time": {
+      "description": "The commit's committer date (git %cI), never the time of the run.",
+      "type": ["string", "null"],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "pages": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/page" }
+    },
+    "files": {
+      "description": "Sorted by path. Never lists manifest.json itself.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/file" }
+    }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "bundlePath": {
+      "description": "Relative to the bundle root, forward slashes, no `..` segments.",
+      "type": "string",
+      "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$)).+$"
+    },
+    "area": { "enum": ["docs", "blogs"] },
+    "status": {
+      "description": "The frontmatter status. Null when a page declares none.",
+      "type": ["string", "null"]
+    },
+    "page": {
+      "type": "object",
+      "required": [
+        "area",
+        "project",
+        "bucket",
+        "slug",
+        "title",
+        "status",
+        "content_hash",
+        "root_hash",
+        "page"
+      ],
+      "properties": {
+        "area": { "$ref": "#/$defs/area" },
+        "project": { "type": ["string", "null"] },
+        "bucket": { "type": ["string", "null"] },
+        "slug": { "type": "string", "minLength": 1 },
+        "title": { "type": "string" },
+        "status": { "$ref": "#/$defs/status" },
+        "content_hash": { "$ref": "#/$defs/sha256" },
+        "root_hash": { "$ref": "#/$defs/sha256" },
+        "page": {
+          "description": "The page's page.json.",
+          "$ref": "#/$defs/bundlePath"
+        }
+      }
+    },
+    "file": {
+      "type": "object",
+      "required": [
+        "path",
+        "sha256",
+        "bytes",
+        "media_type",
+        "kind",
+        "area",
+        "project",
+        "bucket",
+        "slug",
+        "content_hash",
+        "status"
+      ],
+      "properties": {
+        "path": { "$ref": "#/$defs/bundlePath" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "bytes": { "type": "integer", "minimum": 0 },
+        "media_type": { "type": "string", "minLength": 1 },
+        "kind": {
+          "description": "What the file is. New kinds may appear within a schema version; a host treats an unknown kind as opaque.",
+          "type": "string",
+          "examples": [
+            "page",
+            "source",
+            "snippet",
+            "asset",
+            "md_twin",
+            "script",
+            "env",
+            "llms",
+            "emitted",
+            "diagram",
+            "nav",
+            "compat",
+            "architecture",
+            "site"
+          ]
+        },
+        "area": {
+          "description": "With project, bucket, slug, content_hash and status: the page the file belongs to, or null for a file shared across pages.",
+          "oneOf": [{ "$ref": "#/$defs/area" }, { "type": "null" }]
+        },
+        "project": { "type": ["string", "null"] },
+        "bucket": { "type": ["string", "null"] },
+        "slug": { "type": ["string", "null"] },
+        "content_hash": {
+          "oneOf": [{ "$ref": "#/$defs/sha256" }, { "type": "null" }]
+        },
+        "status": { "$ref": "#/$defs/status" }
+      }
+    }
+  }
+}

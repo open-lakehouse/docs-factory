@@ -1,0 +1,2792 @@
+{
+  "schema_version": 1,
+  "area": "blogs",
+  "project": null,
+  "bucket": null,
+  "slug": "unity-catalog-storage",
+  "title": "Unity Catalog storage — credentials, external locations, and managed storage",
+  "status": "draft",
+  "frontmatter": {
+    "title": "Unity Catalog storage — credentials, external locations, and managed storage",
+    "slug": "unity-catalog-storage",
+    "status": "draft",
+    "tags": [
+      "unity-catalog",
+      "governance",
+      "lakehouse"
+    ],
+    "author": "Robert Pack",
+    "target": "unitycatalog"
+  },
+  "topics": [
+    "governance",
+    "lakehouse",
+    "unity-catalog"
+  ],
+  "content_hash": "71911ffcb196ffed9a49850d2630ddf0cba93f9bd45afef0db36c78d41af89fc",
+  "root_hash": "8ffd548efcbb7f9f465988c906455310e3fedcda2f56d83286b39c2f10c86648",
+  "source_path": "blogs/unity-catalog-storage/index.md",
+  "source": "pages/blogs/unity-catalog-storage/source.md",
+  "sections": [
+    {
+      "anchor": "unity-catalog-storage-credentials-external-locations-and-managed-storage",
+      "fingerprint": "unity catalog storage: credentials, external locations, and managed storage",
+      "heading": "Unity Catalog storage: credentials, external locations, and managed storage",
+      "level": 1,
+      "order": 0,
+      "parent": null,
+      "depth_path": "unity catalog storage: credentials, external locations, and managed storage",
+      "node_hash": "bcd231abc9fa0453dd4138037f31f6a56f7a200bc21d44fbb8d5365be54e7ec5",
+      "subtree_hash": "0442c936797cc8593f154e516bf2a7335a42b59c2e8ea5881501c58f6dd9b737",
+      "text": "unity catalog manages and governs storage in the cloud or on-prem, and turns it from a liability into a default-safe path. instead of scattering long-lived keys and hand-maintaining bucket acls, you describe your storage with three small primitives — credentials, external locations, and managed storage — and let the catalog vend short-lived, downscoped access on demand. unity catalog 0.8 extends that to any s3-compatible store, such as minio or rustfs, so the same model now covers a rack in your data center or a container on your laptop. this post walks those primitives and ends with a local stack you can try yourself. almost everything in a lakehouse is just files — data, tables, notebooks, ml models, even agent extensions — so governing storage access is the foundational problem.unity catalog models storage with three primitives: a credential (a secret for a bucket), an external location (a url plus a credential), and managed storage (the catalog owns the physical layout so you don't have to).grants assign privileges to principals; credential vending then hands a client a short-lived, downscoped token instead of a long-lived key.unity catalog 0.8 adds first-class s3-compatible storage: register a minio, rustfs, or other s3-compatible bucket by its endpoint, and the catalog vends scoped credentials for it just like it does for amazon s3.powerful long-lived credentials live in exactly one place, users only ever hold short-lived downscoped ones, and a policy change takes effect almost immediately — no key rotation, no acl sprawl. safety only works when the safe path is the default path. when i worked near one of my previous employer's manufacturing sites, you could spot colleagues even off the clock: on any staircase, we'd walk in a neat line, holding the handrail as if our life depended on it. even a single step had a prominent sign telling you to hold on. i found it funny at first — until you watch trains, cars, autonomous vehicles, and drones all moving through confined space at one of the biggest manufacturing sites in the world, and you realize safety has to be an automatic reaction, not a case-by-case judgment call. your lakehouse is no different. a plethora of file-based assets has to be stored, discovered, accessed, and governed, and i learned the hard way to assume everything i build will end up in production — so i default to the safe practice every time. use version control for code. handle authentication and authorization properly for every remote service. reach for the handrail. this post is about how unity catalog makes the safe path the easy one for storage: streamlining collaboration across data teams, keeping the security office happy, and removing a pile of day-to-day friction. storage sits at the heart of every lakehouse, because nearly everything you touch along the data value chain is a file on disk — data files, open tables, notebooks, ml models, and, lately, the skills and extensions that agents run on. that makes storage the most foundational building block in the architecture, and a reliable source of pain for the people who operate it: credentials get committed to repositories.naming conventions and folder structures don't age well.user groups, access-control lists, and policies sprawl uncontrollably. …and the list goes on. unity catalog (uc) mitigates all of these with a small set of abstractions — the storage equivalent of always taking the handrail. two of them are the base you build everything else from: a credential is exactly what it sounds like: some secret that establishes trust with another service — here, a storage bucket (a \"container\", in some clouds). passwords, tokens, and certificates are all flavours of credential.an external location is essentially a url that references a storage path (say, s3://my-bucket/path) together with a credential to access it. in many ways, that's already it. uc composes those two primitives into the higher-level things you actually work with, each of which is just a path within an external location: tables — a path where the table's files live, ideally in an open table format like delta or iceberg.volumes — a path holding arbitrary files.models — you guessed it: files, ideally in an open, interchangeable format like onnx. the difference between an external location and managed storage is who decides where the bytes go. with an external location, you own the storage and point uc at a path you've already laid out. with managed storage, uc owns the physical layout: it chooses the paths and lifecycle for the tables and volumes you create, so you never have to invent a bucket structure or a naming scheme for physical files. that matters more than it sounds, because naming things is hard — and once you've named something, you tend to regret it soon after. managed storage makes the physical layout a two-way door: you name your catalog, schema, and table at the logical level, and uc handles the sustainable physical storage schema underneath. fewer irreversible decisions, less bikeshedding, a layout that stays coherent as the estate grows. every principal that operates on a data platform needs agency — the ability to take action — and agency starts with identity. a principal (a person or a machine) proves it is who it claims to be, typically through an identity provider (idp); that's authentication. deciding whether that principal may perform a given action — say, read from a specific storage location — is a separate step: authorization. authorization is where storage tends to get hairy: handing storage credentials (like access keys) directly to users bypasses authentication entirely.access controls work as a binary switch at the bucket level, but don't scale to the path or file level.access expressed in semantic terms (catalog / schema / table) is hard to keep in sync with physical storage as the estate grows. this is where two more pieces come in: a securable called grants, and a conceptually simple but surprisingly powerful pattern called credential vending. a grant assigns a privilege to a principal — nothing more exotic than that: grant create catalog on metastore to engineering credential vending is what happens when that principal actually reaches for data. rather than holding a standing key, the client acquires a token from your idp — outside uc, fully owned by your org — to prove its identity to uc. it then asks uc for access to a specific asset and receives a downscoped token, valid for a limited time, for just the storage location where that asset lives. two properties make this worth adopting as the default: the client only ever proves identity; it never receives a credential with a large blast radius.a policy change propagates almost immediately — the longest delay is the lifetime of an already-vended token. no credential invalidation or rotation required. until now, a storage credential in open-source unity catalog was an aws iam role, and a store on your own hardware had to pretend to be aws to take part in credential vending. unity catalog 0.8 makes any s3-compatible store a first-class citizen, so minio, ceph, seaweedfs, rustfs, or garage get the same handrail as amazon s3. it takes the same two primitives: an s3_compatible_access_key credential holds the store's access key pair. the secret is write-only, and the server encrypts it at rest. add a role_arn and the server calls the store's security token service (sts) for every vend, handing clients short-lived keys scoped to the path they asked for, never the stored pair.an external location names the store's endpoint next to the bucket url, and whether requests put the bucket in the path (path_style_access), as most local stores expect. because the endpoint lives on the location, one credential can serve buckets on several hosts. when a client asks for access, the vend carries the endpoint, region, and addressing style along with the keys, so engines like spark and the unity catalog cli configure themselves per bucket. amazon s3 and a store in your basement can sit side by side in the same catalog. you can run all of this on a laptop. the docs ship uc-local, a docker compose environment generated with trestle: unity catalog, postgresql for its metadata, and rustfs as the s3-compatible store, with no gateway in front. each service publishes its own port: unity catalog on 8080, rustfs's s3 api on 9000. clients on the host reach unity catalog on port 8080 and rustfs on port 9000; unity catalog keeps its metadata in postgresql and its files in rustfs download the environment and start it (you need docker and uv): curl -fssl https://unitycatalog.io/docs/env/uc-local.tar.gz | tar -xz cd uc-docs-env/uc-local docker compose up -d --wait <!-- todo(verify): uc-local runs unity catalog 0.7.0 today and fakes aws for storage (aws_iam_role, internal envoy, sts-shim). re-run snippets/try_storage.sh once it runs 0.8 with rustfs's own sts and an s3_compatible credential (docs-factory #439), and fill its verified: line. open: should the post explain path_style_access, or should the environment hide it (brief.md, 0.8 refresh)? --> ::::journey the unity catalog cli ships in the server image, so run it there. inside the stack, rustfs answers at http://rustfs:9000. the stack's own bucket is already registered, so make a fresh one with rustfs's root keys. this is the last time you'll touch them by hand. hand the key pair to unity catalog once. the role arn turns on sts, so clients only ever get short-lived keys scoped to a path. point a location at the bucket, with the endpoint and path-style addressing a local store needs. set the catalog's storage root inside the location, and unity catalog lays out every managed table and volume beneath it. create a table in the bucket, write sample rows, and read them back. the cli holds no storage keys: for each call it asks unity catalog for temporary credentials scoped to the table's path. :::: use unity catalog to keep a registry of external locations and the credentials that reach them, and you can meet your data and security teams' growing demand for secure, governed access across the whole estate: long-lived, powerful credentials stay contained in a single place.users only ever use short-lived, downscoped credentials to reach tables and volumes.managed storage keeps the on-disk layout well-structured — and it should be your default, not an afterthought.since 0.8, all of this works the same on s3-compatible storage, in the cloud or on-prem. credential vending is one of three governance patterns i've argued for at the platform level; if you want the theory behind why the catalog should vend rather than hand out keys, see trust in your open lakehouse. then go reach for the handrail: start uc-local, register your own bucket, and make vended, downscoped access the default in your platform.",
+      "char_len": 10838
+    },
+    {
+      "anchor": "key-takeaways",
+      "fingerprint": "key takeaways",
+      "heading": "Key takeaways",
+      "level": 2,
+      "order": 1,
+      "parent": "unity-catalog-storage-credentials-external-locations-and-managed-storage",
+      "depth_path": "unity catalog storage: credentials, external locations, and managed storage/key takeaways",
+      "node_hash": "98a3fff257e403096d6a7dfc22b76ce53d7ace5f76b0bb057f1af796f483a40a",
+      "subtree_hash": "e2975e503b19f796d7f64fe77c22ca652789256e9f8270ff087bcee8dfdc2a36",
+      "text": "almost everything in a lakehouse is just files — data, tables, notebooks, ml models, even agent extensions — so governing storage access is the foundational problem.unity catalog models storage with three primitives: a credential (a secret for a bucket), an external location (a url plus a credential), and managed storage (the catalog owns the physical layout so you don't have to).grants assign privileges to principals; credential vending then hands a client a short-lived, downscoped token instead of a long-lived key.unity catalog 0.8 adds first-class s3-compatible storage: register a minio, rustfs, or other s3-compatible bucket by its endpoint, and the catalog vends scoped credentials for it just like it does for amazon s3.powerful long-lived credentials live in exactly one place, users only ever hold short-lived downscoped ones, and a policy change takes effect almost immediately — no key rotation, no acl sprawl.",
+      "char_len": 927
+    },
+    {
+      "anchor": "always-use-the-handrail",
+      "fingerprint": "always use the handrail",
+      "heading": "Always use the handrail",
+      "level": 2,
+      "order": 2,
+      "parent": "unity-catalog-storage-credentials-external-locations-and-managed-storage",
+      "depth_path": "unity catalog storage: credentials, external locations, and managed storage/always use the handrail",
+      "node_hash": "f42c03490fe0a0ed75743f0e196d358fc66f03796ae61686455fddbe6f3a5194",
+      "subtree_hash": "2ce0d7d82da932d809b30bcb3404f5aadb57fc749041ad971bb877a8e6699e83",
+      "text": "safety only works when the safe path is the default path. when i worked near one of my previous employer's manufacturing sites, you could spot colleagues even off the clock: on any staircase, we'd walk in a neat line, holding the handrail as if our life depended on it. even a single step had a prominent sign telling you to hold on. i found it funny at first — until you watch trains, cars, autonomous vehicles, and drones all moving through confined space at one of the biggest manufacturing sites in the world, and you realize safety has to be an automatic reaction, not a case-by-case judgment call. your lakehouse is no different. a plethora of file-based assets has to be stored, discovered, accessed, and governed, and i learned the hard way to assume everything i build will end up in production — so i default to the safe practice every time. use version control for code. handle authentication and authorization properly for every remote service. reach for the handrail. this post is about how unity catalog makes the safe path the easy one for storage: streamlining collaboration across data teams, keeping the security office happy, and removing a pile of day-to-day friction.",
+      "char_len": 1188
+    },
+    {
+      "anchor": "its-all-just-files",
+      "fingerprint": "it's all just files",
+      "heading": "It's all just files",
+      "level": 2,
+      "order": 3,
+      "parent": "unity-catalog-storage-credentials-external-locations-and-managed-storage",
+      "depth_path": "unity catalog storage: credentials, external locations, and managed storage/it's all just files",
+      "node_hash": "3bfd94e2fdfbf653e93cb55fc184d9deb9d69915a7ee0604e8625f04f7a7d124",
+      "subtree_hash": "d3d266b617ef4691a77b46d5f5c7fdcd2c5a5685f93b9956daedbb4225f63037",
+      "text": "storage sits at the heart of every lakehouse, because nearly everything you touch along the data value chain is a file on disk — data files, open tables, notebooks, ml models, and, lately, the skills and extensions that agents run on. that makes storage the most foundational building block in the architecture, and a reliable source of pain for the people who operate it: credentials get committed to repositories.naming conventions and folder structures don't age well.user groups, access-control lists, and policies sprawl uncontrollably. …and the list goes on. unity catalog (uc) mitigates all of these with a small set of abstractions — the storage equivalent of always taking the handrail. two of them are the base you build everything else from: a credential is exactly what it sounds like: some secret that establishes trust with another service — here, a storage bucket (a \"container\", in some clouds). passwords, tokens, and certificates are all flavours of credential.an external location is essentially a url that references a storage path (say, s3://my-bucket/path) together with a credential to access it. in many ways, that's already it. uc composes those two primitives into the higher-level things you actually work with, each of which is just a path within an external location: tables — a path where the table's files live, ideally in an open table format like delta or iceberg.volumes — a path holding arbitrary files.models — you guessed it: files, ideally in an open, interchangeable format like onnx.",
+      "char_len": 1523
+    },
+    {
+      "anchor": "external-vs-managed-storage-who-owns-the-layout",
+      "fingerprint": "external vs. managed storage: who owns the layout?",
+      "heading": "External vs. managed storage: who owns the layout?",
+      "level": 2,
+      "order": 4,
+      "parent": "unity-catalog-storage-credentials-external-locations-and-managed-storage",
+      "depth_path": "unity catalog storage: credentials, external locations, and managed storage/external vs. managed storage: who owns the layout?",
+      "node_hash": "9e7e5b7a52046b17ea1dbb2ce059d69c925479996528358bbc2a1f376a4f50c7",
+      "subtree_hash": "cda824d8b2ca0a637f47f521ba9284631e5a1688856a1ef63f52dbf1529b5ada",
+      "text": "the difference between an external location and managed storage is who decides where the bytes go. with an external location, you own the storage and point uc at a path you've already laid out. with managed storage, uc owns the physical layout: it chooses the paths and lifecycle for the tables and volumes you create, so you never have to invent a bucket structure or a naming scheme for physical files. that matters more than it sounds, because naming things is hard — and once you've named something, you tend to regret it soon after. managed storage makes the physical layout a two-way door: you name your catalog, schema, and table at the logical level, and uc handles the sustainable physical storage schema underneath. fewer irreversible decisions, less bikeshedding, a layout that stays coherent as the estate grows.",
+      "char_len": 824
+    },
+    {
+      "anchor": "identity-first-then-authorization",
+      "fingerprint": "identity first, then authorization",
+      "heading": "Identity first, then authorization",
+      "level": 2,
+      "order": 5,
+      "parent": "unity-catalog-storage-credentials-external-locations-and-managed-storage",
+      "depth_path": "unity catalog storage: credentials, external locations, and managed storage/identity first, then authorization",
+      "node_hash": "d02e9028d117d8c10a201959dfa98d2ad8f8357b0dc2b92da19aef7f79cf55e7",
+      "subtree_hash": "d56c79e1b782142fd2c0b0d43be8aa521d0122b1a1214af87fa68c15086dba17",
+      "text": "every principal that operates on a data platform needs agency — the ability to take action — and agency starts with identity. a principal (a person or a machine) proves it is who it claims to be, typically through an identity provider (idp); that's authentication. deciding whether that principal may perform a given action — say, read from a specific storage location — is a separate step: authorization. authorization is where storage tends to get hairy: handing storage credentials (like access keys) directly to users bypasses authentication entirely.access controls work as a binary switch at the bucket level, but don't scale to the path or file level.access expressed in semantic terms (catalog / schema / table) is hard to keep in sync with physical storage as the estate grows. this is where two more pieces come in: a securable called grants, and a conceptually simple but surprisingly powerful pattern called credential vending.",
+      "char_len": 939
+    },
+    {
+      "anchor": "grants-and-credential-vending",
+      "fingerprint": "grants and credential vending",
+      "heading": "Grants and credential vending",
+      "level": 2,
+      "order": 6,
+      "parent": "unity-catalog-storage-credentials-external-locations-and-managed-storage",
+      "depth_path": "unity catalog storage: credentials, external locations, and managed storage/grants and credential vending",
+      "node_hash": "616fd38a00b20dec6b1ec7b912e799d14d0780dcd49ac64bbda676849b2fec12",
+      "subtree_hash": "abea16af6e8c3eba1478c134157ab229a51d6f1ee8772a923f77e963968a7c8f",
+      "text": "a grant assigns a privilege to a principal — nothing more exotic than that: grant create catalog on metastore to engineering credential vending is what happens when that principal actually reaches for data. rather than holding a standing key, the client acquires a token from your idp — outside uc, fully owned by your org — to prove its identity to uc. it then asks uc for access to a specific asset and receives a downscoped token, valid for a limited time, for just the storage location where that asset lives. two properties make this worth adopting as the default: the client only ever proves identity; it never receives a credential with a large blast radius.a policy change propagates almost immediately — the longest delay is the lifetime of an already-vended token. no credential invalidation or rotation required.",
+      "char_len": 823
+    },
+    {
+      "anchor": "s3-compatible-storage",
+      "fingerprint": "s3-compatible storage",
+      "heading": "S3-compatible storage",
+      "level": 2,
+      "order": 7,
+      "parent": "unity-catalog-storage-credentials-external-locations-and-managed-storage",
+      "depth_path": "unity catalog storage: credentials, external locations, and managed storage/s3-compatible storage",
+      "node_hash": "8a90b9ef6b5ac7cf7ed81edbce8f7a2e20895f5e28f4757706fdc1aff1915118",
+      "subtree_hash": "e090323e812f9f0456e793a257415c6344df8c3f90fb7ecfd4e7dd34e498350c",
+      "text": "until now, a storage credential in open-source unity catalog was an aws iam role, and a store on your own hardware had to pretend to be aws to take part in credential vending. unity catalog 0.8 makes any s3-compatible store a first-class citizen, so minio, ceph, seaweedfs, rustfs, or garage get the same handrail as amazon s3. it takes the same two primitives: an s3_compatible_access_key credential holds the store's access key pair. the secret is write-only, and the server encrypts it at rest. add a role_arn and the server calls the store's security token service (sts) for every vend, handing clients short-lived keys scoped to the path they asked for, never the stored pair.an external location names the store's endpoint next to the bucket url, and whether requests put the bucket in the path (path_style_access), as most local stores expect. because the endpoint lives on the location, one credential can serve buckets on several hosts. when a client asks for access, the vend carries the endpoint, region, and addressing style along with the keys, so engines like spark and the unity catalog cli configure themselves per bucket. amazon s3 and a store in your basement can sit side by side in the same catalog.",
+      "char_len": 1219
+    },
+    {
+      "anchor": "try-this-at-home",
+      "fingerprint": "try this at home",
+      "heading": "Try this at home",
+      "level": 2,
+      "order": 8,
+      "parent": "unity-catalog-storage-credentials-external-locations-and-managed-storage",
+      "depth_path": "unity catalog storage: credentials, external locations, and managed storage/try this at home",
+      "node_hash": "34b50fd31eeda0b63e0d78efb70f23fcfd2b2357bce00e74b41558eb583ca0ae",
+      "subtree_hash": "d6cb62831696874d3d709f63a3973d42af10047e220a3e9b2062b98c010ee720",
+      "text": "you can run all of this on a laptop. the docs ship uc-local, a docker compose environment generated with trestle: unity catalog, postgresql for its metadata, and rustfs as the s3-compatible store, with no gateway in front. each service publishes its own port: unity catalog on 8080, rustfs's s3 api on 9000. clients on the host reach unity catalog on port 8080 and rustfs on port 9000; unity catalog keeps its metadata in postgresql and its files in rustfs download the environment and start it (you need docker and uv): curl -fssl https://unitycatalog.io/docs/env/uc-local.tar.gz | tar -xz cd uc-docs-env/uc-local docker compose up -d --wait <!-- todo(verify): uc-local runs unity catalog 0.7.0 today and fakes aws for storage (aws_iam_role, internal envoy, sts-shim). re-run snippets/try_storage.sh once it runs 0.8 with rustfs's own sts and an s3_compatible credential (docs-factory #439), and fill its verified: line. open: should the post explain path_style_access, or should the environment hide it (brief.md, 0.8 refresh)? --> ::::journey the unity catalog cli ships in the server image, so run it there. inside the stack, rustfs answers at http://rustfs:9000. the stack's own bucket is already registered, so make a fresh one with rustfs's root keys. this is the last time you'll touch them by hand. hand the key pair to unity catalog once. the role arn turns on sts, so clients only ever get short-lived keys scoped to a path. point a location at the bucket, with the endpoint and path-style addressing a local store needs. set the catalog's storage root inside the location, and unity catalog lays out every managed table and volume beneath it. create a table in the bucket, write sample rows, and read them back. the cli holds no storage keys: for each call it asks unity catalog for temporary credentials scoped to the table's path. ::::",
+      "char_len": 1849
+    },
+    {
+      "anchor": "point-the-cli-at-the-server",
+      "fingerprint": "point the cli at the server",
+      "heading": "Point the CLI at the server",
+      "level": 3,
+      "order": 9,
+      "parent": "try-this-at-home",
+      "depth_path": "unity catalog storage: credentials, external locations, and managed storage/try this at home/point the cli at the server",
+      "node_hash": "57ba089af3c895d31208e3fb9bf5c02d4ab6088addecd5ec9fee42f1026921d4",
+      "subtree_hash": "b07a8a97360d4bb7eafa0719d9b1e37b5728b4e586aecdba6dd5bad4dcaa4328",
+      "text": "the unity catalog cli ships in the server image, so run it there. inside the stack, rustfs answers at http://rustfs:9000.",
+      "char_len": 121
+    },
+    {
+      "anchor": "create-a-bucket",
+      "fingerprint": "create a bucket",
+      "heading": "Create a bucket",
+      "level": 3,
+      "order": 10,
+      "parent": "try-this-at-home",
+      "depth_path": "unity catalog storage: credentials, external locations, and managed storage/try this at home/create a bucket",
+      "node_hash": "d75c708ea956d8076eed58e1e6c7479dde6986ce25dffdc1b0e9649a6e6532ea",
+      "subtree_hash": "f132937551902d3e8ddd31890183e296f40acf756003344718610d0bda47fbfc",
+      "text": "the stack's own bucket is already registered, so make a fresh one with rustfs's root keys. this is the last time you'll touch them by hand.",
+      "char_len": 139
+    },
+    {
+      "anchor": "register-the-credential",
+      "fingerprint": "register the credential",
+      "heading": "Register the credential",
+      "level": 3,
+      "order": 11,
+      "parent": "try-this-at-home",
+      "depth_path": "unity catalog storage: credentials, external locations, and managed storage/try this at home/register the credential",
+      "node_hash": "3d3a2c8529e24154501fa803f448daf676f65d53112af2cd6d9296c8abd9834d",
+      "subtree_hash": "b21a35160ece3a2bcb107c75bd34f718f5d2320de5c50a9dbd3666fb370dd703",
+      "text": "hand the key pair to unity catalog once. the role arn turns on sts, so clients only ever get short-lived keys scoped to a path.",
+      "char_len": 127
+    },
+    {
+      "anchor": "register-the-external-location",
+      "fingerprint": "register the external location",
+      "heading": "Register the external location",
+      "level": 3,
+      "order": 12,
+      "parent": "try-this-at-home",
+      "depth_path": "unity catalog storage: credentials, external locations, and managed storage/try this at home/register the external location",
+      "node_hash": "048c46f064627750db74b3ee20b7c662118300f2d1f995bcdf2531c1fa19fc78",
+      "subtree_hash": "61f383b77ca6a93090c877ee287160502c5b7c533feac56e3b6f0c0f33f792e7",
+      "text": "point a location at the bucket, with the endpoint and path-style addressing a local store needs.",
+      "char_len": 96
+    },
+    {
+      "anchor": "give-a-catalog-managed-storage",
+      "fingerprint": "give a catalog managed storage",
+      "heading": "Give a catalog managed storage",
+      "level": 3,
+      "order": 13,
+      "parent": "try-this-at-home",
+      "depth_path": "unity catalog storage: credentials, external locations, and managed storage/try this at home/give a catalog managed storage",
+      "node_hash": "ef5c0339120592963bdf0cdf20d73f1e181c520675029a5e859e1a52cb76e292",
+      "subtree_hash": "69d77789d7732ea28f3834e733e276fca76b5128aa0a19f3262b4c3d8e3763ec",
+      "text": "set the catalog's storage root inside the location, and unity catalog lays out every managed table and volume beneath it.",
+      "char_len": 121
+    },
+    {
+      "anchor": "write-and-read-through-vended-credentials",
+      "fingerprint": "write and read through vended credentials",
+      "heading": "Write and read through vended credentials",
+      "level": 3,
+      "order": 14,
+      "parent": "try-this-at-home",
+      "depth_path": "unity catalog storage: credentials, external locations, and managed storage/try this at home/write and read through vended credentials",
+      "node_hash": "e47d235731be3be40a3afa6c04e6af8e827d40f8e18dee0e2bd555238ee27e12",
+      "subtree_hash": "5aef7f4d74746bb9dc37b11b6975d634ef959e1299fe81048c1149f7dea9ca0b",
+      "text": "create a table in the bucket, write sample rows, and read them back. the cli holds no storage keys: for each call it asks unity catalog for temporary credentials scoped to the table's path. ::::",
+      "char_len": 194
+    },
+    {
+      "anchor": "summary-make-the-safe-path-the-default",
+      "fingerprint": "summary: make the safe path the default",
+      "heading": "Summary: make the safe path the default",
+      "level": 2,
+      "order": 15,
+      "parent": "unity-catalog-storage-credentials-external-locations-and-managed-storage",
+      "depth_path": "unity catalog storage: credentials, external locations, and managed storage/summary: make the safe path the default",
+      "node_hash": "aa08e5fc1e43cb7cd454240ad3180eda12f4226c7e7a5c83877779206371e792",
+      "subtree_hash": "5cc23dce4721489a0023228b163c1f0f6296fdaa743d013224f3d1328ffa9e53",
+      "text": "use unity catalog to keep a registry of external locations and the credentials that reach them, and you can meet your data and security teams' growing demand for secure, governed access across the whole estate: long-lived, powerful credentials stay contained in a single place.users only ever use short-lived, downscoped credentials to reach tables and volumes.managed storage keeps the on-disk layout well-structured — and it should be your default, not an afterthought.since 0.8, all of this works the same on s3-compatible storage, in the cloud or on-prem. credential vending is one of three governance patterns i've argued for at the platform level; if you want the theory behind why the catalog should vend rather than hand out keys, see trust in your open lakehouse. then go reach for the handrail: start uc-local, register your own bucket, and make vended, downscoped access the default in your platform.",
+      "char_len": 911
+    }
+  ],
+  "tree": {
+    "key": "",
+    "kind": "doc",
+    "node_hash": "139d544b821b13ebea14f1b0fe18577222e415c2966e3a3511c4196055232202",
+    "subtree_hash": "8ffd548efcbb7f9f465988c906455310e3fedcda2f56d83286b39c2f10c86648",
+    "level": 0,
+    "label": "(document)",
+    "anchor": "",
+    "children": [
+      {
+        "key": "unity catalog storage: credentials, external locations, and managed storage",
+        "kind": "heading",
+        "node_hash": "6ac49cb174d5cbf94777dfad718200be4c6c78311648fbb0032676b3a9b719a8",
+        "subtree_hash": "0442c936797cc8593f154e516bf2a7335a42b59c2e8ea5881501c58f6dd9b737",
+        "level": 1,
+        "label": "Unity Catalog storage: credentials, external locations, and managed storage",
+        "anchor": "unity-catalog-storage-credentials-external-locations-and-managed-storage",
+        "children": [
+          {
+            "key": "unity catalog storage: credentials, external locations, and managed storage#prose",
+            "kind": "prose",
+            "node_hash": "bcd231abc9fa0453dd4138037f31f6a56f7a200bc21d44fbb8d5365be54e7ec5",
+            "subtree_hash": "bcd231abc9fa0453dd4138037f31f6a56f7a200bc21d44fbb8d5365be54e7ec5",
+            "level": 0,
+            "label": "(section prose)",
+            "anchor": "unity-catalog-storage-credentials-external-locations-and-managed-storage",
+            "children": []
+          },
+          {
+            "key": "unity catalog storage: credentials, external locations, and managed storage/key takeaways",
+            "kind": "heading",
+            "node_hash": "80d5f51ae4c8c7f80d68cea774f33f3ddfb446961a4e79ab35e681e7568e1006",
+            "subtree_hash": "e2975e503b19f796d7f64fe77c22ca652789256e9f8270ff087bcee8dfdc2a36",
+            "level": 2,
+            "label": "Key takeaways",
+            "anchor": "key-takeaways",
+            "children": [
+              {
+                "key": "unity catalog storage: credentials, external locations, and managed storage/key takeaways#prose",
+                "kind": "prose",
+                "node_hash": "98a3fff257e403096d6a7dfc22b76ce53d7ace5f76b0bb057f1af796f483a40a",
+                "subtree_hash": "98a3fff257e403096d6a7dfc22b76ce53d7ace5f76b0bb057f1af796f483a40a",
+                "level": 0,
+                "label": "(section prose)",
+                "anchor": "key-takeaways",
+                "children": []
+              }
+            ]
+          },
+          {
+            "key": "unity catalog storage: credentials, external locations, and managed storage/always use the handrail",
+            "kind": "heading",
+            "node_hash": "284e5c9eca2ad5156e7fdb1f3b549996670325e5c07a4d8b8b97079599f715f1",
+            "subtree_hash": "2ce0d7d82da932d809b30bcb3404f5aadb57fc749041ad971bb877a8e6699e83",
+            "level": 2,
+            "label": "Always use the handrail",
+            "anchor": "always-use-the-handrail",
+            "children": [
+              {
+                "key": "unity catalog storage: credentials, external locations, and managed storage/always use the handrail#prose",
+                "kind": "prose",
+                "node_hash": "f42c03490fe0a0ed75743f0e196d358fc66f03796ae61686455fddbe6f3a5194",
+                "subtree_hash": "f42c03490fe0a0ed75743f0e196d358fc66f03796ae61686455fddbe6f3a5194",
+                "level": 0,
+                "label": "(section prose)",
+                "anchor": "always-use-the-handrail",
+                "children": []
+              }
+            ]
+          },
+          {
+            "key": "unity catalog storage: credentials, external locations, and managed storage/it's all just files",
+            "kind": "heading",
+            "node_hash": "53601a27d86581a82656b366204e00fc498c1a7dfd702171a30d81b4b0062cbc",
+            "subtree_hash": "d3d266b617ef4691a77b46d5f5c7fdcd2c5a5685f93b9956daedbb4225f63037",
+            "level": 2,
+            "label": "It's all just files",
+            "anchor": "its-all-just-files",
+            "children": [
+              {
+                "key": "unity catalog storage: credentials, external locations, and managed storage/it's all just files#prose",
+                "kind": "prose",
+                "node_hash": "3bfd94e2fdfbf653e93cb55fc184d9deb9d69915a7ee0604e8625f04f7a7d124",
+                "subtree_hash": "3bfd94e2fdfbf653e93cb55fc184d9deb9d69915a7ee0604e8625f04f7a7d124",
+                "level": 0,
+                "label": "(section prose)",
+                "anchor": "its-all-just-files",
+                "children": []
+              }
+            ]
+          },
+          {
+            "key": "unity catalog storage: credentials, external locations, and managed storage/external vs. managed storage: who owns the layout?",
+            "kind": "heading",
+            "node_hash": "c00e86bd0da1438c71e9cd079833a0be49bfa35652ff11b5638e9cb8e5eb00ea",
+            "subtree_hash": "cda824d8b2ca0a637f47f521ba9284631e5a1688856a1ef63f52dbf1529b5ada",
+            "level": 2,
+            "label": "External vs. managed storage: who owns the layout?",
+            "anchor": "external-vs-managed-storage-who-owns-the-layout",
+            "children": [
+              {
+                "key": "unity catalog storage: credentials, external locations, and managed storage/external vs. managed storage: who owns the layout?#prose",
+                "kind": "prose",
+                "node_hash": "9e7e5b7a52046b17ea1dbb2ce059d69c925479996528358bbc2a1f376a4f50c7",
+                "subtree_hash": "9e7e5b7a52046b17ea1dbb2ce059d69c925479996528358bbc2a1f376a4f50c7",
+                "level": 0,
+                "label": "(section prose)",
+                "anchor": "external-vs-managed-storage-who-owns-the-layout",
+                "children": []
+              }
+            ]
+          },
+          {
+            "key": "unity catalog storage: credentials, external locations, and managed storage/identity first, then authorization",
+            "kind": "heading",
+            "node_hash": "bbde1105382d3462eca299e1ed3a8ac982a27c1511d9868abeb3201923bc8178",
+            "subtree_hash": "d56c79e1b782142fd2c0b0d43be8aa521d0122b1a1214af87fa68c15086dba17",
+            "level": 2,
+            "label": "Identity first, then authorization",
+            "anchor": "identity-first-then-authorization",
+            "children": [
+              {
+                "key": "unity catalog storage: credentials, external locations, and managed storage/identity first, then authorization#prose",
+                "kind": "prose",
+                "node_hash": "d02e9028d117d8c10a201959dfa98d2ad8f8357b0dc2b92da19aef7f79cf55e7",
+                "subtree_hash": "d02e9028d117d8c10a201959dfa98d2ad8f8357b0dc2b92da19aef7f79cf55e7",
+                "level": 0,
+                "label": "(section prose)",
+                "anchor": "identity-first-then-authorization",
+                "children": []
+              }
+            ]
+          },
+          {
+            "key": "unity catalog storage: credentials, external locations, and managed storage/grants and credential vending",
+            "kind": "heading",
+            "node_hash": "fd9e41d336a6b7ed583479fd19cf58b0eb61bda7785b7e49a88321d15612aa7d",
+            "subtree_hash": "abea16af6e8c3eba1478c134157ab229a51d6f1ee8772a923f77e963968a7c8f",
+            "level": 2,
+            "label": "Grants and credential vending",
+            "anchor": "grants-and-credential-vending",
+            "children": [
+              {
+                "key": "unity catalog storage: credentials, external locations, and managed storage/grants and credential vending#prose",
+                "kind": "prose",
+                "node_hash": "616fd38a00b20dec6b1ec7b912e799d14d0780dcd49ac64bbda676849b2fec12",
+                "subtree_hash": "616fd38a00b20dec6b1ec7b912e799d14d0780dcd49ac64bbda676849b2fec12",
+                "level": 0,
+                "label": "(section prose)",
+                "anchor": "grants-and-credential-vending",
+                "children": []
+              },
+              {
+                "key": "unity catalog storage: credentials, external locations, and managed storage/grants and credential vending#code:0",
+                "kind": "code",
+                "node_hash": "23051b0bee1111df3db92951ef46a8b42aa1e4a75e0b3d67d6978f1c5f33c080",
+                "subtree_hash": "23051b0bee1111df3db92951ef46a8b42aa1e4a75e0b3d67d6978f1c5f33c080",
+                "level": 0,
+                "label": "code (sql)",
+                "children": []
+              }
+            ]
+          },
+          {
+            "key": "unity catalog storage: credentials, external locations, and managed storage/s3-compatible storage",
+            "kind": "heading",
+            "node_hash": "78128ad957259506426360a08c551eeb8faece37f06136fbd0b9c57f957f4d56",
+            "subtree_hash": "e090323e812f9f0456e793a257415c6344df8c3f90fb7ecfd4e7dd34e498350c",
+            "level": 2,
+            "label": "S3-compatible storage",
+            "anchor": "s3-compatible-storage",
+            "children": [
+              {
+                "key": "unity catalog storage: credentials, external locations, and managed storage/s3-compatible storage#prose",
+                "kind": "prose",
+                "node_hash": "8a90b9ef6b5ac7cf7ed81edbce8f7a2e20895f5e28f4757706fdc1aff1915118",
+                "subtree_hash": "8a90b9ef6b5ac7cf7ed81edbce8f7a2e20895f5e28f4757706fdc1aff1915118",
+                "level": 0,
+                "label": "(section prose)",
+                "anchor": "s3-compatible-storage",
+                "children": []
+              }
+            ]
+          },
+          {
+            "key": "unity catalog storage: credentials, external locations, and managed storage/try this at home",
+            "kind": "heading",
+            "node_hash": "53f951386ea2242e4db25d0706bc6d52c1f561fdf8c863308c56cf0caabf4b33",
+            "subtree_hash": "d6cb62831696874d3d709f63a3973d42af10047e220a3e9b2062b98c010ee720",
+            "level": 2,
+            "label": "Try this at home",
+            "anchor": "try-this-at-home",
+            "children": [
+              {
+                "key": "unity catalog storage: credentials, external locations, and managed storage/try this at home#prose",
+                "kind": "prose",
+                "node_hash": "34b50fd31eeda0b63e0d78efb70f23fcfd2b2357bce00e74b41558eb583ca0ae",
+                "subtree_hash": "34b50fd31eeda0b63e0d78efb70f23fcfd2b2357bce00e74b41558eb583ca0ae",
+                "level": 0,
+                "label": "(section prose)",
+                "anchor": "try-this-at-home",
+                "children": []
+              },
+              {
+                "key": "unity catalog storage: credentials, external locations, and managed storage/try this at home#code:0",
+                "kind": "code",
+                "node_hash": "8a3b688bd6cb83298b855c06712059a6ad5f4bce9373f52ef532eca311ef4981",
+                "subtree_hash": "8a3b688bd6cb83298b855c06712059a6ad5f4bce9373f52ef532eca311ef4981",
+                "level": 0,
+                "label": "code (trestle)",
+                "children": []
+              },
+              {
+                "key": "unity catalog storage: credentials, external locations, and managed storage/try this at home#code:1",
+                "kind": "code",
+                "node_hash": "250383d182fb4c7ee7a0ef12ac4ccb1d5193f648b4c24ac2dacffec281740e12",
+                "subtree_hash": "250383d182fb4c7ee7a0ef12ac4ccb1d5193f648b4c24ac2dacffec281740e12",
+                "level": 0,
+                "label": "code (bash)",
+                "children": []
+              },
+              {
+                "key": "unity catalog storage: credentials, external locations, and managed storage/try this at home/point the cli at the server",
+                "kind": "heading",
+                "node_hash": "8500a4e4cc74ef7bb72e9c8acec81f4949afbfac6ed8b00ec2b2b5074659bfec",
+                "subtree_hash": "b07a8a97360d4bb7eafa0719d9b1e37b5728b4e586aecdba6dd5bad4dcaa4328",
+                "level": 3,
+                "label": "Point the CLI at the server",
+                "anchor": "point-the-cli-at-the-server",
+                "children": [
+                  {
+                    "key": "unity catalog storage: credentials, external locations, and managed storage/try this at home/point the cli at the server#prose",
+                    "kind": "prose",
+                    "node_hash": "57ba089af3c895d31208e3fb9bf5c02d4ab6088addecd5ec9fee42f1026921d4",
+                    "subtree_hash": "57ba089af3c895d31208e3fb9bf5c02d4ab6088addecd5ec9fee42f1026921d4",
+                    "level": 0,
+                    "label": "(section prose)",
+                    "anchor": "point-the-cli-at-the-server",
+                    "children": []
+                  },
+                  {
+                    "key": "unity catalog storage: credentials, external locations, and managed storage/try this at home/point the cli at the server#snippet:blogs/unity-catalog-storage/snippets/try_storage.sh:start:cli..end:cli",
+                    "kind": "snippet",
+                    "node_hash": "8897fa9741eb5027ef89e6b82899701835dc4d74a159e55c88813d9fc16f7b07",
+                    "subtree_hash": "8897fa9741eb5027ef89e6b82899701835dc4d74a159e55c88813d9fc16f7b07",
+                    "level": 0,
+                    "label": "blogs/unity-catalog-storage/snippets/try_storage.sh (start:cli..end:cli)",
+                    "snippet_path": "blogs/unity-catalog-storage/snippets/try_storage.sh",
+                    "snippet_region": "start:cli..end:cli",
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "key": "unity catalog storage: credentials, external locations, and managed storage/try this at home/create a bucket",
+                "kind": "heading",
+                "node_hash": "3d5ddce6f44c0b96584ca9da34985a0b4c9b400123f2f67a5ff2b6b0b9e90061",
+                "subtree_hash": "f132937551902d3e8ddd31890183e296f40acf756003344718610d0bda47fbfc",
+                "level": 3,
+                "label": "Create a bucket",
+                "anchor": "create-a-bucket",
+                "children": [
+                  {
+                    "key": "unity catalog storage: credentials, external locations, and managed storage/try this at home/create a bucket#prose",
+                    "kind": "prose",
+                    "node_hash": "d75c708ea956d8076eed58e1e6c7479dde6986ce25dffdc1b0e9649a6e6532ea",
+                    "subtree_hash": "d75c708ea956d8076eed58e1e6c7479dde6986ce25dffdc1b0e9649a6e6532ea",
+                    "level": 0,
+                    "label": "(section prose)",
+                    "anchor": "create-a-bucket",
+                    "children": []
+                  },
+                  {
+                    "key": "unity catalog storage: credentials, external locations, and managed storage/try this at home/create a bucket#snippet:blogs/unity-catalog-storage/snippets/try_storage.sh:start:bucket..end:bucket",
+                    "kind": "snippet",
+                    "node_hash": "f7be07f812928e8e8336abfd18b3f6c15124db3852aa05d7c5e1313558705016",
+                    "subtree_hash": "f7be07f812928e8e8336abfd18b3f6c15124db3852aa05d7c5e1313558705016",
+                    "level": 0,
+                    "label": "blogs/unity-catalog-storage/snippets/try_storage.sh (start:bucket..end:bucket)",
+                    "snippet_path": "blogs/unity-catalog-storage/snippets/try_storage.sh",
+                    "snippet_region": "start:bucket..end:bucket",
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "key": "unity catalog storage: credentials, external locations, and managed storage/try this at home/register the credential",
+                "kind": "heading",
+                "node_hash": "694c61d39b333602063dc0ec045667cb89e00bc86ea66d6f366afe698c83ff18",
+                "subtree_hash": "b21a35160ece3a2bcb107c75bd34f718f5d2320de5c50a9dbd3666fb370dd703",
+                "level": 3,
+                "label": "Register the credential",
+                "anchor": "register-the-credential",
+                "children": [
+                  {
+                    "key": "unity catalog storage: credentials, external locations, and managed storage/try this at home/register the credential#prose",
+                    "kind": "prose",
+                    "node_hash": "3d3a2c8529e24154501fa803f448daf676f65d53112af2cd6d9296c8abd9834d",
+                    "subtree_hash": "3d3a2c8529e24154501fa803f448daf676f65d53112af2cd6d9296c8abd9834d",
+                    "level": 0,
+                    "label": "(section prose)",
+                    "anchor": "register-the-credential",
+                    "children": []
+                  },
+                  {
+                    "key": "unity catalog storage: credentials, external locations, and managed storage/try this at home/register the credential#snippet:blogs/unity-catalog-storage/snippets/try_storage.sh:start:credential..end:credential",
+                    "kind": "snippet",
+                    "node_hash": "459dd06a694542ca1db8f97e17a3a27f9fd29fe362acedd834e62ceff2474d53",
+                    "subtree_hash": "459dd06a694542ca1db8f97e17a3a27f9fd29fe362acedd834e62ceff2474d53",
+                    "level": 0,
+                    "label": "blogs/unity-catalog-storage/snippets/try_storage.sh (start:credential..end:credential)",
+                    "snippet_path": "blogs/unity-catalog-storage/snippets/try_storage.sh",
+                    "snippet_region": "start:credential..end:credential",
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "key": "unity catalog storage: credentials, external locations, and managed storage/try this at home/register the external location",
+                "kind": "heading",
+                "node_hash": "86cfbfdd5ddc147365f65d948d99b0753f3ce1f92330188907b274349135053c",
+                "subtree_hash": "61f383b77ca6a93090c877ee287160502c5b7c533feac56e3b6f0c0f33f792e7",
+                "level": 3,
+                "label": "Register the external location",
+                "anchor": "register-the-external-location",
+                "children": [
+                  {
+                    "key": "unity catalog storage: credentials, external locations, and managed storage/try this at home/register the external location#prose",
+                    "kind": "prose",
+                    "node_hash": "048c46f064627750db74b3ee20b7c662118300f2d1f995bcdf2531c1fa19fc78",
+                    "subtree_hash": "048c46f064627750db74b3ee20b7c662118300f2d1f995bcdf2531c1fa19fc78",
+                    "level": 0,
+                    "label": "(section prose)",
+                    "anchor": "register-the-external-location",
+                    "children": []
+                  },
+                  {
+                    "key": "unity catalog storage: credentials, external locations, and managed storage/try this at home/register the external location#snippet:blogs/unity-catalog-storage/snippets/try_storage.sh:start:location..end:location",
+                    "kind": "snippet",
+                    "node_hash": "f43c3b64ffa99f39c51f23d5839cf41ebb6c2b22d48b8e135d80a0f2cb54665b",
+                    "subtree_hash": "f43c3b64ffa99f39c51f23d5839cf41ebb6c2b22d48b8e135d80a0f2cb54665b",
+                    "level": 0,
+                    "label": "blogs/unity-catalog-storage/snippets/try_storage.sh (start:location..end:location)",
+                    "snippet_path": "blogs/unity-catalog-storage/snippets/try_storage.sh",
+                    "snippet_region": "start:location..end:location",
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "key": "unity catalog storage: credentials, external locations, and managed storage/try this at home/give a catalog managed storage",
+                "kind": "heading",
+                "node_hash": "bc333e16aaedb7b7280994b25496962c1da141ee552660ab7508db0cba5c6ff5",
+                "subtree_hash": "69d77789d7732ea28f3834e733e276fca76b5128aa0a19f3262b4c3d8e3763ec",
+                "level": 3,
+                "label": "Give a catalog managed storage",
+                "anchor": "give-a-catalog-managed-storage",
+                "children": [
+                  {
+                    "key": "unity catalog storage: credentials, external locations, and managed storage/try this at home/give a catalog managed storage#prose",
+                    "kind": "prose",
+                    "node_hash": "ef5c0339120592963bdf0cdf20d73f1e181c520675029a5e859e1a52cb76e292",
+                    "subtree_hash": "ef5c0339120592963bdf0cdf20d73f1e181c520675029a5e859e1a52cb76e292",
+                    "level": 0,
+                    "label": "(section prose)",
+                    "anchor": "give-a-catalog-managed-storage",
+                    "children": []
+                  },
+                  {
+                    "key": "unity catalog storage: credentials, external locations, and managed storage/try this at home/give a catalog managed storage#snippet:blogs/unity-catalog-storage/snippets/try_storage.sh:start:catalog..end:catalog",
+                    "kind": "snippet",
+                    "node_hash": "719a0632ac355a6af94f66b9ea496728af410502c48c637860f9a79e7e376046",
+                    "subtree_hash": "719a0632ac355a6af94f66b9ea496728af410502c48c637860f9a79e7e376046",
+                    "level": 0,
+                    "label": "blogs/unity-catalog-storage/snippets/try_storage.sh (start:catalog..end:catalog)",
+                    "snippet_path": "blogs/unity-catalog-storage/snippets/try_storage.sh",
+                    "snippet_region": "start:catalog..end:catalog",
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "key": "unity catalog storage: credentials, external locations, and managed storage/try this at home/write and read through vended credentials",
+                "kind": "heading",
+                "node_hash": "db8f5c8b53bcb2aa1aa4a10b2ba80e93fa475409c228370adb7f1982f14dc8a2",
+                "subtree_hash": "5aef7f4d74746bb9dc37b11b6975d634ef959e1299fe81048c1149f7dea9ca0b",
+                "level": 3,
+                "label": "Write and read through vended credentials",
+                "anchor": "write-and-read-through-vended-credentials",
+                "children": [
+                  {
+                    "key": "unity catalog storage: credentials, external locations, and managed storage/try this at home/write and read through vended credentials#prose",
+                    "kind": "prose",
+                    "node_hash": "e47d235731be3be40a3afa6c04e6af8e827d40f8e18dee0e2bd555238ee27e12",
+                    "subtree_hash": "e47d235731be3be40a3afa6c04e6af8e827d40f8e18dee0e2bd555238ee27e12",
+                    "level": 0,
+                    "label": "(section prose)",
+                    "anchor": "write-and-read-through-vended-credentials",
+                    "children": []
+                  },
+                  {
+                    "key": "unity catalog storage: credentials, external locations, and managed storage/try this at home/write and read through vended credentials#snippet:blogs/unity-catalog-storage/snippets/try_storage.sh:start:table..end:table",
+                    "kind": "snippet",
+                    "node_hash": "51c6686b7100d5eaf643abf44f5fda984e8435f4249943aec8dfe4ba186c3a62",
+                    "subtree_hash": "51c6686b7100d5eaf643abf44f5fda984e8435f4249943aec8dfe4ba186c3a62",
+                    "level": 0,
+                    "label": "blogs/unity-catalog-storage/snippets/try_storage.sh (start:table..end:table)",
+                    "snippet_path": "blogs/unity-catalog-storage/snippets/try_storage.sh",
+                    "snippet_region": "start:table..end:table",
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "key": "unity catalog storage: credentials, external locations, and managed storage/summary: make the safe path the default",
+            "kind": "heading",
+            "node_hash": "bb214f9daf14b01f6cacb50e1d3a03ad2e34ba63d0816603da2f140a25ae27b5",
+            "subtree_hash": "5cc23dce4721489a0023228b163c1f0f6296fdaa743d013224f3d1328ffa9e53",
+            "level": 2,
+            "label": "Summary: make the safe path the default",
+            "anchor": "summary-make-the-safe-path-the-default",
+            "children": [
+              {
+                "key": "unity catalog storage: credentials, external locations, and managed storage/summary: make the safe path the default#prose",
+                "kind": "prose",
+                "node_hash": "aa08e5fc1e43cb7cd454240ad3180eda12f4226c7e7a5c83877779206371e792",
+                "subtree_hash": "aa08e5fc1e43cb7cd454240ad3180eda12f4226c7e7a5c83877779206371e792",
+                "level": 0,
+                "label": "(section prose)",
+                "anchor": "summary-make-the-safe-path-the-default",
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "snippets": [
+    {
+      "path": "blogs/unity-catalog-storage/snippets/try_storage.sh",
+      "region": "start:cli..end:cli",
+      "start_line": 13,
+      "end_line": 14,
+      "file_hash": "8aa50e545691b2e956e4fa7242407c3b1f04a97042c24c13f315982069fd43dd",
+      "bundle_path": "pages/blogs/unity-catalog-storage/sources/blogs/unity-catalog-storage/snippets/try_storage.sh"
+    },
+    {
+      "path": "blogs/unity-catalog-storage/snippets/try_storage.sh",
+      "region": "start:bucket..end:bucket",
+      "start_line": 18,
+      "end_line": 20,
+      "file_hash": "8aa50e545691b2e956e4fa7242407c3b1f04a97042c24c13f315982069fd43dd",
+      "bundle_path": "pages/blogs/unity-catalog-storage/sources/blogs/unity-catalog-storage/snippets/try_storage.sh"
+    },
+    {
+      "path": "blogs/unity-catalog-storage/snippets/try_storage.sh",
+      "region": "start:credential..end:credential",
+      "start_line": 24,
+      "end_line": 28,
+      "file_hash": "8aa50e545691b2e956e4fa7242407c3b1f04a97042c24c13f315982069fd43dd",
+      "bundle_path": "pages/blogs/unity-catalog-storage/sources/blogs/unity-catalog-storage/snippets/try_storage.sh"
+    },
+    {
+      "path": "blogs/unity-catalog-storage/snippets/try_storage.sh",
+      "region": "start:location..end:location",
+      "start_line": 32,
+      "end_line": 37,
+      "file_hash": "8aa50e545691b2e956e4fa7242407c3b1f04a97042c24c13f315982069fd43dd",
+      "bundle_path": "pages/blogs/unity-catalog-storage/sources/blogs/unity-catalog-storage/snippets/try_storage.sh"
+    },
+    {
+      "path": "blogs/unity-catalog-storage/snippets/try_storage.sh",
+      "region": "start:catalog..end:catalog",
+      "start_line": 41,
+      "end_line": 42,
+      "file_hash": "8aa50e545691b2e956e4fa7242407c3b1f04a97042c24c13f315982069fd43dd",
+      "bundle_path": "pages/blogs/unity-catalog-storage/sources/blogs/unity-catalog-storage/snippets/try_storage.sh"
+    },
+    {
+      "path": "blogs/unity-catalog-storage/snippets/try_storage.sh",
+      "region": "start:table..end:table",
+      "start_line": 46,
+      "end_line": 51,
+      "file_hash": "8aa50e545691b2e956e4fa7242407c3b1f04a97042c24c13f315982069fd43dd",
+      "bundle_path": "pages/blogs/unity-catalog-storage/sources/blogs/unity-catalog-storage/snippets/try_storage.sh"
+    }
+  ],
+  "companions": [
+    {
+      "site": "md-twin",
+      "kind": "md_twin",
+      "path": "pages/blogs/unity-catalog-storage/emitted/md-twin/index.md"
+    },
+    {
+      "site": "unitycatalog",
+      "kind": "emitted",
+      "path": "pages/blogs/unity-catalog-storage/emitted/unitycatalog/index.mdx"
+    }
+  ],
+  "hast": {
+    "type": "root",
+    "children": [
+      {
+        "type": "element",
+        "tagName": "h1",
+        "properties": {
+          "id": "unity-catalog-storage-credentials-external-locations-and-managed-storage"
+        },
+        "children": [
+          {
+            "type": "text",
+            "value": "Unity Catalog storage: credentials, external locations, and managed storage"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "element",
+            "tagName": "strong",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "Unity Catalog manages and governs storage in the cloud or on-prem, and turns it from\na liability into a default-safe path."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " Instead of scattering long-lived keys and\nhand-maintaining bucket ACLs, you describe your storage with three small primitives —\ncredentials, external locations, and managed storage — and let the catalog vend\nshort-lived, downscoped access on demand. Unity Catalog 0.8 extends that to any\nS3-compatible store, such as MinIO or RustFS, so the same model now covers a rack in\nyour data center or a container on your laptop. This post walks those primitives and\nends with a local stack you can try yourself."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "h2",
+        "properties": {
+          "id": "key-takeaways"
+        },
+        "children": [
+          {
+            "type": "text",
+            "value": "Key takeaways"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "ul",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "Almost everything in a lakehouse is "
+              },
+              {
+                "type": "element",
+                "tagName": "strong",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "just files"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " — data, tables, notebooks, ML\nmodels, even agent extensions — so governing storage access is "
+              },
+              {
+                "type": "element",
+                "tagName": "em",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "the"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " foundational\nproblem."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "Unity Catalog models storage with three primitives: a "
+              },
+              {
+                "type": "element",
+                "tagName": "strong",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "credential"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " (a secret for a\nbucket), an "
+              },
+              {
+                "type": "element",
+                "tagName": "strong",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "external location"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " (a URL plus a credential), and "
+              },
+              {
+                "type": "element",
+                "tagName": "strong",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "managed storage"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "\n(the catalog owns the physical layout so you don't have to)."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "element",
+                "tagName": "strong",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Grants"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " assign privileges to principals; "
+              },
+              {
+                "type": "element",
+                "tagName": "strong",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "credential vending"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " then hands a\nclient a short-lived, downscoped token instead of a long-lived key."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "Unity Catalog 0.8 adds first-class "
+              },
+              {
+                "type": "element",
+                "tagName": "strong",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "S3-compatible storage"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": ": register a MinIO,\nRustFS, or other S3-compatible bucket by its endpoint, and the catalog vends scoped\ncredentials for it just like it does for Amazon S3."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "Powerful long-lived credentials live in exactly one place, users only\never hold short-lived downscoped ones, and a policy change takes effect almost\nimmediately — no key rotation, no ACL sprawl."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "h2",
+        "properties": {
+          "id": "always-use-the-handrail"
+        },
+        "children": [
+          {
+            "type": "text",
+            "value": "Always use the handrail"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "Safety only works when the safe path is the default path. When I worked near one of my\nprevious employer's manufacturing sites, you could spot colleagues even off the clock:\non any staircase, we'd walk in a neat line, holding the handrail as if our life\ndepended on it. Even a single step had a prominent sign telling you to hold on. I found\nit funny at first — until you watch trains, cars, autonomous vehicles, and drones all\nmoving through confined space at one of the biggest manufacturing sites in the world,\nand you realize safety has to be an automatic reaction, not a case-by-case judgment\ncall."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "Your lakehouse is no different. A plethora of file-based assets has to be stored,\ndiscovered, accessed, and governed, and I learned the hard way to assume everything I\nbuild will end up in production — so I default to the safe practice every time. Use\nversion control for code. Handle authentication and authorization properly for every\nremote service. Reach for the handrail. This post is about how Unity Catalog makes the\nsafe path the easy one for storage: streamlining collaboration across data teams,\nkeeping the security office happy, and removing a pile of day-to-day friction."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "h2",
+        "properties": {
+          "id": "its-all-just-files"
+        },
+        "children": [
+          {
+            "type": "text",
+            "value": "It's all just files"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "Storage sits at the heart of every lakehouse, because nearly everything you touch along\nthe data value chain is a file on disk — data files, open tables, notebooks, ML models,\nand, lately, the skills and extensions that agents run on. That makes storage the most\nfoundational building block in the architecture, and a reliable source of pain for the\npeople who operate it:"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "ul",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "Credentials get committed to repositories."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "Naming conventions and folder structures don't age well."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "User groups, access-control lists, and policies sprawl uncontrollably."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "…and the list goes on. Unity Catalog (UC) mitigates all of these with a small set of\nabstractions — the storage equivalent of always taking the handrail. Two of them are\nthe base you build everything else from:"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "ul",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "A "
+              },
+              {
+                "type": "element",
+                "tagName": "strong",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "credential"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " is exactly what it sounds like: some secret that establishes trust\nwith another service — here, a storage bucket (a \"container\", in some clouds).\nPasswords, tokens, and certificates are all flavours of credential."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "An "
+              },
+              {
+                "type": "element",
+                "tagName": "strong",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "external location"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " is essentially a URL that references a storage path (say,\n"
+              },
+              {
+                "type": "element",
+                "tagName": "code",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "s3://my-bucket/path"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": ") together with a credential to access it."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "In many ways, that's already it. UC composes those two primitives into the\nhigher-level things you actually work with, each of which is "
+          },
+          {
+            "type": "element",
+            "tagName": "em",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "just a path within an\nexternal location"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ":"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "ul",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "element",
+                "tagName": "strong",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Tables"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " — a path where the table's files live, ideally in an open table format\nlike Delta or Iceberg."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "element",
+                "tagName": "strong",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Volumes"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " — a path holding arbitrary files."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "element",
+                "tagName": "strong",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Models"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " — you guessed it: files, ideally in an open, interchangeable format like\nONNX."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "h2",
+        "properties": {
+          "id": "external-vs-managed-storage-who-owns-the-layout"
+        },
+        "children": [
+          {
+            "type": "text",
+            "value": "External vs. managed storage: who owns the layout?"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "The difference between an external location and managed storage is "
+          },
+          {
+            "type": "element",
+            "tagName": "em",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "who decides where\nthe bytes go"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ". With an external location, "
+          },
+          {
+            "type": "element",
+            "tagName": "strong",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "you"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " own the storage and point UC at a\npath you've already laid out. With "
+          },
+          {
+            "type": "element",
+            "tagName": "strong",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "managed storage"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ", UC owns the physical layout: it\nchooses the paths and lifecycle for the tables and volumes you create, so you never\nhave to invent a bucket structure or a naming scheme for physical files."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "That matters more than it sounds, because "
+          },
+          {
+            "type": "element",
+            "tagName": "a",
+            "properties": {
+              "href": "https://martinfowler.com/bliki/TwoHardThings.html"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "naming things is\nhard"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " — and once you've named\nsomething, you tend to regret it soon after. Managed storage makes the physical layout a\ntwo-way door: you name your catalog, schema, and table at the logical level, and UC\nhandles the sustainable physical storage schema underneath. Fewer irreversible\ndecisions, less bikeshedding, a layout that stays coherent as the estate grows."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "h2",
+        "properties": {
+          "id": "identity-first-then-authorization"
+        },
+        "children": [
+          {
+            "type": "text",
+            "value": "Identity first, then authorization"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "Every principal that operates on a data platform needs "
+          },
+          {
+            "type": "element",
+            "tagName": "em",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "agency"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " — the ability to take\naction — and agency starts with identity. A principal (a person or a machine) proves it\nis who it claims to be, typically through an Identity Provider (IdP); that's\n"
+          },
+          {
+            "type": "element",
+            "tagName": "strong",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "authentication"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ". Deciding whether that principal may perform a given action — say,\nread from a specific storage location — is a separate step: "
+          },
+          {
+            "type": "element",
+            "tagName": "strong",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "authorization"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "Authorization is where storage tends to get hairy:"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "ul",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "Handing storage credentials (like access keys) directly to users bypasses\nauthentication entirely."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "Access controls work as a binary switch at the bucket level, but don't scale to the\npath or file level."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "Access expressed in semantic terms (catalog / schema / table) is hard to keep in\nsync with physical storage as the estate grows."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "This is where two more pieces come in: a securable called "
+          },
+          {
+            "type": "element",
+            "tagName": "strong",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "grants"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ", and a\nconceptually simple but surprisingly powerful pattern called "
+          },
+          {
+            "type": "element",
+            "tagName": "strong",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "credential vending"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "h2",
+        "properties": {
+          "id": "grants-and-credential-vending"
+        },
+        "children": [
+          {
+            "type": "text",
+            "value": "Grants and credential vending"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "A "
+          },
+          {
+            "type": "element",
+            "tagName": "strong",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "grant"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " assigns a privilege to a principal — nothing more exotic than that:"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "pre",
+        "properties": {},
+        "children": [
+          {
+            "type": "element",
+            "tagName": "code-block",
+            "properties": {
+              "lang": "sql",
+              "meta": null
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "GRANT CREATE CATALOG ON METASTORE TO engineering"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "element",
+            "tagName": "strong",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "Credential vending"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " is what happens when that principal actually reaches for data.\nRather than holding a standing key, the client acquires a token from your IdP — outside\nUC, fully owned by your org — to prove its identity to UC. It then asks UC for access\nto a specific asset and receives a "
+          },
+          {
+            "type": "element",
+            "tagName": "strong",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "downscoped token, valid for a limited time"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ", for\njust the storage location where that asset lives. Two properties make this worth\nadopting as the default:"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "ul",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "The client only ever proves "
+              },
+              {
+                "type": "element",
+                "tagName": "em",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "identity"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "; it never receives a credential with a large\nblast radius."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "A policy change propagates almost immediately — the longest delay is the lifetime of\nan already-vended token. No credential invalidation or rotation required."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "h2",
+        "properties": {
+          "id": "s3-compatible-storage"
+        },
+        "children": [
+          {
+            "type": "text",
+            "value": "S3-compatible storage"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "Until now, a storage credential in open-source Unity Catalog was an AWS IAM role, and\na store on your own hardware had to pretend to be AWS to take part in credential\nvending. Unity Catalog 0.8 makes any S3-compatible store a first-class citizen, so\nMinIO, Ceph, SeaweedFS, RustFS, or Garage get the same handrail as Amazon S3."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "It takes the same two primitives:"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "ul",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "An "
+              },
+              {
+                "type": "element",
+                "tagName": "strong",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "element",
+                    "tagName": "code",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "s3_compatible_access_key"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": " credential"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " holds the store's access key pair.\nThe secret is write-only, and the server encrypts it at rest. Add a "
+              },
+              {
+                "type": "element",
+                "tagName": "code",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "role_arn"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " and\nthe server calls the store's Security Token Service (STS) for every vend, handing\nclients short-lived keys scoped to the path they asked for, never the stored pair."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "An "
+              },
+              {
+                "type": "element",
+                "tagName": "strong",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "external location"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " names the store's "
+              },
+              {
+                "type": "element",
+                "tagName": "code",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "endpoint"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " next to the bucket URL, and\nwhether requests put the bucket in the path ("
+              },
+              {
+                "type": "element",
+                "tagName": "code",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "path_style_access"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "), as most local\nstores expect. Because the endpoint lives on the location, one credential can serve\nbuckets on several hosts."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "When a client asks for access, the vend carries the endpoint, region, and addressing\nstyle along with the keys, so engines like Spark and the Unity Catalog CLI configure\nthemselves per bucket. Amazon S3 and a store in your basement can sit side by side in\nthe same catalog."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "h2",
+        "properties": {
+          "id": "try-this-at-home"
+        },
+        "children": [
+          {
+            "type": "text",
+            "value": "Try this at home"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "You can run all of this on a laptop. The docs ship "
+          },
+          {
+            "type": "element",
+            "tagName": "code",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "uc-local"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ", a Docker Compose\nenvironment generated with "
+          },
+          {
+            "type": "element",
+            "tagName": "a",
+            "properties": {
+              "href": "https://github.com/open-lakehouse/trestle"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "Trestle"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ":\nUnity Catalog, PostgreSQL for its metadata, and RustFS as the S3-compatible store,\nwith no gateway in front. Each service publishes its own port: Unity Catalog on\n"
+          },
+          {
+            "type": "element",
+            "tagName": "code",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "8080"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ", RustFS's S3 API on "
+          },
+          {
+            "type": "element",
+            "tagName": "code",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "9000"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "pre",
+        "properties": {},
+        "children": [
+          {
+            "type": "element",
+            "tagName": "trestle-diagram",
+            "properties": {
+              "ref": "uc-local",
+              "env": "uc-local",
+              "snapshot": "envs/uc-local/diagram.trestle-graph.json",
+              "alt": "Clients on the host reach Unity Catalog on port 8080 and RustFS on port 9000; Unity Catalog keeps its metadata in PostgreSQL and its files in RustFS",
+              "data": "{\"snapshot\":{\"format\":\"trestle-graph\",\"version\":1,\"generator\":\"docs-factory\",\"title\":\"Unity Catalog 0.7.0 with PostgreSQL and RustFS on one machine\",\"graph\":{\"nodes\":[{\"id\":\"@clients\",\"model\":null,\"kind\":\"clients\",\"display_name\":\"Clients\",\"summary\":\"Browsers, SDKs and CLIs on the host.\",\"category\":null,\"role\":null,\"placement\":null,\"cloud\":null,\"surfaces\":[],\"offers\":[],\"provisions\":[],\"resource_nouns\":[]},{\"id\":\"postgres\",\"model\":\"postgresql\",\"kind\":\"component\",\"display_name\":\"Postgres\",\"summary\":\"Postgres 16; auto-creates DBs other modules declare.\",\"category\":\"metadata_db\",\"role\":\"relational_db\",\"placement\":\"container:db\",\"cloud\":null,\"surfaces\":[],\"offers\":[\"PostgreSQL\"],\"provisions\":[{\"resource\":\"relational_db\",\"name\":\"unitycatalog\",\"consumers\":[\"unity-catalog-oss\"]}],\"resource_nouns\":[{\"kind\":\"relational_db\",\"singular\":\"database\",\"plural\":\"databases\"}]},{\"id\":\"rustfs\",\"model\":\"rustfs\",\"kind\":\"component\",\"display_name\":\"RustFS\",\"summary\":\"Self-hosted S3-compatible object store with STS; answers the AWS S3/STS hostnames in-network.\",\"category\":\"storage\",\"role\":\"object_store\",\"placement\":\"container:rustfs\",\"cloud\":null,\"surfaces\":[],\"offers\":[\"S3 + STS\"],\"provisions\":[{\"resource\":\"object_store\",\"name\":\"unity\",\"consumers\":[\"unity-catalog-oss\"]}],\"resource_nouns\":[{\"kind\":\"object_store\",\"singular\":\"bucket\",\"plural\":\"buckets\"}]},{\"id\":\"unity-catalog-oss\",\"model\":\"unityCatalogServer\",\"kind\":\"component\",\"display_name\":\"Unity Catalog (OSS)\",\"summary\":\"Open-source Unity Catalog server; Databricks-shaped REST API.\",\"category\":\"catalog\",\"role\":\"data_catalog\",\"placement\":\"container:unitycatalog\",\"cloud\":null,\"api\":\"unity-catalog\",\"surfaces\":[],\"offers\":[],\"provisions\":[],\"resource_nouns\":[]}],\"edges\":[{\"kind\":\"access\",\"key\":\"access:@clients→rustfs:9000\",\"from\":\"@clients\",\"to\":\"rustfs\",\"host_port\":9000},{\"kind\":\"access\",\"key\":\"access:@clients→unity-catalog-oss:8080\",\"from\":\"@clients\",\"to\":\"unity-catalog-oss\",\"host_port\":8080},{\"kind\":\"uses\",\"key\":\"uses:unity-catalog-oss→postgres:relational_db\",\"from\":\"unity-catalog-oss\",\"to\":\"postgres\",\"role\":\"relational_db\",\"protocol\":\"PostgreSQL\",\"resources\":[\"unitycatalog\"]},{\"kind\":\"uses\",\"key\":\"uses:unity-catalog-oss→rustfs:object_store\",\"from\":\"unity-catalog-oss\",\"to\":\"rustfs\",\"role\":\"object_store\",\"protocol\":\"S3\",\"resources\":[\"unity\"]}]},\"files\":[\"compose.yaml\",\".env\",\".gitignore\",\"client/host.env\",\"client/container.env\",\"LAYOUT.md\",\"README.md\",\"modules/envoy/envoy.yaml\",\"modules/envoy/compose.yaml\",\"modules/envoy/certs.sh\",\"modules/postgres/compose.yaml\",\"modules/postgres/init-databases.sh\",\"modules/postgres/.env/db.env\",\"modules/postgres/secrets/postgres_password\",\"modules/rustfs/compose.yaml\",\"modules/rustfs/.env/rustfs.env\",\"modules/rustfs/sts_shim.py\",\"modules/unity-catalog-oss/compose.yaml\",\"modules/unity-catalog-oss/secrets/server.properties\",\"modules/unity-catalog-oss/secrets/hibernate.properties\",\"modules/unity-catalog-oss/storage.txt\",\"modules/unity-catalog-oss/bootstrap_storage.py\"],\"deploy\":[{\"order\":1,\"phase\":\"configure\",\"id\":\"local-credentials\",\"title\":\"Set the services' own credentials\",\"instructions\":\"The services the stack runs use these credentials. Unless `secrets.env` sets them, they are fixed development values, the same in every environment.\\n\\n| Credential | Name in `secrets.env` |\\n| --- | --- |\\n| Postgres superuser password | `LOCAL_POSTGRES_PASSWORD` |\\n| RustFS root access key | `LOCAL_RUSTFS_ACCESS_KEY` |\\n| RustFS root secret key | `LOCAL_RUSTFS_SECRET_KEY` |\\n\\nTo replace them with random ones, add them to `secrets.env` and render again. Rendering writes each value into every file that uses it (`.env`, `modules/*/.env/`, `modules/*/secrets/`):\\n\\n```bash\\ncat >> secrets.env <<EOF\\nLOCAL_POSTGRES_PASSWORD=$(openssl rand -hex 32)\\nLOCAL_RUSTFS_ACCESS_KEY=$(openssl rand -hex 10)\\nLOCAL_RUSTFS_SECRET_KEY=$(openssl rand -hex 20)\\nEOF\\ntrestle env render .\\n```\\n\\nDo this before the first start. Services keep the credentials they first started with in their persisted data (under the data root, `.data/` by default), so a later change also needs that data removed, or the credential changed inside the service.\"},{\"order\":2,\"phase\":\"start\",\"id\":\"up\",\"title\":\"Start the stack\",\"instructions\":\"Start every service and wait until each one is healthy:\\n\\n```bash\\ndocker compose up -d --wait\\n```\\n\\nEach service is then published on its own host port. [LAYOUT.md](LAYOUT.md) lists every route and address.\"}]},\"files\":{\".env\":\"# Compose substitution overlay: only variables some rendered file references as\\n# `${VAR}`. Clients (apps, notebooks, engines) load `client/host.env` or\\n# `client/container.env` instead.\\n\",\".gitignore\":\".data/\\n\",\"LAYOUT.md\":\"# Environment `uc-local` — no gateway\\n\\n## Direct endpoints\\n\\n| Module | Service | Endpoint | Host URL |\\n| --- | --- | --- | --- |\\n| `rustfs` | `rustfs` | `s3` | http://localhost:9000/ |\\n| `unity-catalog-oss` | `unitycatalog` | `rest` | http://localhost:8080/api/2.1/unity-catalog |\\n| `unity-catalog-oss` | `unitycatalog` | `rest_alias` | http://localhost:8080/unity-catalog |\\n\\n## Services\\n\\n| Module | Service | Role | Placement | Endpoints |\\n| --- | --- | --- | --- | --- |\\n| `envoy` | `envoy` | `gateway` | container `envoy` | http:10000 |\\n| `postgres` | `db` | `relational_db` | container `db` | sql:5432 |\\n| `rustfs` | `rustfs` | `object_store` | container `rustfs` | s3:9000 |\\n| `unity-catalog-oss` | `unitycatalog` | `data_catalog` | container `unitycatalog` | rest:8080, rest_alias:8080 |\\n\",\"README.md\":\"# Deploying `uc-local`\\n\\nGenerated by `trestle env render`; re-render to update. Follow the steps in order. A step's script\\nruns from anywhere and is safe to re-run. The services, their routes and addresses are in\\n[LAYOUT.md](LAYOUT.md).\\n\\n## Architecture\\n\\n```mermaid\\nflowchart LR\\n    n0([\\\"<b>Clients</b>\\\"]):::clients\\n    n1[\\\"<b>Postgres</b><br/>relational db\\\"]:::component\\n    n2[\\\"<b>RustFS</b><br/>object store\\\"]:::component\\n    n3[\\\"<b>Unity Catalog (OSS)</b><br/>data catalog\\\"]:::component\\n    n0 -->|\\\":9000\\\"| n2\\n    n0 -->|\\\":8080\\\"| n3\\n    n3 -->|\\\"PostgreSQL: unitycatalog\\\"| n1\\n    n3 -->|\\\"S3: unity\\\"| n2\\n    classDef clients fill:#f1f5f9,stroke:#64748b\\n    classDef gateway fill:#ede9fe,stroke:#7c3aed\\n    classDef component fill:#eff6ff,stroke:#2563eb\\n    classDef external fill:#fafafa,stroke:#737373,stroke-dasharray: 4 3\\n```\\n\\n## Configure\\n\\n### 1. Set the services' own credentials\\n\\nThe services the stack runs use these credentials. Unless `secrets.env` sets them, they are fixed development values, the same in every environment.\\n\\n| Credential | Name in `secrets.env` |\\n| --- | --- |\\n| Postgres superuser password | `LOCAL_POSTGRES_PASSWORD` |\\n| RustFS root access key | `LOCAL_RUSTFS_ACCESS_KEY` |\\n| RustFS root secret key | `LOCAL_RUSTFS_SECRET_KEY` |\\n\\nTo replace them with random ones, add them to `secrets.env` and render again. Rendering writes each value into every file that uses it (`.env`, `modules/*/.env/`, `modules/*/secrets/`):\\n\\n```bash\\ncat >> secrets.env <<EOF\\nLOCAL_POSTGRES_PASSWORD=$(openssl rand -hex 32)\\nLOCAL_RUSTFS_ACCESS_KEY=$(openssl rand -hex 10)\\nLOCAL_RUSTFS_SECRET_KEY=$(openssl rand -hex 20)\\nEOF\\ntrestle env render .\\n```\\n\\nDo this before the first start. Services keep the credentials they first started with in their persisted data (under the data root, `.data/` by default), so a later change also needs that data removed, or the credential changed inside the service.\\n\\n## Start\\n\\n### 2. Start the stack\\n\\nStart every service and wait until each one is healthy:\\n\\n```bash\\ndocker compose up -d --wait\\n```\\n\\nEach service is then published on its own host port. [LAYOUT.md](LAYOUT.md) lists every route and address.\\n\",\"client/container.env\":\"# Client environment for callers inside the compose network. Generated; re-render to update.\\n# Load it into an app, notebook, or engine to reach this stack. It holds no\\n# credentials: authenticate through the gateway, and read/write object storage\\n# with the temporary credentials Unity Catalog vends.\\nAWS_ENDPOINT_URL_S3=http://rustfs:9000\\nAWS_REGION=us-east-1\\nUNITY_CATALOG_URL=http://unitycatalog:8080/api/2.1/unity-catalog\\n\",\"client/host.env\":\"# Client environment for callers on the host (localhost addresses). Generated; re-render to update.\\n# Load it into an app, notebook, or engine to reach this stack. It holds no\\n# credentials: authenticate through the gateway, and read/write object storage\\n# with the temporary credentials Unity Catalog vends.\\nAWS_ENDPOINT_URL_S3=http://localhost:9000\\nAWS_REGION=us-east-1\\nUNITY_CATALOG_URL=http://localhost:8080/api/2.1/unity-catalog\\n\",\"compose.yaml\":\"# Top-level compose entrypoint. Every backing service is pulled in via `include:`.\\n# The file list is owned by the planner, not edited by hand.\\nname: uc-local\\n\\nconfigs:\\n  envoy_config:\\n    file: ./modules/envoy/envoy.yaml\\n  gateway_certs_script:\\n    file: ./modules/envoy/certs.sh\\n  postgres_init:\\n    file: ./modules/postgres/init-databases.sh\\n  rustfs_sts_shim:\\n    file: ./modules/rustfs/sts_shim.py\\n  unitycatalog_bootstrap_storage:\\n    file: ./modules/unity-catalog-oss/bootstrap_storage.py\\n  unitycatalog_storage:\\n    file: ./modules/unity-catalog-oss/storage.txt\\n\\nsecrets:\\n  postgres_password:\\n    file: ./modules/postgres/secrets/postgres_password\\n  unitycatalog_hibernate_properties:\\n    file: ./modules/unity-catalog-oss/secrets/hibernate.properties\\n  unitycatalog_server_properties:\\n    file: ./modules/unity-catalog-oss/secrets/server.properties\\n\\ninclude:\\n  - path: ./modules/envoy/compose.yaml\\n    project_directory: .\\n  - path: ./modules/postgres/compose.yaml\\n    project_directory: .\\n  - path: ./modules/rustfs/compose.yaml\\n    project_directory: .\\n  - path: ./modules/unity-catalog-oss/compose.yaml\\n    project_directory: .\\n\",\"modules/envoy/certs.sh\":\"#!/usr/bin/env bash\\n# Mint a throwaway CA and a leaf certificate for the hostnames the gateway emulates, plus a\\n# JVM truststore (JDK defaults + the CA). Idempotent: the CA persists in the named volume, so\\n# clients that already trust it keep working. The leaf is re-minted only when the host list\\n# (CERT_HOSTS) changes.\\nset -euo pipefail\\ncd \\\"$CERT_DIR\\\"\\n\\nif [[ ! -f ca.pem || ! -f ca-key.pem || ! -f truststore.p12 ]]; then\\n  openssl req -x509 -newkey rsa:2048 -nodes -days 3650 \\\\\\n    -subj \\\"/CN=trestle local CA\\\" -keyout ca-key.pem -out ca.pem\\n  rm -f truststore.p12 leaf.pem leaf.san\\n  cp \\\"$JAVA_HOME/lib/security/cacerts\\\" truststore.p12\\n  keytool -importcert -noprompt -alias trestle-local-ca -file ca.pem \\\\\\n    -keystore truststore.p12 -storepass changeit\\nfi\\n\\n# shellcheck disable=SC2086 # split the space-separated host list\\nsan=$(printf 'DNS:%s\\\\n' $CERT_HOSTS | paste -sd, -)\\n\\nif [[ -f leaf.pem && -f leaf.san && \\\"$(cat leaf.san)\\\" == \\\"$san\\\" ]]; then\\n  echo \\\"certs up to date\\\"\\n  exit 0\\nfi\\n\\ncat > leaf.ext <<EXT\\nbasicConstraints=CA:FALSE\\nkeyUsage=digitalSignature,keyEncipherment\\nextendedKeyUsage=serverAuth\\nsubjectAltName=$san\\nEXT\\n\\nopenssl req -newkey rsa:2048 -nodes \\\\\\n  -subj \\\"/CN=trestle gateway\\\" -keyout leaf-key.pem -out leaf.csr\\nopenssl x509 -req -in leaf.csr -CA ca.pem -CAkey ca-key.pem -CAcreateserial \\\\\\n  -days 825 -extfile leaf.ext -out leaf.pem\\nprintf '%s' \\\"$san\\\" > leaf.san\\n\\n# The gateway and its consumers run as non-root users; they only need to read these.\\nchmod 0644 ./*.pem truststore.p12\\nrm -f leaf.csr leaf.ext ca.srl\\n\",\"modules/envoy/compose.yaml\":\"# Envoy gateway\\nservices:\\n  envoy:\\n    image: envoyproxy/envoy:v1.40-latest\\n    restart: unless-stopped\\n    configs:\\n      - source: envoy_config\\n        target: /etc/envoy/envoy.yaml\\n    command: [\\\"-c\\\", \\\"/etc/envoy/envoy.yaml\\\", \\\"--log-level\\\", \\\"warn\\\"]\\n    healthcheck:\\n      # Envoy's admin `/ready` answers 200 once every listener and cluster has initialized.\\n      # The image has bash but no curl, so the probe speaks HTTP over `/dev/tcp` itself.\\n      test:\\n        - \\\"CMD\\\"\\n        - \\\"bash\\\"\\n        - \\\"-c\\\"\\n        - >-\\n          exec 3<>/dev/tcp/127.0.0.1/9901\\n          && printf 'GET /ready HTTP/1.1\\\\r\\\\nHost: localhost\\\\r\\\\nConnection: close\\\\r\\\\n\\\\r\\\\n' >&3\\n          && head -n1 <&3 | grep -q ' 200 '\\n      interval: 5s\\n      timeout: 5s\\n      retries: 10\\n      start_period: 5s\\n    depends_on:\\n      gateway-certs:\\n        condition: service_completed_successfully\\n    volumes:\\n      - gateway-certs:/certs:ro\\n    networks:\\n      default:\\n        # In-network clients resolve these hostnames to the gateway: emulated public hosts,\\n        # whose TLS it terminates with a local CA, and under forward-auth the dotted alias\\n        # in-network callers address the shared listener by. Compose DNS has no wildcards:\\n        # each host is listed.\\n        aliases:\\n          - s3.amazonaws.com\\n          - s3.us-east-1.amazonaws.com\\n          - sts.amazonaws.com\\n          - sts.us-east-1.amazonaws.com\\n          - unity.s3.amazonaws.com\\n          - unity.s3.us-east-1.amazonaws.com\\n\\n  # One-shot: mints the local CA and the gateway's certificate for its TLS hostnames.\\n  gateway-certs:\\n    image: eclipse-temurin:25-jdk-noble\\n    entrypoint: [\\\"bash\\\", \\\"/certs.sh\\\"]\\n    environment:\\n      CERT_DIR: /certs\\n      CERT_HOSTS: \\\"s3.amazonaws.com s3.us-east-1.amazonaws.com sts.amazonaws.com sts.us-east-1.amazonaws.com unity.s3.amazonaws.com unity.s3.us-east-1.amazonaws.com\\\"\\n    configs:\\n      - source: gateway_certs_script\\n        target: /certs.sh\\n    volumes:\\n      - gateway-certs:/certs\\n\\nvolumes:\\n  gateway-certs:\\n\",\"modules/envoy/envoy.yaml\":\"# Envoy front-edge config, rendered from the planner's gateway config.\\n# Route ordering matters: more-specific prefixes come before less-specific ones,\\n# and the default app route (if any) is emitted last.\\n\\nstatic_resources:\\n  listeners:\\n    # Emulated public hostnames, in-network only: the gateway holds each as a compose network\\n    # alias and terminates TLS with a locally minted CA. Host headers pass through unchanged\\n    # (they are part of a SigV4 signature).\\n    - name: emulated_tls\\n      address:\\n        socket_address: { address: 0.0.0.0, port_value: 443 }\\n      filter_chains:\\n        - transport_socket:\\n            name: envoy.transport_sockets.tls\\n            typed_config:\\n              \\\"@type\\\": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext\\n              common_tls_context:\\n                tls_certificates:\\n                  - certificate_chain: { filename: /certs/leaf.pem }\\n                    private_key: { filename: /certs/leaf-key.pem }\\n          filters:\\n            - name: envoy.filters.network.http_connection_manager\\n              typed_config:\\n                \\\"@type\\\": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager\\n                stat_prefix: emulated_tls\\n                # The only listener (a gateway-less stack), so nothing defined the anchor.\\n                access_log:\\n                  - name: envoy.access_loggers.stdout\\n                    typed_config:\\n                      \\\"@type\\\": type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog\\n                      log_format:\\n                        text_format_source:\\n                          inline_string: \\\"%REQ(:AUTHORITY)% %REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)% -> %UPSTREAM_CLUSTER% %RESPONSE_CODE%\\\\n\\\"\\n                route_config:\\n                  name: emulated_tls_route\\n                  virtual_hosts:\\n                    - name: sts-shim\\n                      domains:\\n                        - \\\"sts.amazonaws.com\\\"\\n                        - \\\"sts.amazonaws.com:443\\\"\\n                        - \\\"sts.us-east-1.amazonaws.com\\\"\\n                        - \\\"sts.us-east-1.amazonaws.com:443\\\"\\n                      routes:\\n                        - match: { prefix: \\\"/\\\" }\\n                          # No timeout: object uploads and downloads can be long-lived.\\n                          route: { cluster: sts-shim, timeout: 0s }\\n                    - name: rustfs\\n                      domains:\\n                        - \\\"s3.amazonaws.com\\\"\\n                        - \\\"s3.amazonaws.com:443\\\"\\n                        - \\\"s3.us-east-1.amazonaws.com\\\"\\n                        - \\\"s3.us-east-1.amazonaws.com:443\\\"\\n                        - \\\"unity.s3.amazonaws.com\\\"\\n                        - \\\"unity.s3.amazonaws.com:443\\\"\\n                        - \\\"unity.s3.us-east-1.amazonaws.com\\\"\\n                        - \\\"unity.s3.us-east-1.amazonaws.com:443\\\"\\n                      response_headers_to_add:\\n                        - header: { key: \\\"x-amz-bucket-region\\\", value: \\\"us-east-1\\\" }\\n                          append_action: OVERWRITE_IF_EXISTS_OR_ADD\\n                      routes:\\n                        - match: { prefix: \\\"/\\\" }\\n                          # No timeout: object uploads and downloads can be long-lived.\\n                          route: { cluster: rustfs, timeout: 0s }\\n                http_filters:\\n                  - name: envoy.filters.http.router\\n                    typed_config:\\n                      \\\"@type\\\": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router\\n  clusters:\\n    - name: sts-shim\\n      type: STRICT_DNS\\n      connect_timeout: 2s\\n      load_assignment:\\n        cluster_name: sts-shim\\n        endpoints:\\n          - lb_endpoints:\\n              - endpoint:\\n                  address:\\n                    socket_address:\\n                      address: sts-shim\\n                      port_value: 8080\\n    - name: rustfs\\n      type: STRICT_DNS\\n      connect_timeout: 2s\\n      load_assignment:\\n        cluster_name: rustfs\\n        endpoints:\\n          - lb_endpoints:\\n              - endpoint:\\n                  address:\\n                    socket_address:\\n                      address: rustfs\\n                      port_value: 9000\\n\\nadmin:\\n  address:\\n    socket_address: { address: 0.0.0.0, port_value: 9901 }\\n\",\"modules/postgres/.env/db.env\":\"POSTGRES_DB=postgres\\nPOSTGRES_USER=postgres\\nPOSTGRES_PASSWORD_FILE=/run/secrets/postgres_password\\n\",\"modules/postgres/compose.yaml\":\"# Postgres — contributed by the `postgres` module.\\nservices:\\n  db:\\n    image: postgres:18\\n    restart: unless-stopped\\n    env_file:\\n      - path: ./modules/postgres/.env/db.env\\n        format: raw\\n    secrets:\\n      - postgres_password\\n    expose:\\n      - \\\"5432\\\"\\n    volumes:\\n      - ./.data/postgres:/var/lib/postgresql\\n    configs:\\n      - source: postgres_init\\n        target: /docker-entrypoint-initdb.d/init-databases.sh\\n    healthcheck:\\n      test: [\\\"CMD-SHELL\\\", \\\"pg_isready -U postgres\\\"]\\n      interval: 5s\\n      timeout: 5s\\n      retries: 5\\n\",\"modules/postgres/init-databases.sh\":\"#!/bin/bash\\n# Runs once on first Postgres startup (empty data dir). Creates each database\\n# declared by a module under `provides.postgres_databases`.\\nset -euo pipefail\\n\\npsql -v ON_ERROR_STOP=1 --username \\\"$POSTGRES_USER\\\" --dbname \\\"$POSTGRES_DB\\\" <<-SQL\\n    CREATE DATABASE unitycatalog;\\n    GRANT ALL PRIVILEGES ON DATABASE unitycatalog TO $POSTGRES_USER;\\nSQL\\n\",\"modules/postgres/secrets/postgres_password\":\"postgres\\n\",\"modules/rustfs/.env/rustfs.env\":\"RUSTFS_ACCESS_KEY=rustfs-root\\nRUSTFS_SECRET_KEY=rustfs-root-secret\\nAWS_ACCESS_KEY_ID=rustfs-root\\nAWS_SECRET_ACCESS_KEY=rustfs-root-secret\\nAWS_DEFAULT_REGION=us-east-1\\nSTS_ACCESS_KEY=rustfs-root\\nSTS_SECRET_KEY=rustfs-root-secret\\n\",\"modules/rustfs/compose.yaml\":\"# RustFS (S3 + STS) + one-shot bucket init + STS policy shim\\nservices:\\n  rustfs:\\n    image: rustfs/rustfs:1.0.6\\n    restart: unless-stopped\\n    env_file:\\n      - path: ./modules/rustfs/.env/rustfs.env\\n        format: raw\\n    environment:\\n      RUSTFS_VOLUMES: /data\\n      RUSTFS_ADDRESS: \\\":9000\\\"\\n      # Lets RustFS parse virtual-hosted requests (<bucket>.s3.<region>.amazonaws.com) that\\n      # reach it through the gateway's emulated AWS hostnames, and <bucket>.localhost:<port>\\n      # from host-side clients on the store's dedicated listener.\\n      RUSTFS_SERVER_DOMAINS: s3.us-east-1.amazonaws.com,s3.amazonaws.com,localhost:9000\\n    expose:\\n      - \\\"9000\\\"\\n    ports:\\n      - \\\"9000:9000\\\"\\n    volumes:\\n      # A named volume rather than a `DATA_ROOT` bind mount: RustFS runs as a non-root user,\\n      # which can't write a root-owned host directory on Linux.\\n      - rustfs-data:/data\\n    healthcheck:\\n      test: [\\\"CMD-SHELL\\\", \\\"curl -s -o /dev/null http://localhost:9000/ || exit 1\\\"]\\n      interval: 2s\\n      timeout: 3s\\n      retries: 30\\n\\n  # Unity Catalog's AssumeRole session policy uses action wildcards RustFS can't parse, and\\n  # the request is SigV4-signed, so the gateway can't rewrite it in flight. This shim expands\\n  # the wildcards, drops the KMS statements, and re-signs. The gateway routes the emulated STS\\n  # hostnames here.\\n  sts-shim:\\n    image: python:3.15-alpine\\n    # Python ignores SIGTERM as PID 1; an init forwards it, so `down` doesn't wait for the kill.\\n    init: true\\n    restart: unless-stopped\\n    command: [\\\"python\\\", \\\"/sts_shim.py\\\"]\\n    env_file:\\n      - path: ./modules/rustfs/.env/rustfs.env\\n        format: raw\\n    environment:\\n      STS_UPSTREAM: http://rustfs:9000\\n      AWS_REGION: us-east-1\\n    configs:\\n      - source: rustfs_sts_shim\\n        target: /sts_shim.py\\n    depends_on:\\n      rustfs:\\n        condition: service_healthy\\n    healthcheck:\\n      test: [\\\"CMD\\\", \\\"python\\\", \\\"-c\\\", \\\"import urllib.request; urllib.request.urlopen('http://localhost:8080/')\\\"]\\n      interval: 2s\\n      timeout: 3s\\n      retries: 30\\n\\n  rustfs-init:\\n    image: amazon/aws-cli:latest\\n    restart: on-failure\\n    depends_on:\\n      rustfs:\\n        condition: service_healthy\\n    env_file:\\n      - path: ./modules/rustfs/.env/rustfs.env\\n        format: raw\\n    entrypoint:\\n      - \\\"sh\\\"\\n      - \\\"-c\\\"\\n      - |\\n        aws --endpoint-url http://rustfs:9000 s3 mb s3://unity 2>&1 || aws --endpoint-url http://rustfs:9000 s3 ls s3://unity;\\n        echo \\\"Buckets ready.\\\";\\n\\nvolumes:\\n  rustfs-data:\\n\",\"modules/rustfs/sts_shim.py\":\"\\\"\\\"\\\"STS front for RustFS: rewrites session policies RustFS can't parse, then re-signs.\\n\\nUnity Catalog's AssumeRole session policy uses mid-word action wildcards\\n(``s3:GetO*``, ``s3:*Multipart*``). AWS accepts them; RustFS only parses exact\\naction names and ``s3:*``, and rejects the whole request. The body is covered by\\nthe caller's SigV4 signature, so a proxy can't edit it in flight: this shim\\naccepts the request, expands the wildcards against the actions RustFS knows,\\ndrops statements whose condition keys RustFS rejects, and forwards a freshly\\nsigned AssumeRole using its own RustFS credentials.\\n\\nThe caller's signature is not verified. The shim is reachable only on the\\ncompose network, behind Envoy's ``sts.*.amazonaws.com`` route.\\n\\\"\\\"\\\"\\n\\nfrom __future__ import annotations\\n\\nimport datetime\\nimport fnmatch\\nimport hashlib\\nimport hmac\\nimport json\\nimport os\\nimport sys\\nimport urllib.error\\nimport urllib.parse\\nimport urllib.request\\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\\n\\nUPSTREAM = os.environ.get(\\\"STS_UPSTREAM\\\", \\\"http://rustfs:9000\\\")\\nACCESS_KEY = os.environ[\\\"STS_ACCESS_KEY\\\"]\\nSECRET_KEY = os.environ[\\\"STS_SECRET_KEY\\\"]\\nREGION = os.environ.get(\\\"AWS_REGION\\\", \\\"us-east-1\\\")\\n\\n# Every object-level action RustFS 1.0 accepts in a policy (probed one by one;\\n# e.g. GetObjectTorrent and PutObjectVersionAcl are rejected).\\nRUSTFS_S3_ACTIONS = [\\n    \\\"s3:AbortMultipartUpload\\\",\\n    \\\"s3:DeleteObject\\\",\\n    \\\"s3:DeleteObjectTagging\\\",\\n    \\\"s3:DeleteObjectVersion\\\",\\n    \\\"s3:DeleteObjectVersionTagging\\\",\\n    \\\"s3:GetObject\\\",\\n    \\\"s3:GetObjectAcl\\\",\\n    \\\"s3:GetObjectAttributes\\\",\\n    \\\"s3:GetObjectLegalHold\\\",\\n    \\\"s3:GetObjectRetention\\\",\\n    \\\"s3:GetObjectTagging\\\",\\n    \\\"s3:GetObjectVersion\\\",\\n    \\\"s3:GetObjectVersionAttributes\\\",\\n    \\\"s3:GetObjectVersionForReplication\\\",\\n    \\\"s3:GetObjectVersionTagging\\\",\\n    \\\"s3:ListBucket\\\",\\n    \\\"s3:ListBucketMultipartUploads\\\",\\n    \\\"s3:ListMultipartUploadParts\\\",\\n    \\\"s3:PutObject\\\",\\n    \\\"s3:PutObjectAcl\\\",\\n    \\\"s3:PutObjectLegalHold\\\",\\n    \\\"s3:PutObjectRetention\\\",\\n    \\\"s3:PutObjectTagging\\\",\\n    \\\"s3:PutObjectVersionTagging\\\",\\n]\\n\\n\\ndef _expand(action: str) -> list[str]:\\n    if \\\"*\\\" not in action or action in (\\\"*\\\", \\\"s3:*\\\"):\\n        return [action]\\n    return [a for a in RUSTFS_S3_ACTIONS if fnmatch.fnmatchcase(a, action)]\\n\\n\\ndef _condition_keys(statement: dict) -> set[str]:\\n    return {k for clause in statement.get(\\\"Condition\\\", {}).values() for k in clause}\\n\\n\\ndef rewrite_policy(policy: str) -> str:\\n    doc = json.loads(policy)\\n    statements = []\\n    for st in doc.get(\\\"Statement\\\", []):\\n        # RustFS has no KMS: kms:* statements (and their kms:* condition keys)\\n        # can only narrow, so dropping them grants nothing extra.\\n        if any(k.startswith(\\\"kms:\\\") for k in _condition_keys(st)):\\n            continue\\n        actions = st.get(\\\"Action\\\", [])\\n        if isinstance(actions, str):\\n            actions = [actions]\\n        st[\\\"Action\\\"] = sorted({x for a in actions for x in _expand(a)})\\n        if st[\\\"Action\\\"]:\\n            statements.append(st)\\n    doc[\\\"Statement\\\"] = statements\\n    return json.dumps(doc)\\n\\n\\ndef _sign(body: bytes, host: str) -> dict[str, str]:\\n    \\\"\\\"\\\"SigV4 headers for a form-encoded STS POST to ``/``.\\\"\\\"\\\"\\n    now = datetime.datetime.now(datetime.UTC)\\n    amz_date = now.strftime(\\\"%Y%m%dT%H%M%SZ\\\")\\n    day = now.strftime(\\\"%Y%m%d\\\")\\n    payload_hash = hashlib.sha256(body).hexdigest()\\n    headers = {\\n        \\\"content-type\\\": \\\"application/x-www-form-urlencoded; charset=utf-8\\\",\\n        \\\"host\\\": host,\\n        \\\"x-amz-content-sha256\\\": payload_hash,\\n        \\\"x-amz-date\\\": amz_date,\\n    }\\n    signed = \\\";\\\".join(sorted(headers))\\n    canonical = \\\"\\\\n\\\".join(\\n        [\\n            \\\"POST\\\",\\n            \\\"/\\\",\\n            \\\"\\\",\\n            \\\"\\\".join(f\\\"{k}:{headers[k]}\\\\n\\\" for k in sorted(headers)),\\n            signed,\\n            payload_hash,\\n        ]\\n    )\\n    scope = f\\\"{day}/{REGION}/sts/aws4_request\\\"\\n    to_sign = \\\"\\\\n\\\".join(\\n        [\\n            \\\"AWS4-HMAC-SHA256\\\",\\n            amz_date,\\n            scope,\\n            hashlib.sha256(canonical.encode()).hexdigest(),\\n        ]\\n    )\\n    key = f\\\"AWS4{SECRET_KEY}\\\".encode()\\n    for part in (day, REGION, \\\"sts\\\", \\\"aws4_request\\\"):\\n        key = hmac.new(key, part.encode(), hashlib.sha256).digest()\\n    signature = hmac.new(key, to_sign.encode(), hashlib.sha256).hexdigest()\\n    headers[\\\"authorization\\\"] = (\\n        f\\\"AWS4-HMAC-SHA256 Credential={ACCESS_KEY}/{scope}, \\\"\\n        f\\\"SignedHeaders={signed}, Signature={signature}\\\"\\n    )\\n    return headers\\n\\n\\nclass Handler(BaseHTTPRequestHandler):\\n    def do_GET(self):\\n        # Health probe only; real STS calls are POSTs.\\n        self.send_response(200)\\n        self.end_headers()\\n\\n    def do_POST(self):\\n        raw = self.rfile.read(int(self.headers.get(\\\"content-length\\\", 0)))\\n        form = urllib.parse.parse_qs(raw.decode(), keep_blank_values=True)\\n        if \\\"Policy\\\" in form:\\n            form[\\\"Policy\\\"] = [rewrite_policy(form[\\\"Policy\\\"][0])]\\n        body = urllib.parse.urlencode(form, doseq=True).encode()\\n        host = urllib.parse.urlsplit(UPSTREAM).netloc\\n        req = urllib.request.Request(\\n            f\\\"{UPSTREAM}/\\\", data=body, headers=_sign(body, host), method=\\\"POST\\\"\\n        )\\n        try:\\n            with urllib.request.urlopen(req) as resp:\\n                status, ctype, out = (\\n                    resp.status,\\n                    resp.headers.get(\\\"content-type\\\"),\\n                    resp.read(),\\n                )\\n        except urllib.error.HTTPError as err:\\n            status, ctype, out = err.code, err.headers.get(\\\"content-type\\\"), err.read()\\n        self.send_response(status)\\n        self.send_header(\\\"content-type\\\", ctype or \\\"text/xml\\\")\\n        self.send_header(\\\"content-length\\\", str(len(out)))\\n        self.end_headers()\\n        self.wfile.write(out)\\n\\n    def log_message(self, fmt, *args):\\n        if self.command == \\\"GET\\\":\\n            return\\n        sys.stderr.write(f\\\"sts-shim: {fmt % args}\\\\n\\\")\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    ThreadingHTTPServer((\\\"0.0.0.0\\\", 8080), Handler).serve_forever()\\n\",\"modules/unity-catalog-oss/bootstrap_storage.py\":\"\\\"\\\"\\\"Register the stack's object stores with Unity Catalog (generated by trestle).\\n\\nEach `location` line in /storage.txt becomes a storage credential (the store's IAM role) and\\nan external location over its bucket; a `catalog` line becomes a catalog whose managed\\nstorage sits under the first location. Objects that already exist are left alone, so this\\nruns on every `up`. It then stays up, healthy, so `docker compose up --wait` returns only once\\nstorage is registered.\\n\\\"\\\"\\\"\\n\\nimport json\\nimport pathlib\\nimport signal\\nimport sys\\nimport urllib.error\\nimport urllib.request\\n\\nAPI = \\\"http://unitycatalog:8080/api/2.1/unity-catalog\\\"\\nREADY = pathlib.Path(\\\"/tmp/registered\\\")\\n\\n\\ndef call(method: str, path: str, body: dict | None = None) -> int:\\n    request = urllib.request.Request(\\n        API + path,\\n        method=method,\\n        data=None if body is None else json.dumps(body).encode(),\\n        headers={\\\"Content-Type\\\": \\\"application/json\\\"},\\n    )\\n    try:\\n        with urllib.request.urlopen(request) as response:\\n            return response.status\\n    except urllib.error.HTTPError as err:\\n        if method == \\\"GET\\\" and err.code == 404:\\n            return 404\\n        detail = err.read().decode(errors=\\\"replace\\\")\\n        sys.exit(f\\\"{method} {path}: HTTP {err.code} {detail}\\\")\\n\\n\\ndef ensure(collection: str, name: str, body: dict) -> None:\\n    if call(\\\"GET\\\", f\\\"/{collection}/{name}\\\") == 404:\\n        call(\\\"POST\\\", f\\\"/{collection}\\\", {\\\"name\\\": name, **body})\\n        print(f\\\"created {collection}/{name}\\\")\\n    else:\\n        print(f\\\"exists  {collection}/{name}\\\")\\n\\n\\ndef main() -> None:\\n    # Compose logs aren't a TTY, and the process never exits to flush them.\\n    sys.stdout.reconfigure(line_buffering=True)\\n    comment = {\\\"comment\\\": \\\"Registered by trestle\\\"}\\n    roots: list[str] = []\\n    with open(\\\"/storage.txt\\\") as lines:\\n        for line in lines:\\n            parts = line.split()\\n            if not parts or parts[0].startswith(\\\"#\\\"):\\n                continue\\n            kind, *fields = parts\\n            if kind == \\\"location\\\":\\n                name, url, credential, role_arn = fields\\n                ensure(\\n                    \\\"credentials\\\",\\n                    credential,\\n                    {\\\"purpose\\\": \\\"STORAGE\\\", \\\"aws_iam_role\\\": {\\\"role_arn\\\": role_arn}, **comment},\\n                )\\n                ensure(\\n                    \\\"external-locations\\\",\\n                    name,\\n                    {\\\"url\\\": url, \\\"credential_name\\\": credential, **comment},\\n                )\\n                roots.append(url)\\n            elif kind == \\\"catalog\\\":\\n                (name,) = fields\\n                if not roots:\\n                    sys.exit(f\\\"catalog {name}: no external location to put its storage under\\\")\\n                ensure(\\\"catalogs\\\", name, {\\\"storage_root\\\": f\\\"{roots[0]}/{name}\\\", **comment})\\n    print(\\\"Unity Catalog storage registered.\\\")\\n    READY.touch()\\n    signal.pause()\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    main()\\n\",\"modules/unity-catalog-oss/compose.yaml\":\"# Unity Catalog\\nservices:\\n  unitycatalog:\\n    image: unitycatalog/unitycatalog:v0.7.0\\n    # The server ignores SIGTERM as PID 1.\\n    init: true\\n    restart: unless-stopped\\n    depends_on:\\n      db:\\n        condition: service_healthy\\n      rustfs-init:\\n        condition: service_completed_successfully\\n      gateway-certs:\\n        condition: service_completed_successfully\\n    secrets:\\n      - source: unitycatalog_server_properties\\n        target: /home/unitycatalog/etc/conf/server.properties\\n      # Points the metadata store at the relational_db provider instead of the built-in H2.\\n      - source: unitycatalog_hibernate_properties\\n        target: /home/unitycatalog/etc/conf/hibernate.properties\\n    environment:\\n      # Trust the gateway's local CA, which answers the AWS STS/S3 hostnames UC calls.\\n      JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/certs/truststore.p12 -Djavax.net.ssl.trustStorePassword=changeit\\n    volumes:\\n      - gateway-certs:/certs:ro\\n    expose:\\n      - \\\"8080\\\"\\n    ports:\\n      - \\\"8080:8080\\\"\\n    healthcheck:\\n      test:\\n        [\\\"CMD-SHELL\\\", \\\"wget -q --spider http://127.0.0.1:8080/api/2.1/unity-catalog/catalogs || exit 1\\\"]\\n      interval: 10s\\n      timeout: 5s\\n      retries: 12\\n      start_period: 15s\\n\\n  # Registers the object store in UC's database (a storage credential and an external location\\n  # per bucket, plus `default_catalog`), so server.properties carries only the master identity.\\n  # It stays up and turns healthy once done, so `up --wait` waits for registration too.\\n  unitycatalog-storage:\\n    image: python:3.15-alpine\\n    init: true\\n    restart: \\\"no\\\"\\n    command: [\\\"python\\\", \\\"/bootstrap_storage.py\\\"]\\n    configs:\\n      - source: unitycatalog_bootstrap_storage\\n        target: /bootstrap_storage.py\\n      - source: unitycatalog_storage\\n        target: /storage.txt\\n    depends_on:\\n      unitycatalog:\\n        condition: service_healthy\\n    healthcheck:\\n      test: [\\\"CMD\\\", \\\"test\\\", \\\"-f\\\", \\\"/tmp/registered\\\"]\\n      interval: 2s\\n      timeout: 3s\\n      retries: 30\\n\",\"modules/unity-catalog-oss/secrets/hibernate.properties\":\"# Generated by trestle. Unity Catalog keeps its metadata in PostgreSQL instead of the image's\\n# in-container H2 file, so catalogs survive a new container. This file replaces the image's own\\n# hibernate.properties, so it writes every key. The image bundles the PostgreSQL JDBC driver.\\nhibernate.connection.driver_class=org.postgresql.Driver\\nhibernate.connection.url=jdbc:postgresql://db:5432/unitycatalog\\nhibernate.connection.username=postgres\\nhibernate.connection.password=postgres\\n# The server has no separate migration tool: `update` creates missing tables and columns at\\n# startup.\\nhibernate.hbm2ddl.auto=update\\nhibernate.archive.autodetection=class\\nhibernate.show_sql=false\\n\",\"modules/unity-catalog-oss/secrets/server.properties\":\"# Generated by trestle. A local, single-user server: authorization is disabled, so never use\\n# this configuration for a shared server.\\nserver.env=dev\\nserver.authorization=disable\\n\\n# The master identity UC signs AWS calls with: it assumes a storage credential's role to vend\\n# temporary credentials. The storage itself (credentials, external locations) is registered in\\n# UC's database, not here. No endpoint override, which UC doesn't support.\\naws.accessKey=rustfs-root\\naws.secretKey=rustfs-root-secret\\naws.region=us-east-1\\naws.masterRoleArn=arn:aws:iam::000000000000:role/local-storage\\n\",\"modules/unity-catalog-oss/storage.txt\":\"# Generated by trestle: what unitycatalog-storage registers, one object per line.\\n#   location <name> <url> <credential name> <role ARN>\\n#   catalog <name>   (managed storage under the first location)\\nlocation unity s3://unity unity_storage arn:aws:iam::000000000000:role/local-storage\\n\"},\"refs\":{\"roles\":{\"data_catalog\":{\"concept\":\"lakehouse.catalog\",\"scope\":\"full\"},\"object_store\":{\"concept\":\"lakehouse.objectStorage\",\"scope\":\"full\"}},\"concepts\":{\"lakehouse.agentSkill\":{\"title\":\"Agent skill\",\"kind\":\"asset\",\"kindLabel\":\"Asset kind\",\"summary\":\"An agent skill bundles instructions, scripts, and reference files that teach an agent a task.\",\"href\":\"model:lakehouse.agentSkill\"},\"lakehouse.catalog\":{\"title\":\"Catalog\",\"kind\":\"capability\",\"kindLabel\":\"Capability\",\"summary\":\"A catalog is the metadata layer that records which tables and schemas exist, where their data lives, and who may touch it — the authoritative namespace a query resolves a table name against before any bytes are read.\",\"href\":\"model:lakehouse.catalog\"},\"lakehouse.credential\":{\"title\":\"Credential\",\"kind\":\"asset\",\"kindLabel\":\"Asset kind\",\"summary\":\"A credential stores a long-lived cloud identity (an IAM role, a managed identity, a service account) in the catalog.\",\"href\":\"model:lakehouse.credential\"},\"lakehouse.externalLocation\":{\"title\":\"External location\",\"kind\":\"asset\",\"kindLabel\":\"Asset kind\",\"summary\":\"An external location binds a storage path prefix to a credential, so the catalog can authorize access to anything under that path and vend credentials for it.\",\"href\":\"model:lakehouse.externalLocation\"},\"lakehouse.function\":{\"title\":\"Function\",\"kind\":\"asset\",\"kindLabel\":\"Asset kind\",\"summary\":\"A function is the executable asset kind: a registered, reusable unit of computation (a UDF or routine) that the query engine can resolve and run.\",\"href\":\"model:lakehouse.function\"},\"lakehouse.metricView\":{\"title\":\"Metric view\",\"kind\":\"asset\",\"kindLabel\":\"Asset kind\",\"summary\":\"A metric view defines business metrics once: measures (aggregations) and the dimensions they can be grouped by, over a source view or table.\",\"href\":\"model:lakehouse.metricView\"},\"lakehouse.mlModel\":{\"title\":\"Model\",\"kind\":\"asset\",\"kindLabel\":\"Asset kind\",\"summary\":\"A model is the ML asset kind: a trained machine-learning artifact with numbered versions, which some registries extend with aliases or stages, tracked and governed as a catalogued asset.\",\"href\":\"model:lakehouse.mlModel\"},\"lakehouse.namespace\":{\"title\":\"Namespace\",\"kind\":\"asset\",\"kindLabel\":\"Asset kind\",\"summary\":\"An addressable namespace that tables, volumes, functions, models, and other securables are organized and governed within.\",\"href\":\"model:lakehouse.namespace\"},\"lakehouse.objectStorage\":{\"title\":\"Object storage\",\"kind\":\"capability\",\"kindLabel\":\"Capability\",\"summary\":\"Object storage manages data as discrete objects (blobs) in a flat namespace addressed by key, rather than as a file hierarchy or fixed blocks.\",\"href\":\"model:lakehouse.objectStorage\"},\"lakehouse.sqlView\":{\"title\":\"View\",\"kind\":\"asset\",\"kindLabel\":\"Asset kind\",\"summary\":\"A view is a stored query: it has a schema like a table but no data of its own.\",\"href\":\"model:lakehouse.sqlView\"},\"lakehouse.table\":{\"title\":\"Table\",\"kind\":\"asset\",\"kindLabel\":\"Asset kind\",\"summary\":\"A table is the tabular asset kind: schema'd rows and columns with ACID table semantics.\",\"href\":\"model:lakehouse.table\"},\"lakehouse.volume\":{\"title\":\"Volume\",\"kind\":\"asset\",\"kindLabel\":\"Asset kind\",\"summary\":\"A volume names a directory of arbitrary files (images, PDFs, checkpoints) in object storage so the catalog can govern access to it.\",\"href\":\"model:lakehouse.volume\"},\"postgresql\":{\"title\":\"PostgreSQL\",\"kind\":\"implementation\",\"kindLabel\":\"Implementation\",\"summary\":\"Open source relational database; the metadata store behind catalog and tracking services.\",\"href\":\"model:postgresql\"},\"rustfs\":{\"title\":\"RustFS\",\"kind\":\"implementation\",\"kindLabel\":\"Implementation\",\"summary\":\"S3-compatible object storage server written in Rust.\",\"href\":\"model:rustfs\"},\"unityCatalogServer\":{\"title\":\"Unity Catalog (OSS)\",\"kind\":\"implementation\",\"kindLabel\":\"Implementation\",\"summary\":\"The open-source reference server implementing the Unity Catalog specification.\",\"href\":\"model:unityCatalogServer\",\"assets\":[\"lakehouse.namespace\",\"lakehouse.table\",\"lakehouse.sqlView\",\"lakehouse.metricView\",\"lakehouse.volume\",\"lakehouse.function\",\"lakehouse.mlModel\",\"lakehouse.agentSkill\",\"lakehouse.credential\",\"lakehouse.externalLocation\"]}}}}"
+            },
+            "children": [],
+            "data": {
+              "meta": "uc-local"
+            }
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "Download the environment and start it (you need Docker and\n"
+          },
+          {
+            "type": "element",
+            "tagName": "a",
+            "properties": {
+              "href": "https://docs.astral.sh/uv/"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "uv"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "):"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "pre",
+        "properties": {},
+        "children": [
+          {
+            "type": "element",
+            "tagName": "code-block",
+            "properties": {
+              "lang": "bash",
+              "meta": null
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "curl -fsSL https://unitycatalog.io/docs/env/uc-local.tar.gz | tar -xz\ncd uc-docs-env/uc-local\ndocker compose up -d --wait"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "journey",
+        "properties": {},
+        "children": [
+          {
+            "type": "element",
+            "tagName": "journey-step",
+            "properties": {},
+            "children": [
+              {
+                "type": "element",
+                "tagName": "h3",
+                "properties": {
+                  "id": "point-the-cli-at-the-server"
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Point the CLI at the server"
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tagName": "p",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "The Unity Catalog CLI ships in the server image, so run it there. Inside the stack,\nRustFS answers at "
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "code",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "http://rustfs:9000"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "."
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tagName": "pre",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "element",
+                    "tagName": "code-block",
+                    "properties": {
+                      "lang": "bash",
+                      "meta": null,
+                      "file": "blogs/unity-catalog-storage/snippets/try_storage.sh",
+                      "start": "start:cli",
+                      "end": "end:cli",
+                      "region": "start:cli..end:cli",
+                      "startLine": 13,
+                      "endLine": 14,
+                      "fileHash": "8aa50e545691b2e956e4fa7242407c3b1f04a97042c24c13f315982069fd43dd"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "# The CLI ships in the server image; inside the stack, RustFS is http://rustfs:9000.\nuc() { docker compose exec -T unitycatalog bin/uc \"$@\"; }"
+                      }
+                    ],
+                    "data": {
+                      "meta": "file=./snippets/try_storage.sh start=start:cli end=end:cli"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tagName": "journey-step",
+            "properties": {},
+            "children": [
+              {
+                "type": "element",
+                "tagName": "h3",
+                "properties": {
+                  "id": "create-a-bucket"
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Create a bucket"
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tagName": "p",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "The stack's own bucket is already registered, so make a fresh one with RustFS's\nroot keys. This is the last time you'll touch them by hand."
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tagName": "pre",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "element",
+                    "tagName": "code-block",
+                    "properties": {
+                      "lang": "bash",
+                      "meta": null,
+                      "file": "blogs/unity-catalog-storage/snippets/try_storage.sh",
+                      "start": "start:bucket",
+                      "end": "end:bucket",
+                      "region": "start:bucket..end:bucket",
+                      "startLine": 18,
+                      "endLine": 20,
+                      "fileHash": "8aa50e545691b2e956e4fa7242407c3b1f04a97042c24c13f315982069fd43dd"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "AWS_ACCESS_KEY_ID=rustfs-root AWS_SECRET_ACCESS_KEY=rustfs-root-secret \\\n  uvx --from awscli aws --endpoint-url http://localhost:9000 --region us-east-1 \\\n  s3 mb s3://lakehouse"
+                      }
+                    ],
+                    "data": {
+                      "meta": "file=./snippets/try_storage.sh start=start:bucket end=end:bucket"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tagName": "journey-step",
+            "properties": {},
+            "children": [
+              {
+                "type": "element",
+                "tagName": "h3",
+                "properties": {
+                  "id": "register-the-credential"
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Register the credential"
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tagName": "p",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Hand the key pair to Unity Catalog once. The role ARN turns on STS, so clients only\never get short-lived keys scoped to a path."
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tagName": "pre",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "element",
+                    "tagName": "code-block",
+                    "properties": {
+                      "lang": "bash",
+                      "meta": null,
+                      "file": "blogs/unity-catalog-storage/snippets/try_storage.sh",
+                      "start": "start:credential",
+                      "end": "end:credential",
+                      "region": "start:credential..end:credential",
+                      "startLine": 24,
+                      "endLine": 28,
+                      "fileHash": "8aa50e545691b2e956e4fa7242407c3b1f04a97042c24c13f315982069fd43dd"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "uc credential create \\\n  --name lakehouse_storage \\\n  --s3_access_key_id rustfs-root \\\n  --s3_secret_access_key rustfs-root-secret \\\n  --s3_role_arn arn:aws:iam::000000000000:role/local-storage"
+                      }
+                    ],
+                    "data": {
+                      "meta": "file=./snippets/try_storage.sh start=start:credential end=end:credential"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tagName": "journey-step",
+            "properties": {},
+            "children": [
+              {
+                "type": "element",
+                "tagName": "h3",
+                "properties": {
+                  "id": "register-the-external-location"
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Register the external location"
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tagName": "p",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Point a location at the bucket, with the endpoint and path-style addressing a local\nstore needs."
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tagName": "pre",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "element",
+                    "tagName": "code-block",
+                    "properties": {
+                      "lang": "bash",
+                      "meta": null,
+                      "file": "blogs/unity-catalog-storage/snippets/try_storage.sh",
+                      "start": "start:location",
+                      "end": "end:location",
+                      "region": "start:location..end:location",
+                      "startLine": 32,
+                      "endLine": 37,
+                      "fileHash": "8aa50e545691b2e956e4fa7242407c3b1f04a97042c24c13f315982069fd43dd"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "uc external_location create \\\n  --name lakehouse \\\n  --url s3://lakehouse \\\n  --credential_name lakehouse_storage \\\n  --endpoint http://rustfs:9000 \\\n  --path_style_access true"
+                      }
+                    ],
+                    "data": {
+                      "meta": "file=./snippets/try_storage.sh start=start:location end=end:location"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tagName": "journey-step",
+            "properties": {},
+            "children": [
+              {
+                "type": "element",
+                "tagName": "h3",
+                "properties": {
+                  "id": "give-a-catalog-managed-storage"
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Give a catalog managed storage"
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tagName": "p",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Set the catalog's storage root inside the location, and Unity Catalog lays out every\nmanaged table and volume beneath it."
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tagName": "pre",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "element",
+                    "tagName": "code-block",
+                    "properties": {
+                      "lang": "bash",
+                      "meta": null,
+                      "file": "blogs/unity-catalog-storage/snippets/try_storage.sh",
+                      "start": "start:catalog",
+                      "end": "end:catalog",
+                      "region": "start:catalog..end:catalog",
+                      "startLine": 41,
+                      "endLine": 42,
+                      "fileHash": "8aa50e545691b2e956e4fa7242407c3b1f04a97042c24c13f315982069fd43dd"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "uc catalog create --name shop --storage_root s3://lakehouse/managed\nuc schema create --catalog shop --name sales"
+                      }
+                    ],
+                    "data": {
+                      "meta": "file=./snippets/try_storage.sh start=start:catalog end=end:catalog"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tagName": "journey-step",
+            "properties": {},
+            "children": [
+              {
+                "type": "element",
+                "tagName": "h3",
+                "properties": {
+                  "id": "write-and-read-through-vended-credentials"
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Write and read through vended credentials"
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tagName": "p",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Create a table in the bucket, write sample rows, and read them back. The CLI holds\nno storage keys: for each call it asks Unity Catalog for temporary credentials scoped\nto the table's path."
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tagName": "pre",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "element",
+                    "tagName": "code-block",
+                    "properties": {
+                      "lang": "bash",
+                      "meta": null,
+                      "file": "blogs/unity-catalog-storage/snippets/try_storage.sh",
+                      "start": "start:table",
+                      "end": "end:table",
+                      "region": "start:table..end:table",
+                      "startLine": 46,
+                      "endLine": 51,
+                      "fileHash": "8aa50e545691b2e956e4fa7242407c3b1f04a97042c24c13f315982069fd43dd"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "uc table create \\\n  --full_name shop.sales.orders \\\n  --columns \"id INT, item STRING\" \\\n  --storage_location s3://lakehouse/tables/orders\nuc table write --full_name shop.sales.orders\nuc table read --full_name shop.sales.orders"
+                      }
+                    ],
+                    "data": {
+                      "meta": "file=./snippets/try_storage.sh start=start:table end=end:table"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "h2",
+        "properties": {
+          "id": "summary-make-the-safe-path-the-default"
+        },
+        "children": [
+          {
+            "type": "text",
+            "value": "Summary: make the safe path the default"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "Use Unity Catalog to keep a registry of external locations and the credentials that\nreach them, and you can meet your data and security teams' growing demand for secure,\ngoverned access across the whole estate:"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "ul",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "Long-lived, powerful credentials stay contained in a single place."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "Users only ever use short-lived, downscoped credentials to reach tables and volumes."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "Managed storage keeps the on-disk layout well-structured — and it should be your\ndefault, not an afterthought."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "Since 0.8, all of this works the same on S3-compatible storage, in the cloud or\non-prem."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "Credential vending is one of three governance patterns I've argued for at the platform\nlevel; if you want the theory behind "
+          },
+          {
+            "type": "element",
+            "tagName": "em",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "why"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " the catalog should vend rather than hand out\nkeys, see "
+          },
+          {
+            "type": "element",
+            "tagName": "a",
+            "properties": {
+              "href": "../trust-in-your-open-lakehouse/"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "Trust in your Open Lakehouse"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ". Then go\nreach for the handrail: start "
+          },
+          {
+            "type": "element",
+            "tagName": "code",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "uc-local"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ", register your own bucket, and make vended,\ndownscoped access the default in your platform."
+          }
+        ]
+      }
+    ]
+  }
+}

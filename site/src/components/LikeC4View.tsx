@@ -1,31 +1,15 @@
-import { LikeC4View as LikeC4ViewEmbed } from "likec4:react";
+import { LikeC4View as ContentLikeC4View } from "@open-lakehouse/content-view";
+import { useMemo } from "react";
+import { likec4ViewDump } from "../content-core/view-data.mjs";
+import { likec4model } from "../explain";
 
 /**
- * Markdown-facing LikeC4 renderer. `remark-likec4-views` turns a
- * ```` ```likec4 <viewId> ```` block into this component, so blog and docs
- * diagrams use the same LikeC4 Vite plugin/runtime as explanation pages. The
- * view's own `variant` picks diagram or sequence.
- *
- * The inline embed stays a contained, aspect-fit preview (non-pannable, so you
- * can't scroll out of it) with the sequence walkthrough controls in the toolbar.
- * Clicking it opens LikeC4's native popup browser — a pannable + zoomable,
- * searchable overlay for close inspection — which replaces our old hand-rolled
- * "Expand" dialog.
+ * `remark-likec4-views` turns a ```` ```likec4 <viewId> ```` block into this
+ * component. It hands @open-lakehouse/content-view the view the review bundle
+ * carries as `view`, cut from the LikeC4 Vite plugin's layouted model, so a
+ * model edit shows up here live.
  */
 export function LikeC4View({ viewId, alt }: { viewId: string; alt?: string }) {
-  return (
-    <figure className="diagram-frame diagram-frame-fit" aria-label={alt || undefined}>
-      <LikeC4ViewEmbed
-        viewId={viewId}
-        controls
-        enableDynamicViewWalkthrough
-        enableElementDetails
-        keepAspectRatio
-        fitViewPadding="16px"
-        // Let the embed size to the view's aspect ratio (tall sequences render
-        // elongated + legible); the native browser handles pan/zoom on click.
-        style={{ width: "100%" }}
-      />
-    </figure>
-  );
+  const view = useMemo(() => likec4ViewDump(likec4model.$data, viewId), [viewId]);
+  return <ContentLikeC4View viewId={viewId} alt={alt} view={view} />;
 }

@@ -1,7 +1,6 @@
 import { createReadStream, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import mdx from "@mdx-js/rollup";
-import rehypeShiki from "@shikijs/rehype";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react-swc";
 import { LikeC4VitePlugin } from "likec4/vite-plugin";
@@ -11,7 +10,6 @@ import remarkDirective from "remark-directive";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkGfm from "remark-gfm";
 import remarkMdxFrontmatter from "remark-mdx-frontmatter";
-import type { ShikiTransformer } from "shiki";
 import type { VFile } from "vfile";
 import { defineConfig, type Plugin } from "vite";
 import { docPageHead } from "../emit/docs/heads.mjs";
@@ -25,6 +23,7 @@ import { docIdentity, hrefFromIdentity } from "./src/content-core/identity.mjs";
 import { walkContent } from "./src/content-core/walk.mjs";
 import remarkCallouts from "./src/plugins/remark-callouts.mjs";
 import remarkCodeSnippets from "./src/plugins/remark-code-snippets.mjs";
+import remarkContentView from "./src/plugins/remark-content-view.mjs";
 import remarkDirectiveProseGuard from "./src/plugins/remark-directive-prose-guard.mjs";
 import remarkEngineCoverage from "./src/plugins/remark-engine-coverage.mjs";
 import remarkFenceMeta from "./src/plugins/remark-fence-meta.mjs";
@@ -38,39 +37,6 @@ import remarkSourceLinks from "./src/plugins/remark-source-links.mjs";
 import remarkTabs from "./src/plugins/remark-tabs.mjs";
 import remarkTldr from "./src/plugins/remark-tldr.mjs";
 import remarkTrestleViews from "./src/plugins/remark-trestle-views.mjs";
-
-// Shiki rebuilds the <pre>/<code> subtree, so any data-* set upstream is lost.
-// remark-fence-meta preserves the fence meta as <code metastring="…">, which
-// Shiki re-exposes here as this.options.meta.__raw. Turn it into the chrome
-// attributes the <Pre> MDX override reads: data-filename (from title="…") and
-// data-lang (the resolved language), applied to Shiki's OUTPUT <pre>.
-const TITLE_RE = /\btitle="([^"]*)"/;
-const SRCPATH_RE = /\bsrcpath="([^"]*)"/;
-const SRCREGION_RE = /\bsrcregion="([^"]*)"/;
-const SRCSTART_RE = /\bsrcstart="([^"]*)"/;
-// A bare `collapse` flag in the fence meta (```py title="x" collapse) makes the
-// box render collapsed behind a click-to-expand header. Word-boundary matched so
-// it doesn't fire on substrings like `title="collapse.py"`.
-const COLLAPSE_RE = /(?:^|\s)collapse(?=\s|$)/;
-const codeChromeTransformer: ShikiTransformer = {
-  name: "docs-factory:code-chrome",
-  pre(node) {
-    const raw = (this.options.meta?.__raw as string | undefined) ?? "";
-    const title = TITLE_RE.exec(raw)?.[1];
-    if (title) node.properties["data-filename"] = title;
-    if (this.options.lang) node.properties["data-lang"] = this.options.lang;
-    if (COLLAPSE_RE.test(raw)) node.properties["data-collapse"] = "true";
-    // Source anchoring for review: the repo-relative path, region, and the
-    // 1-based source line the inlined snippet starts at (remark-code-snippets
-    // emits these). The <Pre> override reads them to anchor code comments.
-    const srcPath = SRCPATH_RE.exec(raw)?.[1];
-    if (srcPath) node.properties["data-src-path"] = srcPath;
-    const srcRegion = SRCREGION_RE.exec(raw)?.[1];
-    if (srcRegion) node.properties["data-src-region"] = srcRegion;
-    const srcStart = SRCSTART_RE.exec(raw)?.[1];
-    if (srcStart) node.properties["data-src-start"] = srcStart;
-  },
-};
 
 // The set of in-app hrefs the site actually serves, for remark-source-links to
 // validate a resolved source-relative link against. Built from PATHS ONLY (no
@@ -337,6 +303,9 @@ export default defineConfig({
           remarkTldr,
           remarkCallouts,
           remarkTabs,
+          // Before the plugins the docs sites vendor: it hands journeys, code
+          // fences, Trestle diagrams and coverage grids to content-view.
+          [remarkContentView, { repoRoot }],
           remarkJourney,
           remarkFenceMeta,
           [remarkResolveImages, { repoRoot, onAsset: embeddedAssets.onAsset }],
@@ -344,20 +313,7 @@ export default defineConfig({
           remarkTrestleViews,
           remarkEngineCoverage,
         ],
-        rehypePlugins: [
-          rehypeSlug,
-          [rehypeAutolinkHeadings, { behavior: "wrap" }],
-          [
-            rehypeShiki,
-            {
-              themes: {
-                light: "github-light",
-                dark: "github-dark-dimmed",
-              },
-              transformers: [codeChromeTransformer],
-            },
-          ],
-        ],
+        rehypePlugins: [rehypeSlug, [rehypeAutolinkHeadings, { behavior: "wrap" }]],
       }),
     },
     react(),
@@ -376,8 +332,22 @@ export default defineConfig({
       "react/jsx-runtime": path.resolve(__dirname, "node_modules/react/jsx-runtime.js"),
       "react/jsx-dev-runtime": path.resolve(__dirname, "node_modules/react/jsx-dev-runtime.js"),
       "@mdx-js/react": path.resolve(__dirname, "node_modules/@mdx-js/react/index.js"),
+      // The package's source, built with the site: its dependencies resolve from
+      // site/node_modules (dedupe below), so the site keeps one LikeC4, Trestle
+      // diagram and Monaco, and needs no package build.
+      "@open-lakehouse/content-view": path.resolve(
+        __dirname,
+        "../packages/content-view/src/index.ts",
+      ),
     },
-    dedupe: ["react", "react-dom"],
+    dedupe: [
+      "react",
+      "react-dom",
+      "likec4",
+      "@open-lakehouse/trestle-diagram",
+      "hast-util-to-jsx-runtime",
+      "monaco-editor",
+    ],
   },
   optimizeDeps: {
     // Pre-bundle React AND the LikeC4 diagram stack up front. LikeC4's React
@@ -398,6 +368,7 @@ export default defineConfig({
       "likec4/vite-plugin/internal",
       "@likec4/core/model",
       "@likec4/diagram",
+      "monaco-editor",
     ],
   },
 });

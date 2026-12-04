@@ -10,8 +10,8 @@
 // a script ever isn't, GetSourceFile returns NotFound and we degrade to a
 // read-only highlighted listing rather than offering comments that can't anchor.
 //
-// Syntax highlighting uses Shiki at RUNTIME (the site otherwise highlights at
-// build time via @shikijs/rehype). codeToHtml is dynamically imported so its
+// Syntax highlighting uses Shiki at runtime (page code blocks colorize with
+// Monaco, through @open-lakehouse/content-view). codeToHtml is dynamically imported so its
 // bundle only loads when a script tab is actually opened.
 
 import { useQuery as useConnectQuery } from "@connectrpc/connect-query";

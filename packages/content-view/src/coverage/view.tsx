@@ -5,7 +5,7 @@
 //
 // Its links are host-neutral (content-core view-data.mjs); the host maps them.
 // sites/docs-shell/src/components/engine-coverage-view.tsx is the emitted
-// sites' copy, which takes resolved URLs.
+// sites' copy, which takes resolved URLs; coverage.css is shared byte for byte.
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useHref } from "../host";
 import "./coverage.css";

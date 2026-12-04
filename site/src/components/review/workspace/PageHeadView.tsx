@@ -6,13 +6,13 @@
 //     `<script type="application/ld+json">` (pretty-printed here).
 //   - Meta: title, description, canonical, twin, OpenGraph and Twitter tags.
 
+import { CopyButton } from "@open-lakehouse/content-view";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import type { ContentRef } from "../../../gen/docs_factory/review/v1/messages_pb";
 import { modelHref } from "../../../lib/content-ref";
 import { type PageHeadEntry, pageHeadKey, usePageHeads } from "../../../lib/page-heads";
-import CodeCopyButton from "../../CodeCopyButton";
 
 type Mode = "json-ld" | "meta";
 const MODES: { mode: Mode; label: string }[] = [
@@ -111,7 +111,7 @@ function JsonLdBlock({ json }: { json: string }) {
       <div className="cb-head">
         <span className="cb-file">application/ld+json</span>
       </div>
-      <CodeCopyButton code={json} />
+      <CopyButton code={json} />
       <pre className="cb-pre">
         <code>{json}</code>
       </pre>

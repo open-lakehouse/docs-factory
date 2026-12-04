@@ -241,6 +241,10 @@ jobs:
       - uses: ./.github/actions/bun-setup
       - name: Install site deps
         run: cd site && bun install --frozen-lockfile
+      # The site builds @open-lakehouse/content-view from source; its own
+      # dependencies are only for typechecking that source.
+      - name: Install content-view deps
+        run: cd packages/content-view && bun install --frozen-lockfile
       - name: Typecheck site
         run: cd site && bun run typecheck
       - name: Build site (content + review surface)

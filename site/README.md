@@ -1,8 +1,10 @@
 # `site/` — the review + admin app
 
 A login-gated Vite + React + MDX app for reviewing content. It reads
-builder-agnostic content in place and renders it with build-time Shiki code
-blocks and interactive LikeC4 diagrams, inside the review workspace:
+builder-agnostic content in place and renders it inside the review workspace.
+Code blocks, journeys, compatibility grids, LikeC4 views and Trestle diagrams
+render with [`@open-lakehouse/content-view`](../packages/content-view/), the same
+components a review host draws the review bundle with:
 
 - **`/review`**: the 3-pane workspace (content tree, page tabs, comment rail).
   It opens on the Inbox: review requests addressed to you and the latest
@@ -73,19 +75,24 @@ All `.md` / `.mdx` files share one pipeline (`vite.config.ts`):
 |---|---|
 | `remark-code-snippets` | Resolve `file=`/`start=`/`end=` fences (via `src/content-core/fences.mjs`) |
 | `remark-callouts` | `:::tip` → `<Callout>` |
-| `remark-journey` | `::::journey` → timeline steps |
 | `remark-tabs` | adjacent `:::tab[Label]` containers → one label-synced tab group |
-| `remark-fence-meta` | Attach filename/lang metadata for code chrome |
-| `remark-likec4-views` | ```` ```likec4 <viewId> ```` blocks → interactive views |
+| `remark-content-view` | Journeys, code fences, ```` ```trestle ```` markers and `compat:` embeds → content-view components, with the props the review bundle's elements carry (`src/content-core/view-data.mjs`) |
+| `remark-likec4-views` | ```` ```likec4 <viewId> ```` blocks → `<LikeC4View>`, which cuts the view from the LikeC4 plugin's model |
 | `remark-resolve-images` | Relative image paths → `/repo-assets/<repo path>`, served in dev and emitted into the build (`scripts/repo-assets.mjs`) |
-| `@shikijs/rehype` | Build-time syntax highlighting |
+
+`remark-journey`, `remark-trestle-views` and `remark-engine-coverage` still run,
+because the docs sites vendor them, but `remark-content-view` has already
+converted what they would. Code colorizes at runtime with Monaco, and
+`components/content-view-host.tsx` maps the components' links to app routes and
+adds review state to code lines. The package builds from source with the site
+(a Vite alias); its dependencies resolve from `site/node_modules`.
 
 The same `remark-code-snippets` and `remark-directive-prose-guard` plugins are
 imported verbatim by `emit/` for blog flattening.
 
 ### Code fence meta
 
-A fence's meta string carries chrome hints the `<Pre>` component reads:
+A fence's meta string carries chrome hints `CodeBlock` reads:
 
 | Meta | Effect |
 |---|---|

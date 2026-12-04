@@ -7,6 +7,11 @@
  * `trestle-diagram`, `code-block`, and `directive` for any other `:::` construct.
  * The element names and their properties are part of the bundle contract: renaming
  * one is a schema bump.
+ *
+ * With `views`, an element also carries what renders it without the repository,
+ * as a JSON string (hast property values are primitives): `data` on the coverage
+ * elements and `trestle-diagram`, `view` on `likec4-view`. content-core
+ * view-data.mjs computes it, as the site's remark plugins do.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
@@ -18,8 +23,19 @@ import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified } from "unified";
 import { visit } from "unist-util-visit";
-import { parseFenceMeta, resolveFence } from "../../site/src/content-core/fences.mjs";
+import {
+  END_RE,
+  FILE_RE,
+  parseFenceMeta,
+  resolveFence,
+  START_RE,
+} from "../../site/src/content-core/fences.mjs";
 import { hashSource } from "../../site/src/content-core/frontmatter.mjs";
+import {
+  coverageElementData,
+  likec4ViewDump,
+  trestleData,
+} from "../../site/src/content-core/view-data.mjs";
 import { likec4Marker } from "../../site/src/plugins/lib/likec4-ref.mjs";
 import { resolveTrestleRef, trestleMarker } from "../../site/src/plugins/lib/trestle-ref.mjs";
 import remarkDirectiveProseGuard from "../../site/src/plugins/remark-directive-prose-guard.mjs";
@@ -43,6 +59,23 @@ function setElement(node, hName, hProperties = {}, hChildren) {
   if (hChildren) node.data.hChildren = hChildren;
 }
 
+const snippetMeta = (meta = "") =>
+  meta.replace(FILE_RE, "").replace(START_RE, "").replace(END_RE, "").replace(/\s+/g, " ").trim();
+
+const jsonProp = (value) => (value == null ? undefined : JSON.stringify(value));
+
+/** The snapshot at `abs` with the files it lists, or null when it isn't there. */
+function readTrestle(abs, context) {
+  if (!existsSync(abs)) return null;
+  const snapshot = JSON.parse(readFileSync(abs, "utf8"));
+  const files = {};
+  for (const path of [...(snapshot.files ?? [])].sort()) {
+    const file = resolve(dirname(abs), path);
+    if (existsSync(file)) files[path] = readFileSync(file, "utf8");
+  }
+  return trestleData({ snapshot, files, context });
+}
+
 function stripPositions(node) {
   delete node.position;
   for (const child of node.children ?? []) stripPositions(child);
@@ -57,8 +90,12 @@ function stripPositions(node) {
  * Heading ids come from one github-slugger over every heading in document order,
  * as rehype-slug does on the site and `extractHeadings` does for the sections, so
  * each section anchor is the id of its heading here.
+ *
+ * `views` supplies the render data: `compat(project)` (a compatibility.json or
+ * null), `likec4()` (a layouted LikeC4 dump or null, called only for a page with
+ * a view), and `trestleContext` (trestle-context.json).
  */
-export function pageHast(body, { pagePath, repoRoot, project = null, envsDir }) {
+export function pageHast(body, { pagePath, repoRoot, project = null, envsDir, views = null }) {
   const pageDir = dirname(pagePath);
   const repoPath = (abs) => relative(repoRoot, abs);
   const processor = unified()
@@ -94,14 +131,23 @@ export function pageHast(body, { pagePath, repoRoot, project = null, envsDir }) 
 
     if (node.type === "code") {
       const likec4 = likec4Marker(node);
-      if (likec4) return setElement(node, "likec4-view", likec4, []);
+      if (likec4) {
+        const view = views && likec4ViewDump(views.likec4(), likec4.viewId);
+        return setElement(node, "likec4-view", { ...likec4, view: jsonProp(view) }, []);
+      }
       const trestle = trestleMarker(node);
       if (trestle) {
         const { env, snapshot } = resolveTrestleRef(trestle.ref, { envsDir, pageDir });
         return setElement(
           node,
           "trestle-diagram",
-          { ref: trestle.ref, env, snapshot: repoPath(snapshot), alt: trestle.alt },
+          {
+            ref: trestle.ref,
+            env,
+            snapshot: repoPath(snapshot),
+            alt: trestle.alt,
+            data: jsonProp(views && readTrestle(snapshot, views.trestleContext)),
+          },
           [],
         );
       }
@@ -124,6 +170,8 @@ export function pageHast(body, { pagePath, repoRoot, project = null, envsDir }) 
         "code-block",
         {
           lang: node.lang ?? null,
+          // What's left of the meta: `title="…"`, `collapse`, `step="…"`.
+          meta: snippetMeta(node.meta) || null,
           file: repoPath(abs),
           start: fence.start,
           end: fence.end,
@@ -138,8 +186,11 @@ export function pageHast(body, { pagePath, repoRoot, project = null, envsDir }) 
 
     const kind = DIRECTIVE_KIND[node.type];
     if (!kind) return;
-    if (COVERAGE_ELEMENTS[node.name]) {
-      return setElement(node, COVERAGE_ELEMENTS[node.name], { ...node.attributes });
+    const coverage = COVERAGE_ELEMENTS[node.name];
+    if (coverage) {
+      const props = { ...node.attributes };
+      const data = views && coverageElementData(coverage, props, views.compat(props.project));
+      return setElement(node, coverage, { ...props, data: jsonProp(data) });
     }
     if (node.name === "journey" && kind === "container") {
       node.children = splitSteps(node.children).map((step) => ({

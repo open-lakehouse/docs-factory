@@ -1,0 +1,11 @@
+{
+  "format": "docs-factory-trestle-context",
+  "version": 1,
+  "roles": { "data_catalog": { "target": "demoCatalogCapability", "scope": "full" } },
+  "concepts": {
+    "demoCatalog": { "kind": "implementation", "title": "Demo catalog", "description": "A catalog for the fixture. It has two sentences.", "assets": ["demoTable"] },
+    "demoCatalogCapability": { "kind": "capability", "title": "Catalog", "description": "Names tables." },
+    "demoTable": { "kind": "asset", "title": "Table", "description": "A table." },
+    "unused": { "kind": "asset", "title": "Unused", "description": "No node points here." }
+  }
+}

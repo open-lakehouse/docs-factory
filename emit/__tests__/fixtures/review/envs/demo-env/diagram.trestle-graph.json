@@ -1,0 +1,18 @@
+{
+  "format": "trestle-graph",
+  "version": 1,
+  "title": "demo-env",
+  "graph": {
+    "nodes": [
+      {
+        "id": "catalog",
+        "model": "demoCatalog",
+        "kind": "module",
+        "display_name": "Demo catalog",
+        "role": "data_catalog"
+      }
+    ],
+    "edges": []
+  },
+  "files": ["compose.yaml"]
+}

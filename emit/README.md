@@ -240,8 +240,16 @@ companions, and the page as a hast tree (`review/hast.mjs`). Custom constructs
 stay named elements: `journey` / `journey-step`, `compatibility-grid`,
 `engine-coverage`, `engine-support`, `likec4-view`, `trestle-diagram`,
 `code-block` (`file`, `start`, `end`, `startLine`, `endLine`, `fileHash` for a
-snippet), and `directive` (`name`, `kind`, attributes) for any other `:::`
+snippet, and `meta` for the rest of the fence meta: `title=`, `collapse`), and `directive` (`name`, `kind`, attributes) for any other `:::`
 construct. Heading ids are the section anchors.
+
+Each element also carries what renders it without the repository, as a JSON
+string: `data` on the coverage elements (the grid or engine report) and on
+`trestle-diagram` (the snapshot, the files it lists, and the refs its nodes link
+through), and `view` on `likec4-view` (the model cut down to that view, laid
+out by the site's LikeC4 CLI). Links in that data are host-neutral (`page:`,
+`script:`, `model:`). `site/src/content-core/view-data.mjs` computes it, for
+`@open-lakehouse/content-view` to render.
 
 `manifest.json` lists every other file with its SHA-256, size, media type, kind
 and, when one page owns it, that page's identity, `content_hash` and status. Its

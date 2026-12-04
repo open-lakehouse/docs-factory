@@ -2,10 +2,10 @@
 #
 # `emit/targets/review.mjs` renders the bundle; this copies it to the staging
 # volume at $REVIEW_VOLUME/<sha>/, every other file first and manifest.json
-# last, so a manifest marks a complete upload. A SHA that already has one is
-# skipped: bundles are immutable. Then it tells olai-matrix which commit to
-# test. Registering the bundle with olai-sigint waits behind
-# REVIEW_REGISTER_SIGINT until its IngestService exists.
+# last, so a manifest marks a complete upload. A SHA that already has one isn't
+# uploaded again (bundles are immutable), but is still registered with
+# olai-sigint (behind REVIEW_REGISTER_SIGINT) and dispatched to olai-matrix:
+# both are idempotent. Dispatch with `sha` to register an older main commit.
 #
 # The upload signs in as olai-docs-factory-ci through GitHub OIDC. Its
 # federation policy accepts only this repository's main branch, so the upload
@@ -18,11 +18,17 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      sha:
+        description: Full 40-character SHA of a main commit (empty = the dispatched ref's head)
+        required: false
+        default: ""
 
-# One run per commit: a re-dispatch waits for the push run, then skips. Grouping
-# by SHA keeps a burst of merges from cancelling each other's pending runs.
+# One run per commit: a re-dispatch waits for the push run, then skips the
+# upload. Grouping by SHA keeps a burst of merges from cancelling each other's
+# pending runs; `sha` must be the full SHA so both runs share the group.
 concurrency:
-  group: review-manifest-${{ github.sha }}
+  group: review-manifest-${{ inputs.sha || github.sha }}
   cancel-in-progress: false
 
 permissions: {}
@@ -34,22 +40,43 @@ jobs:
       contents: read
       id-token: write
     outputs:
-      uploaded: ${{ steps.upload.outputs.uploaded }}
+      sha: ${{ env.SHA }}
+      complete: ${{ steps.existing.outputs.complete == 'true' || steps.upload.outputs.uploaded == 'true' }}
     env:
       DATABRICKS_AUTH_TYPE: github-oidc
       DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
       DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
       REVIEW_VOLUME: ${{ vars.REVIEW_VOLUME }}
-      SHA: ${{ github.sha }}
+      SHA: ${{ inputs.sha || github.sha }}
     steps:
       - name: Check the configuration
         run: |
+          if ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::sha must be a full 40-character commit SHA, got '${SHA}'"
+            exit 1
+          fi
           missing=""
           for v in DATABRICKS_HOST DATABRICKS_CLIENT_ID REVIEW_VOLUME; do
             [ -n "${!v}" ] || missing="$missing $v"
           done
           if [ -n "$missing" ]; then
             echo "::error::repository variables not set:$missing"
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          # Each page's sitemap <lastmod> is its last commit's date, and the
+          # ancestry check below needs origin/main.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Reject a SHA that isn't on main
+        run: |
+          git rev-parse --verify --quiet origin/main > /dev/null || { echo "::error::origin/main not fetched"; exit 1; }
+          if ! git merge-base --is-ancestor "$SHA" origin/main; then
+            echo "::error::${SHA} is not an ancestor of origin/main"
             exit 1
           fi
 
@@ -63,18 +90,12 @@ jobs:
           databricks fs ls "dbfs:${REVIEW_VOLUME}" > /dev/null
           listing=$(databricks fs ls "dbfs:${REVIEW_VOLUME}/${SHA}" --output json 2> /dev/null || echo '[]')
           if jq -e 'map(.name | split("/") | last) | index("manifest.json") != null' <<< "$listing" > /dev/null; then
-            echo "::notice::${REVIEW_VOLUME}/${SHA} already has a manifest.json; skipping"
+            echo "::notice::${REVIEW_VOLUME}/${SHA} already has a manifest.json; skipping the upload"
             echo "complete=true" >> "$GITHUB_OUTPUT"
           else
             echo "complete=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - if: steps.existing.outputs.complete != 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # Each page's sitemap <lastmod> is its last commit's date.
-          fetch-depth: 0
-          persist-credentials: false
       - if: steps.existing.outputs.complete != 'true'
         uses: ./.github/actions/bun-setup
       - if: steps.existing.outputs.complete != 'true'
@@ -109,7 +130,7 @@ jobs:
       # proxy takes a workspace OAuth token, minted here from the job's GitHub
       # OIDC token through the same federation policy the CLI uses.
       - name: Register the manifest with olai-sigint
-        if: vars.REVIEW_REGISTER_SIGINT == 'true' && steps.upload.outputs.uploaded == 'true'
+        if: vars.REVIEW_REGISTER_SIGINT == 'true' && (steps.existing.outputs.complete == 'true' || steps.upload.outputs.uploaded == 'true')
         env:
           SIGINT_URL: ${{ vars.SIGINT_URL }}
         run: |
@@ -124,14 +145,18 @@ jobs:
             --data-urlencode "scope=all-apis" | jq -r .access_token)
           echo "::add-mask::${token}"
           # RegisterManifest is idempotent per SHA, so a retried run is harmless.
-          curl -fsS -X POST "${SIGINT_URL%/}/olai.sigint.v1.IngestService/RegisterManifest" \
+          status=$(curl -sS -o "$RUNNER_TEMP/register.json" -w '%{http_code}' \
+            -X POST "${SIGINT_URL%/}/olai.sigint.v1.IngestService/RegisterManifest" \
             -H "Authorization: Bearer ${token}" \
             -H "Content-Type: application/json" \
-            --data "$(jq -cn --arg sha "$SHA" '{sha: $sha}')"
+            --data "$(jq -cn --arg sha "$SHA" '{sha: $sha}')")
+          echo "RegisterManifest ${SHA}: HTTP ${status}" | tee -a "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/register.json"; echo
+          [ "$status" = 200 ] || { echo "::error::RegisterManifest returned HTTP ${status}"; exit 1; }
 
   notify-matrix:
     needs: upload
-    if: needs.upload.outputs.uploaded == 'true'
+    if: needs.upload.outputs.complete == 'true'
     runs-on: ubuntu-latest
     # Holds the uc-docs-sync GitHub App's credentials. This job doesn't sign in
     # to Databricks, so naming an environment is fine here.
@@ -159,7 +184,7 @@ jobs:
         if: steps.app-token.outcome == 'success'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          SHA: ${{ github.sha }}
+          SHA: ${{ needs.upload.outputs.sha }}
         run: |
           gh api repos/open-lakehouse/olai-matrix/dispatches \
             -f event_type=docs-factory-main \

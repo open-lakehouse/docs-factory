@@ -1,0 +1,129 @@
+# Release @open-lakehouse/content-view as a GitHub release tarball.
+#
+# The version is packages/content-view/package.json's. A push to main that
+# changes the package releases it as `content-view-v<version>`, unless that tag
+# already exists, so a release is a PR that bumps the version and adds its
+# CHANGELOG section. Hosts pin the asset by URL:
+#   https://github.com/open-lakehouse/docs-factory/releases/download/content-view-v<version>/open-lakehouse-content-view-<version>.tgz
+
+name: content-view release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - packages/content-view/**
+      - site/src/content-core/view-data.mjs
+      - .github/workflows/content-view-release.yml
+  workflow_dispatch:
+
+concurrency:
+  group: content-view-release
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  PACKAGE_DIR: packages/content-view
+  ARTIFACT: content-view-tarball
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release: ${{ steps.version.outputs.release }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version "$PACKAGE_DIR/package.json")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "content-view-v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "content-view-v$version is already released"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: ./.github/actions/bun-setup
+        if: steps.version.outputs.release == 'true'
+      - name: Test, build and pack
+        if: steps.version.outputs.release == 'true'
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: |
+          bun install --frozen-lockfile
+          bun run typecheck
+          bun test
+          bun run build
+          bun pm pack --ignore-scripts --filename "$RUNNER_TEMP/content-view.tgz"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.version.outputs.release == 'true'
+        with:
+          name: ${{ env.ARTIFACT }}
+          path: ${{ runner.temp }}/content-view.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: build
+    if: needs.build.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Signs and publishes in its own job, away from the build job's install and
+    # build code.
+    permissions:
+      contents: write # create the tag and the release
+      id-token: write # OIDC for the build-provenance attestation
+      attestations: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: ${{ env.PACKAGE_DIR }}/CHANGELOG.md
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.ARTIFACT }}
+          path: ${{ runner.temp }}
+      - name: Name and checksum the tarball
+        id: files
+        working-directory: ${{ runner.temp }}
+        run: |
+          tgz="open-lakehouse-content-view-$VERSION.tgz"
+          mv content-view.tgz "$tgz"
+          sha256sum "$tgz" > "$tgz.sha256"
+          echo "tgz=$RUNNER_TEMP/$tgz" >> "$GITHUB_OUTPUT"
+          echo "sha256=$RUNNER_TEMP/$tgz.sha256" >> "$GITHUB_OUTPUT"
+      # Verify with `gh attestation verify <tgz> --repo open-lakehouse/docs-factory`.
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            ${{ steps.files.outputs.tgz }}
+            ${{ steps.files.outputs.sha256 }}
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TGZ: ${{ steps.files.outputs.tgz }}
+          SHA256: ${{ steps.files.outputs.sha256 }}
+        run: |
+          # The version's CHANGELOG section, up to the next `## ` heading.
+          awk -v v="$VERSION" '
+            /^## / { if (found) exit; found = index($0, "[" v "]") || index($0, " " v) }
+            found && !/^## / { print }
+          ' "$PACKAGE_DIR/CHANGELOG.md" > "$RUNNER_TEMP/notes.md"
+          gh release create "content-view-v$VERSION" "$TGZ" "$SHA256" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "@open-lakehouse/content-view $VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md"

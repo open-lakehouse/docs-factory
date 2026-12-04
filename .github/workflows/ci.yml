@@ -246,6 +246,24 @@ jobs:
       - name: Build site (content + review surface)
         run: cd site && bun run build
 
+  content-view:
+    # @open-lakehouse/content-view (packages/content-view): typecheck, the
+    # fixture test over real review-bundle pages, and the library build that
+    # content-view-release.yml packs.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/bun-setup
+      - name: Install, typecheck, test and build
+        working-directory: packages/content-view
+        run: |
+          bun install --frozen-lockfile
+          bun run typecheck
+          bun test
+          bun run build
+
   review-api:
     # Proto → Connect RPC contract + the Neon Function backend. Lints the
     # protos, verifies committed generated code is in sync, and typechecks the
@@ -338,3 +356,5 @@ jobs:
         run: cd emit && bun install --frozen-lockfile && bunx biome ci
       - name: Biome check (review-feedback)
         run: cd tools/review-feedback && bun install --frozen-lockfile && bunx biome ci
+      - name: Biome check (content-view)
+        run: cd packages/content-view && bun install --frozen-lockfile && bunx biome ci

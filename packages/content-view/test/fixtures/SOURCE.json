@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "git_sha": "188cd7fa978b5548a4761d9e2e6edbccd11793d5",
+  "pages": [
+    {
+      "page": "pages/blogs/unity-catalog-storage/page.json",
+      "fixture": "blogs--unity-catalog-storage.page.json"
+    },
+    {
+      "page": "pages/docs/unitycatalog/explanation/external-and-managed-tables/page.json",
+      "fixture": "docs--unitycatalog--explanation--external-and-managed-tables.page.json"
+    }
+  ]
+}

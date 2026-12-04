@@ -1,0 +1,1834 @@
+{
+  "schema_version": 1,
+  "area": "docs",
+  "project": "unitycatalog",
+  "bucket": "explanation",
+  "slug": "external-and-managed-tables",
+  "title": "External tables and catalog-managed Delta tables",
+  "status": "ready",
+  "frontmatter": {
+    "title": "External tables and catalog-managed Delta tables",
+    "summary": "Who owns a table's files and who decides its latest version, how a catalog-managed Delta table is created and committed through the Delta API, and why path-based access isn't a substitute.",
+    "diataxis": "explanation",
+    "project": "unitycatalog",
+    "explains": "lakehouse.table",
+    "references": [
+      "unityCatalogServer",
+      "unityCatalogSpec",
+      "deltaSpec",
+      "deltaSpark"
+    ],
+    "status": "ready"
+  },
+  "topics": [
+    "unity-catalog"
+  ],
+  "content_hash": "8a112010cd0f80d33bced95f0dc980c5ce665ed98a9a202a5838256dd2ffbdcb",
+  "root_hash": "b0209f6b7a5fc25b3baf9e83149618568a3ca837c25ed14066ed41e06c237ba0",
+  "source_path": "content/unitycatalog/explanation/004-external-and-managed-tables/index.md",
+  "source": "pages/docs/unitycatalog/explanation/external-and-managed-tables/source.md",
+  "sections": [
+    {
+      "anchor": "__preamble__",
+      "fingerprint": "",
+      "heading": "",
+      "level": 0,
+      "order": -1,
+      "parent": null,
+      "depth_path": "__preamble__",
+      "node_hash": "db6171e3ead552ef0465d6ecacbb0a3261f6553b77da0004343e284ae1fd12e5",
+      "subtree_hash": "db6171e3ead552ef0465d6ecacbb0a3261f6553b77da0004343e284ae1fd12e5",
+      "text": "unity catalog knows two kinds of table. they differ in two things: who owns the files, and who decides which version of the table is the current one. this page explains both kinds, what the server does for a catalog-managed delta table, and which engines can use each kind.",
+      "char_len": 273
+    },
+    {
+      "anchor": "two-questions-decide-the-kind",
+      "fingerprint": "two questions decide the kind",
+      "heading": "Two questions decide the kind",
+      "level": 2,
+      "order": 0,
+      "parent": null,
+      "depth_path": "two questions decide the kind",
+      "node_hash": "1eca1ad0296e4183a010e6c7af99e0b21c5e0084f5067624ed3ba3bd267f4f73",
+      "subtree_hash": "c4dd6fe458cc1c361619f435737f7f3f46fd52f7b69142049bd7ae76132d00fa",
+      "text": "who owns the files? an external table points at a location that someone else chose and controls. the catalog records the table's name, columns, format, and location, and never moves or deletes the files. a managed table lives at a location the catalog chooses, under the storage root of its schema or catalog. the catalog creates that location, and deletes it when the table is dropped. who decides the latest version? a delta table is a series of numbered commits in its _delta_log. for an external table, the files decide: whichever writer manages to put commit file n in place first has made version n, and the catalog plays no part. for a catalog-managed delta table, the catalog decides. a writer proposes commit n, and it becomes the table's version n only once the server accepts it. in unity catalog the two answers go together. managed tables are always delta, and a client that creates one through the delta api, such as spark with delta 4.3 or later, makes it catalog-managed. external tables never are. | | external table | managed (catalog-managed delta) table | | --- | --- | --- | | location | you supply it | the catalog allocates it | | who accepts commits | the files, first writer wins | the unity catalog server | | formats | delta, parquet, csv, and others | delta only | | dropping the table | removes the catalog entry, keeps the files | deletes the files too, after a cleanup delay | | path-based clients | can read and write the location | can't load it without the catalog | | how to create one | register it | create table without a location |",
+      "char_len": 1570
+    },
+    {
+      "anchor": "why-a-catalog-should-accept-commits",
+      "fingerprint": "why a catalog should accept commits",
+      "heading": "Why a catalog should accept commits",
+      "level": 2,
+      "order": 1,
+      "parent": null,
+      "depth_path": "why a catalog should accept commits",
+      "node_hash": "385989eba10702ced50a47612eaf3ff857a056b4dae95675b0ba944fa4dd9776",
+      "subtree_hash": "0a8efe2600ef9e9f65cc01d62c7e71a61879903f88eddaad03166e3356cabd0a",
+      "text": "when the files decide, the storage system has to resolve races between writers, and every guarantee follows from that one atomic file operation. that has worked for years, but it leaves the catalog as a bystander. the catalog can't reject a commit that breaks a rule, can't see a commit before it lands, and can't coordinate changes across tables. when the catalog accepts commits, it becomes the table's source of truth. two writers that race for the same version get one acceptance and one rejection, whatever the storage system offers. the catalog can require table features, such as deletion vectors or in-commit timestamps, before a table may exist. a reader asks the catalog for the latest version instead of listing files. delta records this arrangement in the table itself as the catalogmanaged table feature. the delta protocol requires every client that reads or writes such a table to ask the catalog.",
+      "char_len": 912
+    },
+    {
+      "anchor": "the-lifecycle-through-the-delta-api",
+      "fingerprint": "the lifecycle through the delta api",
+      "heading": "The lifecycle through the Delta API",
+      "level": 2,
+      "order": 2,
+      "parent": null,
+      "depth_path": "the lifecycle through the delta api",
+      "node_hash": "5d402b38c5fe46b5aeac63a008997131fdd6c7596a425f63f6a7e8d233f651c0",
+      "subtree_hash": "22ecdf14d80f5ec7a0acbbd30075e55a513a47f8c828642a78c2fd2e41b3d562",
+      "text": "the server speaks to delta clients through the delta api, a versioned rest interface under /api/2.1/unity-catalog/delta/v1/. its managed-tables protocol defines each step. expand the diagram and step through it: the managed-table lifecycle through the delta api the lifecycle has four parts. negotiate. the client asks get /delta/v1/config which endpoints and which protocol version the server supports. the server answers with the endpoints it implements and protocol version 1.0.stage. to create a table, the client asks for a staging table. the server picks the location, issues a read-write credential for it, and states the delta protocol the table must use. the server answers like this:{ \"table-type\": \"managed\", \"location\": \"file:///tmp/uc-docs/managed/__unitystorage/catalogs/<catalog-id>/tables/<table-id>\", \"required-protocol\": { \"min-reader-version\": 3, \"min-writer-version\": 7, \"reader-features\": [\"catalogmanaged\", \"v2checkpoint\", \"vacuumprotocolcheck\", \"deletionvectors\"], \"writer-features\": [\"catalogmanaged\", \"v2checkpoint\", \"vacuumprotocolcheck\", \"deletionvectors\", \"incommittimestamp\"] }, \"suggested-protocol\": { \"reader-features\": [\"columnmapping\"], \"writer-features\": [\"columnmapping\", \"domainmetadata\", \"rowtracking\"] } }the response also lists the matching required and suggested table properties. the client writes version 0 of the delta log at that location, then asks the server to turn the staging table into a real one.commit. for each change, the client writes the new data files and a commit file under _delta_log/_staged_commits/, named with the version and a random id. it then sends one request that names the commit and the conditions under which to accept it, for example that the table is still the one it loaded. the server checks the conditions and accepts or rejects the commit as a whole.load. a reader asks the server for the table. the response includes the latest accepted version and the recent commits, so the reader knows exactly which files make up the table. throughout, the server hands out storage credentials scoped to the table's location, so no client needs standing access to the whole bucket. see credential vending for that trust boundary.",
+      "char_len": 2195
+    },
+    {
+      "anchor": "what-clients-must-support",
+      "fingerprint": "what clients must support",
+      "heading": "What clients must support",
+      "level": 2,
+      "order": 3,
+      "parent": null,
+      "depth_path": "what clients must support",
+      "node_hash": "85b090765c38303498584889ebff14ae02b1cc6c648c655e4e51ab3e8a183878",
+      "subtree_hash": "a0c44344413fda91bcf1298a679292822df0cc54f56397443ce539b6e21a47f6",
+      "text": "because the protocol lives in the table, a client that doesn't speak it can't use the table at all, not even to read it. unity catalog gives a path-based client nothing to work with: delta-rs 1.6.6, pointed at a managed table's location, stops with max catalog version is required when loading a catalog-managed table. that refusal is deliberate. a client that only lists files could miss commits the catalog has accepted, or write a version the catalog never approved. so for a managed table, choose a client that goes through the catalog. these include spark with the unity catalog connector and delta 4.3 or later, and duckdb's unity_catalog extension for reads and appends. an external table makes the opposite trade. any client with access to the storage can read and write it, including tools that have never heard of unity catalog. that suits data that another system already owns. but the catalog can't coordinate those writers, and its record of the columns can fall out of step with the files. what each client can do with a table, as tested in ci: <!-- compat:asset:lakehouse.table generated by `uv run docsnip compat --fix` from ../../compatibility.yml and script claims; edit those, not this table --> | operation | spark 4.1 | duckdb | polars | daft | pandas | pyiceberg | datafusion · rust | uc cli 0.7 | python sdk 0.7 | | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | | list tables | ✓ | ✓ | ✓ | ✓ | ✗ | — | — | ✓ | — | | read an external table | — | ✓ | ✓ | ✓ | ✓ | — | — | — | — | | read with vended s3 credentials | — | — | ✓ | — | ✓ | — | — | — | — | | append to an external table | — | — | ✓ | ✗[^asset-lakehouse-table-1] | ✓ | — | — | — | — | | create a managed table | ✓ | ✓ | — | — | — | — | — | — | — | | create a managed table from a query | ✓ | ✗ | — | — | — | — | — | — | — | | read a managed table | ✓ | ✓ | ✗ | ✗ | ✗ | — | — | — | — | | append to a managed table | ✓ | ✓ | ✗ | ✗[^asset-lakehouse-table-1] | ✗ | — | — | — | — | | update rows in a managed table | ✓ | ✗ | — | — | — | — | — | — | — | | delete rows from a managed table | ✓ | ✗ | — | — | — | — | — | — | — | | change a managed table's columns | ✓ | ✗ | ✗ | ✗ | ✗ | — | — | ✗ | ✗ | | set a managed table's properties | ✓ | — | ✗ | ✗ | ✗ | — | — | ✗ | ✗ | | rename a managed table or column | ✗ | — | — | — | — | — | — | — | — | | change an external table's columns | ✓[^asset-lakehouse-table-2] | ✗ | — | — | — | — | — | — | — | | set an external table's properties | ✓[^asset-lakehouse-table-2] | ✗ | — | — | — | — | — | — | — | | replace a managed table | ✓ | — | — | — | — | — | — | — | — | | overwrite a managed table | ✓ | — | — | — | — | — | — | — | — | | replace rows that match a condition | ✓ | — | — | — | — | — | — | — | — | | overwrite partitions of a managed table | ✓ | — | — | — | — | — | — | — | — | | drop a managed table | ✓ | ✗ | — | — | — | — | — | — | — | | read an earlier version of a managed table | ✓ | — | — | — | — | — | — | — | — | | write to a managed table by path | ✗ | — | ✗ | ✗ | ✗ | — | — | — | — | | read a parquet, csv, or json table | — | ✓[^asset-lakehouse-table-3] | ✓[^asset-lakehouse-table-3] | — | — | — | — | — | — | | create a managed iceberg table | ✓ | ✓ | — | — | — | ✓ | ✓ | — | — | | append to an iceberg table | ✓ | ✓ | — | — | — | ✓ | ✓ | — | — | | read an iceberg table | ✓ | ✓ | — | — | — | ✓ | ✓ | — | — | | update rows in an iceberg table | ✓ | ✓ | — | — | — | ✓ | ✗ | — | — | | delete rows from an iceberg table | ✓ | ✓ | — | — | — | ✓ | ✗ | — | — | | merge into an iceberg table | ✓ | — | — | — | — | — | — | — | — | | rename an iceberg table | ✓ | ✓ | — | — | — | ✓ | ✓ | — | — | | move an iceberg table to another schema | ✗ | ✗ | ✗ | ✗ | — | ✗ | — | — | — | | drop an iceberg table | ✓ | ✓ | — | — | — | ✓ | ✓ | — | — | | join delta and iceberg tables | ✓[^asset-lakehouse-table-4] | — | — | — | — | — | — | — | — | | read a delta table as iceberg | ✗ | ✗ | — | — | — | ✗ | — | — | — | | register an existing iceberg table | ✗ | ✗ | ✗ | ✗ | — | ✗ | ✗ | — | — | | commit to several tables at once | ✗ | ✗ | ✗ | ✗ | — | ✗ | ✗ | — | — | | create and query iceberg views | ✗ | ✗ | ✗ | ✗ | — | ✗ | ✗ | — | — | | plan scans on the server | ✗ | ✗ | ✗ | ✗ | — | ✗ | ✗ | — | — | | sign storage requests through the catalog | ✗ | ✗ | ✗ | ✗ | — | ✗ | ✗ | — | — | | register an external delta table | — | — | — | — | — | — | — | ✓ | ✓ | | register a parquet, csv, or json table | — | — | — | — | — | — | — | ✓ | ✓ | | view a table | — | — | — | — | — | — | — | ✓ | ✓ | | read a table's rows from a client | — | — | — | — | — | — | — | ✓ | ✓[^asset-lakehouse-table-5] | | write sample rows | — | — | — | — | — | — | — | ✓ | — | | drop a table | — | — | — | — | — | — | — | ✓ | ✓ | [^asset-lakehouse-table-1]: on local storage [^asset-lakehouse-table-2]: sync through the delta api [^asset-lakehouse-table-3]: by path from the table's location [^asset-lakehouse-table-4]: uc connector and iceberg rest catalogs in one session [^asset-lakehouse-table-5]: with deltalake <!-- /compat:asset:lakehouse.table -->",
+      "char_len": 5060
+    },
+    {
+      "anchor": "when-to-use-which",
+      "fingerprint": "when to use which",
+      "heading": "When to use which",
+      "level": 2,
+      "order": 4,
+      "parent": null,
+      "depth_path": "when to use which",
+      "node_hash": "eea1f22fd6ed82efab5e11c27e7ef4b1d58af6f9d9bc87eb086ee3b04356f53a",
+      "subtree_hash": "d9dfeaf5b2645c9005eb474a3509637db0d15e073ae5a1f48227dc9cc9b0bb72",
+      "text": "use a managed table when unity catalog should own the data. you get a location nobody has to plan, commits that the catalog checks, and clean deletion. use an external table when the data already exists, when another system writes it, or when it isn't in delta format. registering such a table gives it a governed name without changing who writes it.",
+      "char_len": 350
+    },
+    {
+      "anchor": "further-reading",
+      "fingerprint": "further reading",
+      "heading": "Further reading",
+      "level": 2,
+      "order": 5,
+      "parent": null,
+      "depth_path": "further reading",
+      "node_hash": "be3246dffe48b6195edc5fec7b91087e94147fefa9760ec82d57bab78b07ca68",
+      "subtree_hash": "476e388e48e996d91a5541c5ec1baa703742f203e406ea8f8d049f6b4aa3040f",
+      "text": "create and update a catalog-managed delta table walks the lifecycle above with spark.core concepts explains storage roots and how managed locations are inherited.the delta api specification defines every endpoint and field.",
+      "char_len": 223
+    }
+  ],
+  "tree": {
+    "key": "",
+    "kind": "doc",
+    "node_hash": "139d544b821b13ebea14f1b0fe18577222e415c2966e3a3511c4196055232202",
+    "subtree_hash": "b0209f6b7a5fc25b3baf9e83149618568a3ca837c25ed14066ed41e06c237ba0",
+    "level": 0,
+    "label": "(document)",
+    "anchor": "",
+    "children": [
+      {
+        "key": "__preamble__",
+        "kind": "prose",
+        "node_hash": "db6171e3ead552ef0465d6ecacbb0a3261f6553b77da0004343e284ae1fd12e5",
+        "subtree_hash": "db6171e3ead552ef0465d6ecacbb0a3261f6553b77da0004343e284ae1fd12e5",
+        "level": 0,
+        "label": "(preamble)",
+        "anchor": "__preamble__",
+        "children": []
+      },
+      {
+        "key": "two questions decide the kind",
+        "kind": "heading",
+        "node_hash": "555023fdf09a0c082e43540c550e3261020fe8dbdcccd2b49836a4dac019f574",
+        "subtree_hash": "c4dd6fe458cc1c361619f435737f7f3f46fd52f7b69142049bd7ae76132d00fa",
+        "level": 2,
+        "label": "Two questions decide the kind",
+        "anchor": "two-questions-decide-the-kind",
+        "children": [
+          {
+            "key": "two questions decide the kind#prose",
+            "kind": "prose",
+            "node_hash": "1eca1ad0296e4183a010e6c7af99e0b21c5e0084f5067624ed3ba3bd267f4f73",
+            "subtree_hash": "1eca1ad0296e4183a010e6c7af99e0b21c5e0084f5067624ed3ba3bd267f4f73",
+            "level": 0,
+            "label": "(section prose)",
+            "anchor": "two-questions-decide-the-kind",
+            "children": []
+          }
+        ]
+      },
+      {
+        "key": "why a catalog should accept commits",
+        "kind": "heading",
+        "node_hash": "995601bba843b3f910b69ba1437ece74276a706e46579cc67efe232dce131920",
+        "subtree_hash": "0a8efe2600ef9e9f65cc01d62c7e71a61879903f88eddaad03166e3356cabd0a",
+        "level": 2,
+        "label": "Why a catalog should accept commits",
+        "anchor": "why-a-catalog-should-accept-commits",
+        "children": [
+          {
+            "key": "why a catalog should accept commits#prose",
+            "kind": "prose",
+            "node_hash": "385989eba10702ced50a47612eaf3ff857a056b4dae95675b0ba944fa4dd9776",
+            "subtree_hash": "385989eba10702ced50a47612eaf3ff857a056b4dae95675b0ba944fa4dd9776",
+            "level": 0,
+            "label": "(section prose)",
+            "anchor": "why-a-catalog-should-accept-commits",
+            "children": []
+          }
+        ]
+      },
+      {
+        "key": "the lifecycle through the delta api",
+        "kind": "heading",
+        "node_hash": "b5a9c066b2de5ffaec7f66c0b846975bd7ccb6a9ce88245796cb399f4c46ecdc",
+        "subtree_hash": "22ecdf14d80f5ec7a0acbbd30075e55a513a47f8c828642a78c2fd2e41b3d562",
+        "level": 2,
+        "label": "The lifecycle through the Delta API",
+        "anchor": "the-lifecycle-through-the-delta-api",
+        "children": [
+          {
+            "key": "the lifecycle through the delta api#prose",
+            "kind": "prose",
+            "node_hash": "5d402b38c5fe46b5aeac63a008997131fdd6c7596a425f63f6a7e8d233f651c0",
+            "subtree_hash": "5d402b38c5fe46b5aeac63a008997131fdd6c7596a425f63f6a7e8d233f651c0",
+            "level": 0,
+            "label": "(section prose)",
+            "anchor": "the-lifecycle-through-the-delta-api",
+            "children": []
+          },
+          {
+            "key": "the lifecycle through the delta api#code:0",
+            "kind": "code",
+            "node_hash": "4851ddd5231db0417cf8b97eb479a246cd04bdb086921c458cb3d2402217a298",
+            "subtree_hash": "4851ddd5231db0417cf8b97eb479a246cd04bdb086921c458cb3d2402217a298",
+            "level": 0,
+            "label": "code (likec4)",
+            "children": []
+          }
+        ]
+      },
+      {
+        "key": "what clients must support",
+        "kind": "heading",
+        "node_hash": "142627572bb84df3813235fa9c62cc13c2ca18983f9a57b7c82803933883582a",
+        "subtree_hash": "a0c44344413fda91bcf1298a679292822df0cc54f56397443ce539b6e21a47f6",
+        "level": 2,
+        "label": "What clients must support",
+        "anchor": "what-clients-must-support",
+        "children": [
+          {
+            "key": "what clients must support#prose",
+            "kind": "prose",
+            "node_hash": "85b090765c38303498584889ebff14ae02b1cc6c648c655e4e51ab3e8a183878",
+            "subtree_hash": "85b090765c38303498584889ebff14ae02b1cc6c648c655e4e51ab3e8a183878",
+            "level": 0,
+            "label": "(section prose)",
+            "anchor": "what-clients-must-support",
+            "children": []
+          }
+        ]
+      },
+      {
+        "key": "when to use which",
+        "kind": "heading",
+        "node_hash": "45924949b333b18de774ce25401ae84cc79210814c0470c6d83a1b7cdf579c80",
+        "subtree_hash": "d9dfeaf5b2645c9005eb474a3509637db0d15e073ae5a1f48227dc9cc9b0bb72",
+        "level": 2,
+        "label": "When to use which",
+        "anchor": "when-to-use-which",
+        "children": [
+          {
+            "key": "when to use which#prose",
+            "kind": "prose",
+            "node_hash": "eea1f22fd6ed82efab5e11c27e7ef4b1d58af6f9d9bc87eb086ee3b04356f53a",
+            "subtree_hash": "eea1f22fd6ed82efab5e11c27e7ef4b1d58af6f9d9bc87eb086ee3b04356f53a",
+            "level": 0,
+            "label": "(section prose)",
+            "anchor": "when-to-use-which",
+            "children": []
+          }
+        ]
+      },
+      {
+        "key": "further reading",
+        "kind": "heading",
+        "node_hash": "97fe6fd5f5296a2a19389d207ebc4c2d6243e1013d94dd310d21b870b97d76b4",
+        "subtree_hash": "476e388e48e996d91a5541c5ec1baa703742f203e406ea8f8d049f6b4aa3040f",
+        "level": 2,
+        "label": "Further reading",
+        "anchor": "further-reading",
+        "children": [
+          {
+            "key": "further reading#prose",
+            "kind": "prose",
+            "node_hash": "be3246dffe48b6195edc5fec7b91087e94147fefa9760ec82d57bab78b07ca68",
+            "subtree_hash": "be3246dffe48b6195edc5fec7b91087e94147fefa9760ec82d57bab78b07ca68",
+            "level": 0,
+            "label": "(section prose)",
+            "anchor": "further-reading",
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  "snippets": [],
+  "companions": [
+    {
+      "site": "unitycatalog-docs",
+      "kind": "llms",
+      "path": "companions/unitycatalog-docs/llms/unitycatalog/explanation/external-and-managed-tables.txt"
+    },
+    {
+      "site": "unitycatalog-docs",
+      "kind": "md_twin",
+      "path": "companions/unitycatalog-docs/public/docs/explanation/external-and-managed-tables.md"
+    },
+    {
+      "site": "unitycatalog-docs",
+      "kind": "emitted",
+      "path": "companions/unitycatalog-docs/src/content/docs/explanation/external-and-managed-tables.md"
+    }
+  ],
+  "hast": {
+    "type": "root",
+    "children": [
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "Unity Catalog knows two kinds of table. They differ in two things: who owns\nthe files, and who decides which version of the table is the current one. This\npage explains both kinds, what the server does for a catalog-managed\n"
+          },
+          {
+            "type": "element",
+            "tagName": "a",
+            "properties": {
+              "href": "model:deltaSpec"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "Delta"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " table, and which engines can use each kind."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "h2",
+        "properties": {
+          "id": "two-questions-decide-the-kind"
+        },
+        "children": [
+          {
+            "type": "text",
+            "value": "Two questions decide the kind"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "element",
+            "tagName": "strong",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "Who owns the files?"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " An "
+          },
+          {
+            "type": "element",
+            "tagName": "em",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "external"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " table points at a location that\nsomeone else chose and controls. The catalog records the table's name, columns,\nformat, and location, and never moves or deletes the files. A "
+          },
+          {
+            "type": "element",
+            "tagName": "em",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "managed"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " table\nlives at a location the catalog chooses, under the storage root of its schema\nor catalog. The catalog creates that location, and deletes it when the table\nis dropped."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "element",
+            "tagName": "strong",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "Who decides the latest version?"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " A Delta table is a series of numbered\ncommits in its "
+          },
+          {
+            "type": "element",
+            "tagName": "code",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "_delta_log"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ". For an external table, the files decide: whichever\nwriter manages to put commit file "
+          },
+          {
+            "type": "element",
+            "tagName": "code",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "N"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " in place first has made version "
+          },
+          {
+            "type": "element",
+            "tagName": "code",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "N"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ", and\nthe catalog plays no part. For a "
+          },
+          {
+            "type": "element",
+            "tagName": "em",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "catalog-managed"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " Delta table, the catalog\ndecides. A writer proposes commit "
+          },
+          {
+            "type": "element",
+            "tagName": "code",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "N"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ", and it becomes the table's version "
+          },
+          {
+            "type": "element",
+            "tagName": "code",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "N"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\nonly once the server accepts it."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "In Unity Catalog the two answers go together. Managed tables are always\nDelta, and a client that creates one through the Delta API, such as Spark with\nDelta 4.3 or later, makes it catalog-managed. External tables never are."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "table",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "thead",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "element",
+                "tagName": "tr",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "th",
+                    "properties": {},
+                    "children": []
+                  },
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "th",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "External table"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "th",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Managed (catalog-managed Delta) table"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "tbody",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "element",
+                "tagName": "tr",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "td",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Location"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "td",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "You supply it"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "td",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "The catalog allocates it"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "element",
+                "tagName": "tr",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "td",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Who accepts commits"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "td",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "The files, first writer wins"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "td",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "The Unity Catalog server"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "element",
+                "tagName": "tr",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "td",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Formats"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "td",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Delta, Parquet, CSV, and others"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "td",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Delta only"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "element",
+                "tagName": "tr",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "td",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Dropping the table"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "td",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Removes the catalog entry, keeps the files"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "td",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Deletes the files too, after a cleanup delay"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "element",
+                "tagName": "tr",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "td",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Path-based clients"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "td",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Can read and write the location"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "td",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Can't load it without the catalog"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "element",
+                "tagName": "tr",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "td",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "How to create one"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "td",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "element",
+                        "tagName": "a",
+                        "properties": {
+                          "href": "../../how-to/register-external-table/index.md"
+                        },
+                        "children": [
+                          {
+                            "type": "text",
+                            "value": "Register it"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "td",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "element",
+                        "tagName": "a",
+                        "properties": {
+                          "href": "../../tutorials/managed-delta-table/index.md"
+                        },
+                        "children": [
+                          {
+                            "type": "element",
+                            "tagName": "code",
+                            "properties": {},
+                            "children": [
+                              {
+                                "type": "text",
+                                "value": "CREATE TABLE"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "value": " without a location"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "\n"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "h2",
+        "properties": {
+          "id": "why-a-catalog-should-accept-commits"
+        },
+        "children": [
+          {
+            "type": "text",
+            "value": "Why a catalog should accept commits"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "When the files decide, the storage system has to resolve races between writers,\nand every guarantee follows from that one atomic file operation. That has\nworked for years, but it leaves the catalog as a bystander. The catalog can't\nreject a commit that breaks a rule, can't see a commit before it lands, and\ncan't coordinate changes across tables."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "When the catalog accepts commits, it becomes the table's source of truth. Two\nwriters that race for the same version get one acceptance and one rejection,\nwhatever the storage system offers. The catalog can require table features,\nsuch as deletion vectors or in-commit timestamps, before a table may exist. A\nreader asks the catalog for the latest version instead of listing files."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "Delta records this arrangement in the table itself as the "
+          },
+          {
+            "type": "element",
+            "tagName": "code",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "catalogManaged"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\ntable feature. The\n"
+          },
+          {
+            "type": "element",
+            "tagName": "a",
+            "properties": {
+              "href": "https://github.com/delta-io/delta/blob/v4.3.1/PROTOCOL.md#catalog-managed-tables"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "Delta protocol"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\nrequires every client that reads or writes such a table to ask the catalog."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "h2",
+        "properties": {
+          "id": "the-lifecycle-through-the-delta-api"
+        },
+        "children": [
+          {
+            "type": "text",
+            "value": "The lifecycle through the Delta API"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "The server speaks to Delta clients through the "
+          },
+          {
+            "type": "element",
+            "tagName": "em",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "Delta API"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ", a versioned REST\ninterface under "
+          },
+          {
+            "type": "element",
+            "tagName": "code",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "/api/2.1/unity-catalog/delta/v1/"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ". Its\n"
+          },
+          {
+            "type": "element",
+            "tagName": "a",
+            "properties": {
+              "href": "https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/spec/protocols/ManagedDeltaTablesSpec.md"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "managed-tables protocol"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\ndefines each step. Expand the diagram and step through it:"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "pre",
+        "properties": {},
+        "children": [
+          {
+            "type": "element",
+            "tagName": "likec4-view",
+            "properties": {
+              "viewId": "ucDeltaApi_managedTableFlow",
+              "alt": "The managed-table lifecycle through the Delta API",
+              "view": "{\"_stage\":\"layouted\",\"projectId\":\"default\",\"project\":{\"id\":\"default\",\"title\":\"default\"},\"specification\":{\"tags\":{\"client\":{\"color\":\"tomato\"},\"designed\":{\"color\":\"#d97706\"},\"extension\":{\"color\":\"grass\"},\"generated\":{\"color\":\"blue\"},\"infra\":{\"color\":\"ruby\"},\"library\":{\"color\":\"orange\"},\"partial\":{\"color\":\"indigo\"},\"prototype\":{\"color\":\"#d97706\"},\"public\":{\"color\":\"pink\"},\"service\":{\"color\":\"teal\"}},\"elements\":{\"person\":{\"style\":{\"shape\":\"person\",\"color\":\"secondary\"}},\"capability\":{\"style\":{\"color\":\"primary\"}},\"concern\":{\"style\":{\"shape\":\"component\",\"color\":\"amber\"}},\"openSpecification\":{\"notation\":\"Specification / open standard\",\"style\":{\"color\":\"sky\",\"shape\":\"rectangle\"}},\"asset\":{\"style\":{\"shape\":\"rectangle\",\"color\":\"green\"}},\"implementation\":{\"notation\":\"Implementation (software / service)\",\"style\":{\"shape\":\"cylinder\",\"color\":\"muted\"}}},\"relationships\":{\"dependsOn\":{\"line\":\"dashed\"},\"registeredIn\":{},\"locatedAt\":{\"line\":\"dashed\"},\"derivedFrom\":{},\"builtOn\":{},\"integrates\":{},\"uses\":{},\"flows\":{},\"realizes\":{\"line\":\"dotted\"},\"specifies\":{},\"implements\":{\"line\":\"dotted\"},\"consumes\":{\"line\":\"dashed\"},\"governs\":{},\"operatesOn\":{\"line\":\"dashed\"},\"appliesTo\":{\"line\":\"dotted\"}},\"deployments\":{\"environment\":{\"notation\":\"Deployment topology\",\"style\":{}},\"service\":{\"style\":{}},\"datastore\":{\"style\":{\"shape\":\"storage\",\"color\":\"muted\"}}},\"metadataKeys\":[\"aliases\",\"crate\",\"designDoc\",\"duckdbExtension\",\"language\",\"license\",\"maven\",\"pypi\",\"sourceRepo\",\"trestleEdge\",\"trestleModule\",\"trust\"],\"customColors\":{}},\"elements\":{\"lakehouse\":{\"style\":{\"color\":\"primary\"},\"links\":[{\"url\":\"https://openlakehouse.io\"}],\"summary\":{\"txt\":\"The reference open lakehouse: warehouse-style governance and query over open table formats on object storage.\"},\"description\":{\"txt\":\"The reference architecture: warehouse-style governance and query over open\\ntable formats on object storage. Assembled from OSS foundations plus the\\nconnective tissue they don't ship.\"},\"title\":\"Open Lakehouse\",\"kind\":\"capability\",\"id\":\"lakehouse\"},\"lakehouse.queryEngine\":{\"style\":{\"color\":\"primary\"},\"tags\":[\"public\"],\"summary\":{\"txt\":\"Parses, plans, and executes queries over open table formats.\"},\"description\":{\"txt\":\"A query engine turns a declarative query into a plan of operations and\\nexecutes it: it parses the query, resolves the tables it references,\\noptimizes an execution plan, and runs it to produce results.\\n\\nHere it is catalog-native — it resolves tables through the catalog, and\\ncredentials, policy enforcement, and lineage capture all attach to the\\nplan at resolution / planning time rather than being bolted on after.\"},\"title\":\"Query engine\",\"kind\":\"capability\",\"id\":\"lakehouse.queryEngine\"},\"lakehouse.objectStorage\":{\"style\":{\"color\":\"primary\"},\"tags\":[\"public\"],\"summary\":{\"txt\":\"Stores data as flat objects (blobs) addressed by key, not as a file hierarchy.\"},\"description\":{\"txt\":\"Object storage manages data as discrete objects (blobs) in a flat\\nnamespace addressed by key, rather than as a file hierarchy or fixed\\nblocks. It scales cheaply and horizontally, which is why it is the byte\\ncontainer the lakehouse writes table data files into.\\n\\nIt sits beneath the table format: object storage holds the bytes; the\\ntable format is what makes those bytes a governed, transactional table.\"},\"title\":\"Object storage\",\"kind\":\"capability\",\"id\":\"lakehouse.objectStorage\"},\"unityCatalogSpec\":{\"notation\":\"Specification / open standard\",\"style\":{\"color\":\"sky\",\"shape\":\"rectangle\",\"icon\":\"https://raw.githubusercontent.com/lfai/artwork/13457311161fab6c20b76af3f20d37db4b7526ef/projects/unity_catalog/icon/color/SVG/uc_icon_color.svg\"},\"links\":[{\"url\":\"https://www.unitycatalog.io\"}],\"tags\":[\"public\"],\"description\":{\"txt\":\"Open catalog specification for data & AI:\\na catalog governing tables, files, functions, and models across engines.\"},\"title\":\"Unity Catalog\",\"kind\":\"openSpecification\",\"id\":\"unityCatalogSpec\"}},\"relations\":{},\"globals\":{\"predicates\":{\"lakehouseOnly\":[{\"include\":[{\"ref\":{\"model\":\"lakehouse\"}},{\"ref\":{\"model\":\"lakehouse\"},\"selector\":\"children\"}]}]},\"dynamicPredicates\":{},\"styles\":{}},\"views\":{\"ucDeltaApi_managedTableFlow\":{\"_type\":\"dynamic\",\"tags\":null,\"links\":null,\"variant\":\"sequence\",\"_stage\":\"layouted\",\"sourcePath\":\"views/blog-views.likec4\",\"description\":{\"txt\":\"The end-to-end managed-table lifecycle from the Unity Catalog managed-tables spec.\"},\"title\":\"UC Delta API\",\"id\":\"ucDeltaApi_managedTableFlow\",\"flow\":[\"step-01\",\"step-02\",\"step-03\",\"step-04\",\"step-05\",\"step-06\",\"step-07\",\"step-08\",\"step-09\",\"step-10\",\"step-11\"],\"autoLayout\":{\"direction\":\"LR\"},\"notation\":{\"nodes\":[{\"title\":\"Specification / open standard\",\"shape\":\"rectangle\",\"color\":\"sky\",\"kinds\":[\"openSpecification\"]}]},\"hash\":\"Y4gI4k27tQzRU88byPPYfNdJKwtl6fFF2M9h1_33knM\",\"sequenceLayout\":{\"actors\":[{\"id\":\"lakehouse.queryEngine\",\"x\":0,\"y\":0,\"width\":320,\"height\":180,\"ports\":[{\"id\":\"step-01_source\",\"cx\":160,\"cy\":250,\"height\":40,\"type\":\"source\",\"position\":\"right\"},{\"id\":\"step-02_source\",\"cx\":160,\"cy\":367,\"height\":40,\"type\":\"source\",\"position\":\"right\"},{\"id\":\"step-03_target\",\"cx\":160,\"cy\":469,\"height\":24,\"type\":\"target\",\"position\":\"right\"},{\"id\":\"step-04_source\",\"cx\":160,\"cy\":586,\"height\":40,\"type\":\"source\",\"position\":\"right\"},{\"id\":\"step-05_source\",\"cx\":160,\"cy\":703,\"height\":40,\"type\":\"source\",\"position\":\"right\"},{\"id\":\"step-06_target\",\"cx\":160,\"cy\":819,\"height\":24,\"type\":\"target\",\"position\":\"right\"},{\"id\":\"step-07_source\",\"cx\":160,\"cy\":936,\"height\":40,\"type\":\"source\",\"position\":\"right\"},{\"id\":\"step-08_source\",\"cx\":160,\"cy\":1053,\"height\":40,\"type\":\"source\",\"position\":\"right\"},{\"id\":\"step-09_source\",\"cx\":160,\"cy\":1170,\"height\":40,\"type\":\"source\",\"position\":\"right\"},{\"id\":\"step-10_target\",\"cx\":160,\"cy\":1304,\"height\":24,\"type\":\"target\",\"position\":\"right\"},{\"id\":\"step-11_source\",\"cx\":160,\"cy\":1406,\"height\":40,\"type\":\"source\",\"position\":\"right\"}]},{\"id\":\"unityCatalogSpec\",\"x\":400,\"y\":0,\"width\":320,\"height\":180,\"ports\":[{\"id\":\"step-01_target\",\"cx\":160,\"cy\":250,\"height\":24,\"type\":\"target\",\"position\":\"left\"},{\"id\":\"step-02_target\",\"cx\":160,\"cy\":367,\"height\":24,\"type\":\"target\",\"position\":\"left\"},{\"id\":\"step-03_source\",\"cx\":160,\"cy\":469,\"height\":40,\"type\":\"source\",\"position\":\"left\"},{\"id\":\"step-05_target\",\"cx\":160,\"cy\":703,\"height\":24,\"type\":\"target\",\"position\":\"left\"},{\"id\":\"step-06_source\",\"cx\":160,\"cy\":819,\"height\":40,\"type\":\"source\",\"position\":\"left\"},{\"id\":\"step-07_target\",\"cx\":160,\"cy\":936,\"height\":24,\"type\":\"target\",\"position\":\"left\"},{\"id\":\"step-09_target\",\"cx\":160,\"cy\":1170,\"height\":24,\"type\":\"target\",\"position\":\"left\"},{\"id\":\"step-10_source\",\"cx\":160,\"cy\":1304,\"height\":40,\"type\":\"source\",\"position\":\"left\"}]},{\"id\":\"lakehouse.objectStorage\",\"x\":800,\"y\":0,\"width\":320,\"height\":180,\"ports\":[{\"id\":\"step-04_target\",\"cx\":160,\"cy\":586,\"height\":24,\"type\":\"target\",\"position\":\"left\"},{\"id\":\"step-08_target\",\"cx\":160,\"cy\":1053,\"height\":24,\"type\":\"target\",\"position\":\"left\"},{\"id\":\"step-11_target\",\"cx\":160,\"cy\":1406,\"height\":24,\"type\":\"target\",\"position\":\"left\"}]}],\"compounds\":[],\"steps\":[{\"id\":\"step-01\",\"sourceHandle\":\"step-01_source\",\"targetHandle\":\"step-01_target\",\"labelBBox\":{\"width\":234,\"height\":43}},{\"id\":\"step-02\",\"sourceHandle\":\"step-02_source\",\"targetHandle\":\"step-02_target\",\"labelBBox\":{\"width\":243,\"height\":28}},{\"id\":\"step-03\",\"sourceHandle\":\"step-03_source\",\"targetHandle\":\"step-03_target\",\"labelBBox\":{\"width\":244,\"height\":43}},{\"id\":\"step-04\",\"sourceHandle\":\"step-04_source\",\"targetHandle\":\"step-04_target\",\"labelBBox\":{\"width\":243,\"height\":43}},{\"id\":\"step-05\",\"sourceHandle\":\"step-05_source\",\"targetHandle\":\"step-05_target\",\"labelBBox\":{\"width\":261,\"height\":42}},{\"id\":\"step-06\",\"sourceHandle\":\"step-06_source\",\"targetHandle\":\"step-06_target\",\"labelBBox\":{\"width\":274,\"height\":43}},{\"id\":\"step-07\",\"sourceHandle\":\"step-07_source\",\"targetHandle\":\"step-07_target\",\"labelBBox\":{\"width\":245,\"height\":43}},{\"id\":\"step-08\",\"sourceHandle\":\"step-08_source\",\"targetHandle\":\"step-08_target\",\"labelBBox\":{\"width\":324,\"height\":43}},{\"id\":\"step-09\",\"sourceHandle\":\"step-09_source\",\"targetHandle\":\"step-09_target\",\"labelBBox\":{\"width\":279,\"height\":60}},{\"id\":\"step-10\",\"sourceHandle\":\"step-10_source\",\"targetHandle\":\"step-10_target\",\"labelBBox\":{\"width\":296,\"height\":28}},{\"id\":\"step-11\",\"sourceHandle\":\"step-11_source\",\"targetHandle\":\"step-11_target\",\"labelBBox\":{\"width\":274,\"height\":43}}],\"parallelAreas\":[],\"subflows\":[],\"bounds\":{\"x\":0,\"y\":0,\"width\":1120,\"height\":1499}},\"bounds\":{\"x\":0,\"y\":0,\"width\":1081,\"height\":1619},\"nodes\":[{\"id\":\"lakehouse.queryEngine\",\"parent\":null,\"level\":0,\"children\":[],\"inEdges\":[\"step-03\",\"step-06\",\"step-10\"],\"outEdges\":[\"step-01\",\"step-02\",\"step-04\",\"step-05\",\"step-07\",\"step-08\",\"step-09\",\"step-11\"],\"title\":\"Query engine\",\"modelRef\":\"lakehouse.queryEngine\",\"shape\":\"rectangle\",\"color\":\"primary\",\"style\":{\"opacity\":15,\"size\":\"md\"},\"description\":{\"txt\":\"Parses, plans, and executes queries over open table formats.\"},\"tags\":[\"public\"],\"kind\":\"capability\",\"x\":0,\"y\":699,\"width\":320,\"height\":180,\"labelBBox\":{\"x\":20,\"y\":56,\"width\":279,\"height\":65}},{\"id\":\"unityCatalogSpec\",\"parent\":null,\"level\":0,\"children\":[],\"inEdges\":[\"step-01\",\"step-02\",\"step-05\",\"step-07\",\"step-09\"],\"outEdges\":[\"step-03\",\"step-06\",\"step-10\"],\"title\":\"Unity Catalog\",\"modelRef\":\"unityCatalogSpec\",\"shape\":\"rectangle\",\"color\":\"sky\",\"icon\":\"https://raw.githubusercontent.com/lfai/artwork/13457311161fab6c20b76af3f20d37db4b7526ef/projects/unity_catalog/icon/color/SVG/uc_icon_color.svg\",\"style\":{\"opacity\":15,\"size\":\"md\"},\"description\":{\"txt\":\"Open catalog specification for data & AI:\\na catalog governing tables, files, functions, and models across engines.\"},\"tags\":[\"public\"],\"notation\":\"Specification / open standard\",\"links\":[{\"url\":\"https://www.unitycatalog.io\"}],\"kind\":\"openSpecification\",\"x\":761,\"y\":458,\"width\":320,\"height\":180,\"labelBBox\":{\"x\":45,\"y\":29,\"width\":260,\"height\":119}},{\"id\":\"lakehouse.objectStorage\",\"parent\":null,\"level\":0,\"children\":[],\"inEdges\":[\"step-04\",\"step-08\",\"step-11\"],\"outEdges\":[],\"title\":\"Object storage\",\"modelRef\":\"lakehouse.objectStorage\",\"shape\":\"rectangle\",\"color\":\"primary\",\"style\":{\"opacity\":15,\"size\":\"md\"},\"description\":{\"txt\":\"Stores data as flat objects (blobs) addressed by key, not as a file hierarchy.\"},\"tags\":[\"public\"],\"kind\":\"capability\",\"x\":761,\"y\":1352,\"width\":320,\"height\":180,\"labelBBox\":{\"x\":21,\"y\":56,\"width\":277,\"height\":65}}],\"edges\":[{\"id\":\"step-01\",\"source\":\"lakehouse.queryEngine\",\"target\":\"unityCatalogSpec\",\"label\":\"GET /delta/v1/config (negotiate \\nendpoints + protocol-version)\",\"points\":[[176,700],[207,531],[283,176],[380,105],[495,21],[580,30],[701,105],[821,180],[877,342],[902,448]],\"labelBBox\":{\"x\":434,\"y\":4,\"width\":218,\"height\":35},\"parent\":null,\"relations\":[],\"color\":\"gray\",\"line\":\"dashed\",\"head\":\"normal\",\"tags\":[],\"astPath\":\"/steps@0\",\"notes\":{\"txt\":\"**Handshake.** Before touching any table, the client asks the catalog\\ntwo things: *'which API endpoints do you support?'* and *'which\\nprotocol version should we speak?'* The client sends the highest\\nversions it can handle; the server replies with the version they'll\\nboth use. This keeps a new client and an older server (or vice versa)\\ntalking the same language.\"}},{\"id\":\"step-02\",\"source\":\"lakehouse.queryEngine\",\"target\":\"unityCatalogSpec\",\"label\":\"POST .../staging-tables { name }\",\"points\":[[169,699],[184,576],[233,358],[380,259],[499,180],[573,196],[701,259],[780,299],[839,382],[875,450]],\"labelBBox\":{\"x\":430,\"y\":174,\"width\":227,\"height\":20},\"parent\":null,\"relations\":[],\"color\":\"gray\",\"line\":\"dashed\",\"head\":\"normal\",\"tags\":[],\"astPath\":\"/steps@1\",\"notes\":{\"txt\":\"**Reserve a spot.** The client asks the catalog to set aside a place\\nfor a brand-new table, passing just the name. Nothing is committed\\nyet — think of it as claiming a plot of land before you build on it.\"}},{\"id\":\"step-03\",\"source\":\"unityCatalogSpec\",\"target\":\"lakehouse.queryEngine\",\"label\":\"table-id, location, READ_WRITE \\ncredential, required-protocol\",\"points\":[[189,690],[220,601],[279,478],[380,420],[504,350],[563,383],[701,420],[732,429],[763,443],[791,458]],\"labelBBox\":{\"x\":429,\"y\":337,\"width\":228,\"height\":35},\"dir\":\"back\",\"parent\":null,\"relations\":[],\"color\":\"gray\",\"line\":\"dashed\",\"head\":\"normal\",\"tags\":[],\"astPath\":\"/steps@2\",\"notes\":{\"txt\":\"**The starter kit.** The catalog hands back everything the client\\nneeds to build the table: a unique **table-id**, the **location** in\\ncloud storage where files will go, a short-lived **READ_WRITE\\ncredential** to write there, and the **required-protocol** — the\\nminimum Delta features this table must declare.\"}},{\"id\":\"step-04\",\"source\":\"lakehouse.queryEngine\",\"target\":\"lakehouse.objectStorage\",\"label\":\"write _delta_log/0.json (schema, \\nprotocol, io.unitycatalog.tableId)\",\"points\":[[194,879],[229,964],[292,1091],[380,1174],[486,1274],[636,1345],[751,1388]],\"labelBBox\":{\"x\":430,\"y\":1132,\"width\":227,\"height\":35},\"parent\":null,\"relations\":[],\"color\":\"gray\",\"line\":\"dashed\",\"head\":\"normal\",\"tags\":[],\"astPath\":\"/steps@3\",\"notes\":{\"txt\":\"**Lay the foundation.** Using the vended credential, the client writes\\nthe very first Delta log file, `0.json`, directly to storage. It\\nrecords the table's schema, the required protocol, and stamps in the\\n`io.unitycatalog.tableId` so the file is provably tied to the id the\\ncatalog just reserved.\"}},{\"id\":\"step-05\",\"source\":\"lakehouse.queryEngine\",\"target\":\"unityCatalogSpec\",\"label\":\"POST .../tables (promote: columns, \\nprotocol, properties)\",\"points\":[[230,700],[268,656],[321,607],[380,581],[497,531],[641,524],[751,530]],\"labelBBox\":{\"x\":421,\"y\":487,\"width\":245,\"height\":34},\"parent\":null,\"relations\":[],\"color\":\"gray\",\"line\":\"dashed\",\"head\":\"normal\",\"tags\":[],\"astPath\":\"/steps@4\",\"notes\":{\"txt\":\"**Make it official.** The client tells the catalog *'I've written\\nversion 0 — please promote this staging table into a real, managed\\ntable.'* It echoes back the columns, protocol, and properties so the\\ncatalog's record matches what's on disk.\"}},{\"id\":\"step-06\",\"source\":\"unityCatalogSpec\",\"target\":\"lakehouse.queryEngine\",\"label\":\"loadTable response (table-uuid, etag, \\nversion 0)\",\"points\":[[330,751],[462,720],[633,678],[701,654],[721,647],[741,638],[761,630]],\"labelBBox\":{\"x\":414,\"y\":612,\"width\":258,\"height\":35},\"dir\":\"back\",\"parent\":null,\"relations\":[],\"color\":\"gray\",\"line\":\"dashed\",\"head\":\"normal\",\"tags\":[],\"astPath\":\"/steps@5\",\"notes\":{\"txt\":\"**Table is live.** The catalog confirms the table now exists and\\nreturns its current state: the **table-uuid**, an **etag** (a version\\nfingerprint used to detect conflicts), and the fact that it sits at\\n**version 0**. Creation is done.\"}},{\"id\":\"step-07\",\"source\":\"lakehouse.queryEngine\",\"target\":\"unityCatalogSpec\",\"label\":\"GET .../tables/{table} (loadTable: \\ncurrent etag + uuid)\",\"points\":[[320,832],[432,854],[582,866],[701,810],[773,776],[829,706],[867,647]],\"labelBBox\":{\"x\":428,\"y\":768,\"width\":229,\"height\":35},\"parent\":null,\"relations\":[],\"color\":\"gray\",\"line\":\"dashed\",\"head\":\"normal\",\"tags\":[],\"astPath\":\"/steps@6\",\"notes\":{\"txt\":\"**Check the current state.** To append data, the client first reads\\nthe table to learn where it stands — the latest **etag** and\\n**uuid**. It needs these so the catalog can later verify that nothing\\nelse changed the table in the meantime.\"}},{\"id\":\"step-08\",\"source\":\"lakehouse.queryEngine\",\"target\":\"lakehouse.objectStorage\",\"label\":\"write \\n_delta_log/_staged_commits/<v>.<uuid>.json\",\"points\":[[161,879],[166,1025],[201,1309],[380,1439],[486,1515],[636,1510],[751,1489]],\"labelBBox\":{\"x\":389,\"y\":1397,\"width\":308,\"height\":35},\"parent\":null,\"relations\":[],\"color\":\"gray\",\"line\":\"dashed\",\"head\":\"normal\",\"tags\":[],\"astPath\":\"/steps@7\",\"notes\":{\"txt\":\"**Stage the change.** The client writes its new commit as a *staged*\\nfile (`<version>.<uuid>.json`) in the `_staged_commits` folder. It's\\nfully written but not yet part of the table's official history — the\\ncatalog hasn't blessed it, so no reader will see it.\"}},{\"id\":\"step-09\",\"source\":\"lakehouse.queryEngine\",\"target\":\"unityCatalogSpec\",\"label\":\"POST .../tables/{table} { requirements: \\n[assert-table-uuid, assert-etag], \\nupdates: [add-commit] }\",\"points\":[[265,879],[299,904],[339,927],[380,940],[516,982],[578,1012],[701,940],[807,877],[866,742],[895,648]],\"labelBBox\":{\"x\":412,\"y\":881,\"width\":263,\"height\":52},\"parent\":null,\"relations\":[],\"color\":\"gray\",\"line\":\"dashed\",\"head\":\"normal\",\"tags\":[],\"astPath\":\"/steps@8\",\"notes\":{\"txt\":\"**Ask for a ratify.** The client asks the catalog to accept the staged\\ncommit. The **requirements** are safety guards — *'only if the table\\nis still this uuid and this etag'* — so two writers can't clobber each\\nother. The **add-commit** update points at the staged file. The\\ncatalog is the referee: it approves at most one commit per version.\"}},{\"id\":\"step-10\",\"source\":\"unityCatalogSpec\",\"target\":\"lakehouse.queryEngine\",\"label\":\"ratified — loadTable with the new commit\",\"points\":[[214,888],[252,947],[309,1016],[380,1049],[509,1109],[581,1127],[701,1049],[840,958],[892,756],[910,638]],\"labelBBox\":{\"x\":403,\"y\":1017,\"width\":280,\"height\":20},\"dir\":\"back\",\"parent\":null,\"relations\":[],\"color\":\"gray\",\"line\":\"dashed\",\"head\":\"normal\",\"tags\":[],\"astPath\":\"/steps@9\",\"notes\":{\"txt\":\"**Accepted.** The catalog ratified the commit: it's now the official\\nversion, even though the file still lives in `_staged_commits`. The\\ncatalog returns the updated table state, including the new etag.\"}},{\"id\":\"step-11\",\"source\":\"lakehouse.queryEngine\",\"target\":\"lakehouse.objectStorage\",\"label\":\"publish _delta_log/<v>.json (vended \\ncredential)\",\"points\":[[172,879],[198,1067],[268,1490],[380,1575],[495,1662],[660,1602],[777,1537]],\"labelBBox\":{\"x\":414,\"y\":1533,\"width\":258,\"height\":35},\"parent\":null,\"relations\":[],\"color\":\"gray\",\"line\":\"dashed\",\"head\":\"normal\",\"tags\":[],\"astPath\":\"/steps@10\",\"notes\":{\"txt\":\"**Publish.** As a final tidy-up, the client copies the ratified staged\\nfile to its permanent name, `_delta_log/<v>.json`. Now a plain\\nfilesystem listing shows the commit too. Publishing happens strictly\\nin version order, so the log always reads cleanly from 0 upward.\"}}]}},\"deployments\":{\"elements\":{},\"relations\":{}},\"imports\":{},\"manualLayouts\":{}}"
+            },
+            "children": [],
+            "data": {
+              "meta": "ucDeltaApi_managedTableFlow"
+            }
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "The lifecycle has four parts."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "ol",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "element",
+                "tagName": "p",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "element",
+                    "tagName": "strong",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Negotiate."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": " The client asks "
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "code",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "GET /delta/v1/config"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": " which endpoints and\nwhich protocol version the server supports. The server answers with the\nendpoints it implements and protocol version "
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "code",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "1.0"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "."
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "element",
+                "tagName": "p",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "element",
+                    "tagName": "strong",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Stage."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": " To create a table, the client asks for a "
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "em",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "staging table"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": ". The\nserver picks the location, issues a read-write credential for it, and states\nthe Delta protocol the table must use. The server answers like this:"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "element",
+                "tagName": "pre",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "element",
+                    "tagName": "code-block",
+                    "properties": {
+                      "lang": "json",
+                      "meta": null
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{\n  \"table-type\": \"MANAGED\",\n  \"location\": \"file:///tmp/uc-docs/managed/__unitystorage/catalogs/<catalog-id>/tables/<table-id>\",\n  \"required-protocol\": {\n    \"min-reader-version\": 3,\n    \"min-writer-version\": 7,\n    \"reader-features\": [\"catalogManaged\", \"v2Checkpoint\", \"vacuumProtocolCheck\", \"deletionVectors\"],\n    \"writer-features\": [\"catalogManaged\", \"v2Checkpoint\", \"vacuumProtocolCheck\", \"deletionVectors\", \"inCommitTimestamp\"]\n  },\n  \"suggested-protocol\": {\n    \"reader-features\": [\"columnMapping\"],\n    \"writer-features\": [\"columnMapping\", \"domainMetadata\", \"rowTracking\"]\n  }\n}"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "element",
+                "tagName": "p",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "The response also lists the matching required and suggested table\nproperties. The client writes version 0 of the Delta log at that location,\nthen asks the server to turn the staging table into a real one."
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "element",
+                "tagName": "p",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "element",
+                    "tagName": "strong",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Commit."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": " For each change, the client writes the new data files and a\ncommit file under "
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "code",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "_delta_log/_staged_commits/"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": ", named with the version and a\nrandom ID. It then sends one request that names the commit and the\nconditions under which to accept it, for example that the table is still the\none it loaded. The server checks the conditions and accepts or rejects the\ncommit as a whole."
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "\n"
+              },
+              {
+                "type": "element",
+                "tagName": "p",
+                "properties": {},
+                "children": [
+                  {
+                    "type": "element",
+                    "tagName": "strong",
+                    "properties": {},
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Load."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": " A reader asks the server for the table. The response includes the\nlatest accepted version and the recent commits, so the reader knows exactly\nwhich files make up the table."
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "\n"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "Throughout, the server hands out storage credentials scoped to the table's\nlocation, so no client needs standing access to the whole bucket. See\n"
+          },
+          {
+            "type": "element",
+            "tagName": "a",
+            "properties": {
+              "href": "../credential-vending/index.md"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "Credential vending"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " for that trust boundary."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "h2",
+        "properties": {
+          "id": "what-clients-must-support"
+        },
+        "children": [
+          {
+            "type": "text",
+            "value": "What clients must support"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "Because the protocol lives in the table, a client that doesn't speak it can't\nuse the table at all, not even to read it. Unity Catalog gives a path-based\nclient nothing to work with: delta-rs 1.6.6, pointed at a managed\ntable's location, stops with\n"
+          },
+          {
+            "type": "element",
+            "tagName": "code",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "Max catalog version is required when loading a catalog-managed table"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ". That\nrefusal is deliberate. A client that only lists files could miss commits the\ncatalog has accepted, or write a version the catalog never approved."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "So for a managed table, choose a client that goes through the catalog. These\ninclude Spark with the Unity Catalog connector and Delta 4.3 or\nlater, and DuckDB's "
+          },
+          {
+            "type": "element",
+            "tagName": "code",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "unity_catalog"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " extension for reads and appends."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "An external table makes the opposite trade. Any client with access to the\nstorage can read and write it, including tools that have never heard of\nUnity Catalog. That suits data that another system already owns. But the\ncatalog can't coordinate those writers, and its record of the columns can fall\nout of step with the files."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "What each client can do with a table, as tested in CI:"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "compatibility-grid",
+        "properties": {
+          "project": "unitycatalog",
+          "table": "asset:lakehouse.table",
+          "data": "{\"id\":\"asset:lakehouse.table\",\"title\":\"lakehouse.table\",\"counts\":{\"proven\":36,\"draft\":0,\"documented\":0,\"no\":9,\"unknown\":0},\"columns\":[{\"key\":\"spark\",\"label\":\"Spark\",\"version\":\"4.1.0\",\"counts\":{\"proven\":26,\"draft\":0,\"documented\":0,\"no\":9,\"unknown\":10}},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"version\":\"2.0.0\",\"counts\":{\"proven\":13,\"draft\":0,\"documented\":0,\"no\":14,\"unknown\":18}},{\"key\":\"polars\",\"label\":\"Polars\",\"version\":\"1.44.2\",\"counts\":{\"proven\":5,\"draft\":0,\"documented\":0,\"no\":11,\"unknown\":29}},{\"key\":\"daft\",\"label\":\"Daft\",\"version\":\"0.7.25\",\"counts\":{\"proven\":2,\"draft\":0,\"documented\":0,\"no\":12,\"unknown\":31}},{\"key\":\"pandas\",\"label\":\"pandas\",\"version\":\"2.3.3\",\"counts\":{\"proven\":3,\"draft\":0,\"documented\":0,\"no\":6,\"unknown\":36}},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"version\":\"0.12.0\",\"counts\":{\"proven\":7,\"draft\":0,\"documented\":0,\"no\":7,\"unknown\":31}},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"version\":\"55.3\",\"counts\":{\"proven\":5,\"draft\":0,\"documented\":0,\"no\":7,\"unknown\":33}},{\"key\":\"cli\",\"label\":\"uc CLI\",\"version\":\"0.7.0\",\"counts\":{\"proven\":7,\"draft\":0,\"documented\":0,\"no\":2,\"unknown\":36}},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"version\":\"0.7.0\",\"counts\":{\"proven\":5,\"draft\":0,\"documented\":0,\"no\":2,\"unknown\":38}}],\"journeys\":[{\"id\":\"table.list\",\"title\":\"List tables\",\"summary\":\"List the tables in a schema from the engine, by their catalog names.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/configure-spark#check-the-connection\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/007-configure-spark/snippets/spark_session.py\",\"api\":\"SHOW TABLES\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/duckdb#list-tables\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/008-duckdb/snippets/duckdb_tables.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"2.0.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/python-dataframes#list-tables\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/009-python-dataframes/snippets/polars_tables.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"1.44.2\",\"draft\":false}],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/python-dataframes#list-tables\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/009-python-dataframes/snippets/daft_tables.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"0.7.25\",\"draft\":false}],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"`deltalake` resolves `uc://` names but has no call that lists a schema's tables.\",\"href\":\"page:docs/unitycatalog/how-to/python-dataframes#list-tables\",\"api\":null}]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/tutorials/getting-started#browse-the-sample-data\",\"page\":null,\"script\":\"script:content/unitycatalog/tutorials/001-getting-started/snippets/first_catalog_cli.py\",\"api\":\"uc table list\",\"note\":null,\"fails\":null,\"version\":null,\"draft\":false}],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"external.read\",\"title\":\"Read an external table\",\"summary\":\"Read an external table by its catalog name, from files the reader can already reach.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/register-external-table#read-the-data\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/005-register-external-table/snippets/read_engines.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"2.0.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/register-external-table#read-the-data\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/005-register-external-table/snippets/read_engines.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"1.44.2\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/how-to/python-dataframes#read-a-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/009-python-dataframes/snippets/polars_tables.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"1.44.2\",\"draft\":false}],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/register-external-table#read-the-data\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/005-register-external-table/snippets/read_engines.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"0.7.25\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/how-to/python-dataframes#read-a-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/009-python-dataframes/snippets/daft_tables.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"0.7.25\",\"draft\":false}],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/python-dataframes#read-a-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/009-python-dataframes/snippets/pandas_tables.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"2.3.3\",\"draft\":false}],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"external.read-vended\",\"title\":\"Read with vended S3 credentials\",\"summary\":\"Read an external table on S3 with the short-lived credentials the server vends for it.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/python-dataframes#read-a-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/009-python-dataframes/snippets/polars_tables.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"1.44.2\",\"draft\":false}],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/python-dataframes#read-a-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/009-python-dataframes/snippets/pandas_tables.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"2.3.3\",\"draft\":false}],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"external.append\",\"title\":\"Append to an external table\",\"summary\":\"Append rows to an external table, named through the catalog.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/python-dataframes#append-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/009-python-dataframes/snippets/polars_tables.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"1.44.2\",\"draft\":false}],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"no\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/python-dataframes#append-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/009-python-dataframes/snippets/daft_tables.py\",\"api\":null,\"note\":\"on local storage\",\"fails\":\"io_config was not provided\",\"version\":\"0.7.25\",\"draft\":false}],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/python-dataframes#append-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/009-python-dataframes/snippets/pandas_tables.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"2.3.3\",\"draft\":false}],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"managed.create\",\"title\":\"Create a managed table\",\"summary\":\"Create a catalog-managed Delta table, with storage the catalog allocates.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/managed-delta-tables#create-a-managed-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/014-managed-delta-tables/snippets/managed_tables.py\",\"api\":\"CREATE TABLE\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/tutorials/managed-delta-table#create-the-table\",\"page\":null,\"script\":\"script:content/unitycatalog/tutorials/007-managed-delta-table/snippets/managed_table.py\",\"api\":\"CREATE TABLE\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/duckdb#create-change-and-drop-tables\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/008-duckdb/snippets/duckdb_tables.py\",\"api\":\"CREATE TABLE\",\"note\":null,\"fails\":null,\"version\":\"2.0.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"managed.create-as-select\",\"title\":\"Create a managed table from a query\",\"summary\":\"Create a catalog-managed Delta table from the result of a query, in one commit.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/replace-and-overwrite-tables#create-a-table-from-a-query\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/016-replace-and-overwrite-tables/snippets/replace_overwrite.py\",\"api\":\"CREATE TABLE … AS SELECT\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"fails\",\"why\":\"`CREATE TABLE … AS SELECT` fails with `Not implemented Error`.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#clients-and-engines\",\"api\":null}]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"managed.read\",\"title\":\"Read a managed table\",\"summary\":\"Read a catalog-managed table through the catalog.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/managed-delta-tables#read-the-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/014-managed-delta-tables/snippets/managed_tables.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/tutorials/managed-delta-table#write-some-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/tutorials/007-managed-delta-table/snippets/managed_table.py\",\"api\":\"spark.table()\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/duckdb#query-a-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/008-duckdb/snippets/duckdb_tables.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"2.0.0\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/how-to/managed-delta-tables#read-the-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/014-managed-delta-tables/snippets/managed_tables.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"2.0.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"no\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/python-dataframes#other-table-operations\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/009-python-dataframes/snippets/managed_tables_fail.py\",\"api\":null,\"note\":null,\"fails\":\"Max catalog version is required\",\"version\":\"1.44.2\",\"draft\":false}],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"no\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/python-dataframes#other-table-operations\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/009-python-dataframes/snippets/managed_tables_fail.py\",\"api\":null,\"note\":null,\"fails\":\"Max catalog version is required\",\"version\":\"0.7.25\",\"draft\":false}],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"no\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/python-dataframes#other-table-operations\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/009-python-dataframes/snippets/managed_tables_fail.py\",\"api\":null,\"note\":null,\"fails\":\"Max catalog version is required\",\"version\":\"2.3.3\",\"draft\":false}],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"managed.append\",\"title\":\"Append to a managed table\",\"summary\":\"Append rows to a catalog-managed table, with the catalog accepting the commit.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/managed-delta-tables#write-to-the-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/014-managed-delta-tables/snippets/managed_tables.py\",\"api\":\"INSERT INTO\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/tutorials/managed-delta-table#write-some-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/tutorials/007-managed-delta-table/snippets/managed_table.py\",\"api\":\"INSERT INTO\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/duckdb#append-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/008-duckdb/snippets/duckdb_tables.py\",\"api\":\"INSERT INTO\",\"note\":null,\"fails\":null,\"version\":\"2.0.0\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/how-to/managed-delta-tables#write-to-the-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/014-managed-delta-tables/snippets/managed_tables.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"2.0.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"no\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/python-dataframes#other-table-operations\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/009-python-dataframes/snippets/managed_tables_fail.py\",\"api\":null,\"note\":null,\"fails\":\"Max catalog version is required\",\"version\":\"1.44.2\",\"draft\":false}],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"no\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/python-dataframes#other-table-operations\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/009-python-dataframes/snippets/managed_tables_fail.py\",\"api\":null,\"note\":\"on local storage\",\"fails\":\"io_config was not provided\",\"version\":\"0.7.25\",\"draft\":false}],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"no\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/python-dataframes#other-table-operations\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/009-python-dataframes/snippets/managed_tables_fail.py\",\"api\":null,\"note\":null,\"fails\":\"Max catalog version is required\",\"version\":\"2.3.3\",\"draft\":false}],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"managed.update\",\"title\":\"Update rows in a managed table\",\"summary\":\"Change rows that match a condition in a catalog-managed table.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/managed-delta-tables#write-to-the-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/014-managed-delta-tables/snippets/managed_tables.py\",\"api\":\"UPDATE\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/tutorials/managed-delta-table#change-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/tutorials/007-managed-delta-table/snippets/managed_table.py\",\"api\":\"UPDATE\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"no\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/duckdb#create-change-and-drop-tables\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/008-duckdb/snippets/duckdb_tables.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"2.0.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"managed.delete\",\"title\":\"Delete rows from a managed table\",\"summary\":\"Remove rows that match a condition from a catalog-managed table.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/managed-delta-tables#write-to-the-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/014-managed-delta-tables/snippets/managed_tables.py\",\"api\":\"DELETE FROM\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/tutorials/managed-delta-table#change-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/tutorials/007-managed-delta-table/snippets/managed_table.py\",\"api\":\"DELETE FROM\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"no\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/duckdb#create-change-and-drop-tables\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/008-duckdb/snippets/duckdb_tables.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"2.0.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"managed.alter-schema\",\"title\":\"Change a managed table's columns\",\"summary\":\"Add, comment, drop, or widen columns of a catalog-managed table, with the catalog accepting the commit.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/change-table-schema#add-columns-and-comments\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/015-change-table-schema/snippets/change_schema.py\",\"api\":\"ALTER TABLE … ADD COLUMNS\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/how-to/change-table-schema#add-columns-and-comments\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/015-change-table-schema/snippets/change_schema.py\",\"api\":\"ALTER TABLE … ADD COLUMNS\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/how-to/change-table-schema#add-columns-and-comments\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/015-change-table-schema/snippets/change_schema_sql_cli.py\",\"api\":\"ALTER TABLE … ADD COLUMNS\",\"note\":null,\"fails\":null,\"version\":null,\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"no\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/change-table-schema#choose-a-client\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/015-change-table-schema/snippets/change_schema.py\",\"api\":null,\"note\":null,\"fails\":\"UCTableSet::AlterTable\",\"version\":\"2.0.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"fails\",\"why\":\"Max catalog version is required when loading a catalog-managed table\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#clients-and-engines\",\"api\":null}]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"fails\",\"why\":\"Max catalog version is required when loading a catalog-managed table\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#clients-and-engines\",\"api\":null}]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"fails\",\"why\":\"Max catalog version is required when loading a catalog-managed table\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#clients-and-engines\",\"api\":null}]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The UC REST API has no table update.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#namespace-and-assets\",\"api\":null}]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The UC REST API has no table update.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#namespace-and-assets\",\"api\":null}]}]},{\"id\":\"managed.set-properties\",\"title\":\"Set a managed table's properties\",\"summary\":\"Set and remove table properties on a catalog-managed table, with the catalog accepting the commit.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/change-table-schema#set-and-remove-table-properties\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/015-change-table-schema/snippets/change_schema.py\",\"api\":\"SET TBLPROPERTIES\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/how-to/change-table-schema#set-and-remove-table-properties\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/015-change-table-schema/snippets/change_schema.py\",\"api\":\"SET TBLPROPERTIES\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/how-to/change-table-schema#set-and-remove-table-properties\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/015-change-table-schema/snippets/change_schema_sql_cli.py\",\"api\":\"SET TBLPROPERTIES\",\"note\":null,\"fails\":null,\"version\":null,\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"fails\",\"why\":\"Max catalog version is required when loading a catalog-managed table\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#clients-and-engines\",\"api\":null}]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"fails\",\"why\":\"Max catalog version is required when loading a catalog-managed table\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#clients-and-engines\",\"api\":null}]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"fails\",\"why\":\"Max catalog version is required when loading a catalog-managed table\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#clients-and-engines\",\"api\":null}]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The UC REST API has no table update.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#namespace-and-assets\",\"api\":null}]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The UC REST API has no table update.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#namespace-and-assets\",\"api\":null}]}]},{\"id\":\"managed.rename\",\"title\":\"Rename a managed table or column\",\"summary\":\"Rename a catalog-managed table or one of its columns.\",\"bucket\":\"no\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"no\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/change-table-schema#rename-a-table-or-column\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/015-change-table-schema/snippets/change_schema.py\",\"api\":null,\"note\":null,\"fails\":\"ALTER TABLE RENAME COLUMN is not supported for Unity Catalog tables yet\",\"version\":\"4.1.0\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/how-to/change-table-schema#rename-a-table-or-column\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/015-change-table-schema/snippets/change_schema.py\",\"api\":null,\"note\":null,\"fails\":\"ALTER TABLE RENAME COLUMN is not supported for Unity Catalog tables yet\",\"version\":\"4.1.0\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/how-to/change-table-schema#rename-a-table-or-column\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/015-change-table-schema/snippets/change_schema_sql_cli.py\",\"api\":null,\"note\":null,\"fails\":\"ALTER TABLE RENAME COLUMN is not supported for Unity Catalog tables yet\",\"version\":null,\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"external.alter-schema\",\"title\":\"Change an external table's columns\",\"summary\":\"Change an external table's columns in its Delta log, then bring the catalog's record in step.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/change-table-schema#change-the-delta-log\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/015-change-table-schema/snippets/change_schema_sql_cli.py\",\"api\":\"ALTER TABLE … ADD COLUMNS\",\"note\":\"sync through the Delta API\",\"fails\":null,\"version\":null,\"draft\":false},{\"href\":\"page:docs/unitycatalog/how-to/change-table-schema#change-the-delta-log\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/015-change-table-schema/snippets/delta_api.py\",\"api\":\"ALTER TABLE … ADD COLUMNS\",\"note\":\"sync through the Delta API\",\"fails\":null,\"version\":\"4.1.0\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/how-to/change-table-schema#change-the-delta-log\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/015-change-table-schema/snippets/delta_api.py\",\"api\":\"ALTER TABLE … ADD COLUMNS\",\"note\":\"sync through the Delta API\",\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"no\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/change-table-schema#choose-a-client\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/015-change-table-schema/snippets/external_deltalake.py\",\"api\":null,\"note\":null,\"fails\":\"UCTableSet::AlterTable\",\"version\":\"2.0.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"external.set-properties\",\"title\":\"Set an external table's properties\",\"summary\":\"Change an external table's properties and comments in its Delta log, then bring the catalog's record in step.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/change-table-schema#change-the-delta-log\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/015-change-table-schema/snippets/change_schema_sql_cli.py\",\"api\":\"SET TBLPROPERTIES, COMMENT ON TABLE\",\"note\":\"sync through the Delta API\",\"fails\":null,\"version\":null,\"draft\":false},{\"href\":\"page:docs/unitycatalog/how-to/change-table-schema#change-the-delta-log\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/015-change-table-schema/snippets/delta_api.py\",\"api\":\"SET TBLPROPERTIES, COMMENT ON TABLE\",\"note\":\"sync through the Delta API\",\"fails\":null,\"version\":\"4.1.0\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/how-to/change-table-schema#change-the-delta-log\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/015-change-table-schema/snippets/delta_api.py\",\"api\":\"SET TBLPROPERTIES, COMMENT ON TABLE\",\"note\":\"sync through the Delta API\",\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"no\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/change-table-schema#choose-a-client\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/015-change-table-schema/snippets/external_deltalake.py\",\"api\":null,\"note\":null,\"fails\":\"Only altering tables is supported for now\",\"version\":\"2.0.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"managed.replace\",\"title\":\"Replace a managed table\",\"summary\":\"Replace a catalog-managed table's definition and rows in one commit, keeping its identity and history.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/replace-and-overwrite-tables#replace-a-tables-definition-and-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/016-replace-and-overwrite-tables/snippets/replace_overwrite.py\",\"api\":\"CREATE OR REPLACE TABLE … AS SELECT\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"managed.overwrite\",\"title\":\"Overwrite a managed table\",\"summary\":\"Replace all rows of a catalog-managed table and keep its schema.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/replace-and-overwrite-tables#overwrite-all-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/016-replace-and-overwrite-tables/snippets/replace_overwrite.py\",\"api\":\"INSERT OVERWRITE\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"managed.replace-where\",\"title\":\"Replace rows that match a condition\",\"summary\":\"Replace only the rows of a catalog-managed table that match a predicate.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/replace-and-overwrite-tables#replace-the-rows-that-match-a-condition\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/016-replace-and-overwrite-tables/snippets/replace_overwrite.py\",\"api\":\"INSERT INTO … REPLACE WHERE\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"managed.overwrite-partitions\",\"title\":\"Overwrite partitions of a managed table\",\"summary\":\"Overwrite only the partitions of a catalog-managed table that the new rows write to.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/replace-and-overwrite-tables#overwrite-the-partitions-the-new-rows-write-to\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/016-replace-and-overwrite-tables/snippets/replace_overwrite.py\",\"api\":\"partitionOverwriteMode=dynamic\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"managed.drop\",\"title\":\"Drop a managed table\",\"summary\":\"Drop a catalog-managed table and its data.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/managed-delta-tables#drop-a-managed-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/014-managed-delta-tables/snippets/managed_tables.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/tutorials/managed-delta-table#clean-up\",\"page\":null,\"script\":\"script:content/unitycatalog/tutorials/007-managed-delta-table/snippets/managed_table.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"no\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/duckdb#create-change-and-drop-tables\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/008-duckdb/snippets/duckdb_tables.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"2.0.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"managed.time-travel\",\"title\":\"Read an earlier version of a managed table\",\"summary\":\"Query a catalog-managed table as it was at an earlier version.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/managed-delta-tables#read-an-earlier-version\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/014-managed-delta-tables/snippets/managed_tables.py\",\"api\":\"VERSION AS OF\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/tutorials/managed-delta-table#read-an-earlier-version\",\"page\":null,\"script\":\"script:content/unitycatalog/tutorials/007-managed-delta-table/snippets/managed_table.py\",\"api\":\"VERSION AS OF\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"managed.path-write\",\"title\":\"Write to a managed table by path\",\"summary\":\"Write to a catalog-managed table's storage location directly, bypassing the catalog.\",\"bucket\":\"no\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"no\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/managed-delta-tables#dont-write-to-the-tables-path\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/014-managed-delta-tables/snippets/managed_tables.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"fails\",\"why\":\"Max catalog version is required when loading a catalog-managed table\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#clients-and-engines\",\"api\":null}]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"fails\",\"why\":\"Max catalog version is required when loading a catalog-managed table\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#clients-and-engines\",\"api\":null}]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"fails\",\"why\":\"Max catalog version is required when loading a catalog-managed table\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#clients-and-engines\",\"api\":null}]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"external.read-format\",\"title\":\"Read a Parquet, CSV, or JSON table\",\"summary\":\"Read a non-Delta external table, using the format and location the catalog records.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/table-storage-formats#read-the-data\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/001-table-storage-formats/snippets/file_formats.py\",\"api\":null,\"note\":\"by path from the table's location\",\"fails\":null,\"version\":\"2.0.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/table-storage-formats#read-the-data\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/001-table-storage-formats/snippets/file_formats.py\",\"api\":null,\"note\":\"by path from the table's location\",\"fails\":null,\"version\":\"1.44.2\",\"draft\":false}],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"iceberg.create\",\"title\":\"Create a managed Iceberg table\",\"summary\":\"Create an Iceberg table through Iceberg REST, with storage the catalog allocates.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#create-a-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/spark_iceberg.py\",\"api\":\"CREATE TABLE\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#create-a-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/duckdb_iceberg.py\",\"api\":\"CREATE TABLE\",\"note\":null,\"fails\":null,\"version\":\"2.0.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#create-a-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/pyiceberg_tables.py\",\"api\":\"create_table\",\"note\":null,\"fails\":null,\"version\":\"0.12.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#create-a-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/datafusion_iceberg.rs\",\"api\":\"CREATE TABLE\",\"note\":null,\"fails\":null,\"version\":\"55.3\",\"draft\":false}],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"iceberg.append\",\"title\":\"Append to an Iceberg table\",\"summary\":\"Append rows to an Iceberg table, with credentials the catalog vends for its storage.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#write-and-read-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/spark_iceberg.py\",\"api\":\"INSERT INTO\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#write-and-read-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/duckdb_iceberg.py\",\"api\":\"INSERT INTO\",\"note\":null,\"fails\":null,\"version\":\"2.0.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#write-and-read-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/pyiceberg_tables.py\",\"api\":\"Table.append\",\"note\":null,\"fails\":null,\"version\":\"0.12.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#write-and-read-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/datafusion_iceberg.rs\",\"api\":\"INSERT INTO\",\"note\":null,\"fails\":null,\"version\":\"55.3\",\"draft\":false}],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"iceberg.read\",\"title\":\"Read an Iceberg table\",\"summary\":\"Read an Iceberg table by its catalog name, with credentials the catalog vends.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#write-and-read-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/spark_iceberg.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#write-and-read-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/duckdb_iceberg.py\",\"api\":null,\"note\":null,\"fails\":null,\"version\":\"2.0.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#write-and-read-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/pyiceberg_tables.py\",\"api\":\"Table.scan\",\"note\":null,\"fails\":null,\"version\":\"0.12.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#write-and-read-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/datafusion_iceberg.rs\",\"api\":\"SELECT\",\"note\":null,\"fails\":null,\"version\":\"55.3\",\"draft\":false}],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"iceberg.update\",\"title\":\"Update rows in an Iceberg table\",\"summary\":\"Change rows that match a condition in an Iceberg table, committed through the catalog.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#update-and-delete-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/spark_iceberg.py\",\"api\":\"UPDATE, MERGE INTO\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#update-and-delete-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/duckdb_iceberg.py\",\"api\":\"UPDATE\",\"note\":null,\"fails\":null,\"version\":\"2.0.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#update-and-delete-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/pyiceberg_tables.py\",\"api\":\"Table.overwrite(overwrite_filter=)\",\"note\":null,\"fails\":null,\"version\":\"0.12.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"no\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#update-and-delete-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/datafusion_iceberg.rs\",\"api\":null,\"note\":null,\"fails\":\"UPDATE not supported\",\"version\":\"55.3\",\"draft\":false}],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"iceberg.delete\",\"title\":\"Delete rows from an Iceberg table\",\"summary\":\"Remove rows that match a condition from an Iceberg table, committed through the catalog.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#update-and-delete-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/spark_iceberg.py\",\"api\":\"DELETE FROM\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#update-and-delete-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/duckdb_iceberg.py\",\"api\":\"DELETE FROM\",\"note\":null,\"fails\":null,\"version\":\"2.0.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#update-and-delete-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/pyiceberg_tables.py\",\"api\":\"Table.delete\",\"note\":null,\"fails\":null,\"version\":\"0.12.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"no\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#update-and-delete-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/datafusion_iceberg.rs\",\"api\":null,\"note\":null,\"fails\":\"DELETE not supported\",\"version\":\"55.3\",\"draft\":false}],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"iceberg.merge\",\"title\":\"Merge into an Iceberg table\",\"summary\":\"Upsert rows into an Iceberg table with MERGE, committed through the catalog.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#update-and-delete-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/spark_iceberg.py\",\"api\":\"MERGE INTO\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"iceberg.rename\",\"title\":\"Rename an Iceberg table\",\"summary\":\"Give an Iceberg table a new name in its schema.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#rename-and-drop-a-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/spark_iceberg.py\",\"api\":\"ALTER TABLE … RENAME TO\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#rename-and-drop-a-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/duckdb_iceberg.py\",\"api\":\"ALTER TABLE … RENAME TO\",\"note\":null,\"fails\":null,\"version\":\"2.0.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#rename-and-drop-a-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/pyiceberg_tables.py\",\"api\":\"rename_table\",\"note\":null,\"fails\":null,\"version\":\"0.12.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#rename-and-drop-a-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/datafusion_iceberg.rs\",\"api\":\"Catalog::rename_table\",\"note\":null,\"fails\":null,\"version\":\"55.3\",\"draft\":false}],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"iceberg.rename-namespace\",\"title\":\"Move an Iceberg table to another schema\",\"summary\":\"Rename an Iceberg table into a different schema of the same catalog.\",\"bucket\":\"no\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"fails\",\"why\":\"Renaming a table into another namespace is not supported\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"fails\",\"why\":\"Renaming a table into another namespace is not supported\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"fails\",\"why\":\"Renaming a table into another namespace is not supported\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"fails\",\"why\":\"Renaming a table into another namespace is not supported\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"fails\",\"why\":\"Renaming a table into another namespace is not supported\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"iceberg.drop\",\"title\":\"Drop an Iceberg table\",\"summary\":\"Drop an Iceberg table, and for a managed one its data.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#rename-and-drop-a-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/spark_iceberg.py\",\"api\":\"DROP TABLE\",\"note\":null,\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#rename-and-drop-a-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/duckdb_iceberg.py\",\"api\":\"DROP TABLE\",\"note\":null,\"fails\":null,\"version\":\"2.0.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#rename-and-drop-a-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/pyiceberg_tables.py\",\"api\":\"drop_table\",\"note\":null,\"fails\":null,\"version\":\"0.12.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#rename-and-drop-a-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/datafusion_iceberg.rs\",\"api\":\"Catalog::drop_table\",\"note\":null,\"fails\":null,\"version\":\"55.3\",\"draft\":false}],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"iceberg.join-delta\",\"title\":\"Join Delta and Iceberg tables\",\"summary\":\"Query a Delta table and an Iceberg table from the same catalog together in one session.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/iceberg-rest#join-delta-and-iceberg-tables-in-spark\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/012-iceberg-rest/snippets/spark_cross_format.py\",\"api\":null,\"note\":\"UC connector and Iceberg REST catalogs in one session\",\"fails\":null,\"version\":\"4.1.0\",\"draft\":false}],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"iceberg.read-uniform\",\"title\":\"Read a Delta table as Iceberg\",\"summary\":\"Read a Delta table with Iceberg metadata (UniForm) through Iceberg REST.\",\"bucket\":\"no\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"fails\",\"why\":\"A managed UniForm table can't be created and an external one isn't served through Iceberg REST.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#clients-and-engines\",\"api\":null}]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"fails\",\"why\":\"A managed UniForm table can't be created and an external one isn't served through Iceberg REST.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#clients-and-engines\",\"api\":null}]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"fails\",\"why\":\"A managed UniForm table can't be created and an external one isn't served through Iceberg REST.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#clients-and-engines\",\"api\":null}]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"iceberg.register\",\"title\":\"Register an existing Iceberg table\",\"summary\":\"Register a table from its metadata file, without copying data.\",\"bucket\":\"no\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no `registerTable` endpoint.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no `registerTable` endpoint.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no `registerTable` endpoint.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no `registerTable` endpoint.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no `registerTable` endpoint.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no `registerTable` endpoint.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"iceberg.transactions\",\"title\":\"Commit to several tables at once\",\"summary\":\"Commit changes to more than one table atomically.\",\"bucket\":\"no\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no `commitTransaction` endpoint.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no `commitTransaction` endpoint.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no `commitTransaction` endpoint.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no `commitTransaction` endpoint.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no `commitTransaction` endpoint.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no `commitTransaction` endpoint.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"iceberg.views\",\"title\":\"Create and query Iceberg views\",\"summary\":\"Create a view through Iceberg REST and query it.\",\"bucket\":\"no\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"`loadView` always answers 404 so clients fall back to tables, and no other view endpoint exists.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"`loadView` always answers 404 so clients fall back to tables, and no other view endpoint exists.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"`loadView` always answers 404 so clients fall back to tables, and no other view endpoint exists.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"`loadView` always answers 404 so clients fall back to tables, and no other view endpoint exists.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"`loadView` always answers 404 so clients fall back to tables, and no other view endpoint exists.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"`loadView` always answers 404 so clients fall back to tables, and no other view endpoint exists.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"iceberg.scan-planning\",\"title\":\"Plan scans on the server\",\"summary\":\"Let the catalog plan a scan and hand back the files to read.\",\"bucket\":\"no\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no scan-planning endpoints (`planTableScan`, `fetchScanTasks`).\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no scan-planning endpoints (`planTableScan`, `fetchScanTasks`).\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no scan-planning endpoints (`planTableScan`, `fetchScanTasks`).\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no scan-planning endpoints (`planTableScan`, `fetchScanTasks`).\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no scan-planning endpoints (`planTableScan`, `fetchScanTasks`).\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no scan-planning endpoints (`planTableScan`, `fetchScanTasks`).\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"iceberg.remote-signing\",\"title\":\"Sign storage requests through the catalog\",\"summary\":\"Have the catalog sign each storage request instead of vending credentials.\",\"bucket\":\"no\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no `signRequest` endpoint; it vends credentials instead.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no `signRequest` endpoint; it vends credentials instead.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no `signRequest` endpoint; it vends credentials instead.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no `signRequest` endpoint; it vends credentials instead.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no `signRequest` endpoint; it vends credentials instead.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"no\",\"proofs\":[],\"evidence\":[{\"outcome\":\"missing\",\"why\":\"The server has no `signRequest` endpoint; it vends credentials instead.\",\"href\":\"page:docs/unitycatalog/reference/features-and-limitations#not-in-unity-catalog-oss\",\"api\":null}]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"table.register-external\",\"title\":\"Register an external Delta table\",\"summary\":\"Register Delta files that already exist in storage as a table, without copying them.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/register-external-table#register-the-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/005-register-external-table/snippets/external_table_cli.py\",\"api\":\"uc table create\",\"note\":null,\"fails\":null,\"version\":null,\"draft\":false},{\"href\":\"page:docs/unitycatalog/tutorials/getting-started#create-a-table\",\"page\":null,\"script\":\"script:content/unitycatalog/tutorials/001-getting-started/snippets/first_catalog_cli.py\",\"api\":\"uc table create\",\"note\":null,\"fails\":null,\"version\":null,\"draft\":false}],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/register-external-table#register-the-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/005-register-external-table/snippets/external_table.py\",\"api\":\"TablesApi.create_table\",\"note\":null,\"fails\":null,\"version\":\"0.7.0\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/tutorials/python-client#create-a-table\",\"page\":null,\"script\":\"script:content/unitycatalog/tutorials/002-python-client/snippets/catalog_flow.py\",\"api\":\"TablesApi.create_table\",\"note\":null,\"fails\":null,\"version\":\"0.7.0\",\"draft\":false}],\"evidence\":[]}]},{\"id\":\"table.register-format\",\"title\":\"Register a Parquet, CSV, or JSON table\",\"summary\":\"Register files in another format as an external table, with its columns declared.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/table-storage-formats#register-the-tables\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/001-table-storage-formats/snippets/file_formats_cli.py\",\"api\":\"uc table create --format\",\"note\":null,\"fails\":null,\"version\":null,\"draft\":false}],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/table-storage-formats#register-the-tables\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/001-table-storage-formats/snippets/file_formats.py\",\"api\":\"TablesApi.create_table\",\"note\":null,\"fails\":null,\"version\":\"0.7.0\",\"draft\":false}],\"evidence\":[]}]},{\"id\":\"table.describe\",\"title\":\"View a table\",\"summary\":\"Get a table's columns, format, type, and storage location by its full name.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/register-external-table#view-the-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/005-register-external-table/snippets/external_table_cli.py\",\"api\":\"uc table get\",\"note\":null,\"fails\":null,\"version\":null,\"draft\":false},{\"href\":\"page:docs/unitycatalog/how-to/change-table-schema#check-what-the-catalog-records\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/015-change-table-schema/snippets/change_schema_cli.py\",\"api\":\"uc table get\",\"note\":null,\"fails\":null,\"version\":null,\"draft\":false}],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/table-storage-formats#read-the-data\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/001-table-storage-formats/snippets/file_formats.py\",\"api\":\"TablesApi.get_table\",\"note\":null,\"fails\":null,\"version\":\"0.7.0\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/how-to/register-external-table#view-the-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/005-register-external-table/snippets/external_table.py\",\"api\":\"TablesApi.get_table\",\"note\":null,\"fails\":null,\"version\":\"0.7.0\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/how-to/change-table-schema#check-what-the-catalog-records\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/015-change-table-schema/snippets/change_schema.py\",\"api\":\"TablesApi.get_table\",\"note\":null,\"fails\":null,\"version\":\"0.7.0\",\"draft\":false}],\"evidence\":[]}]},{\"id\":\"table.read\",\"title\":\"Read a table's rows from a client\",\"summary\":\"Read rows of a registered Delta table without starting an engine.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/register-external-table#read-the-data\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/005-register-external-table/snippets/external_table_cli.py\",\"api\":\"uc table read\",\"note\":null,\"fails\":null,\"version\":null,\"draft\":false},{\"href\":\"page:docs/unitycatalog/tutorials/getting-started#write-and-read-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/tutorials/001-getting-started/snippets/first_catalog_cli.py\",\"api\":\"uc table read\",\"note\":null,\"fails\":null,\"version\":null,\"draft\":false}],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/register-external-table#read-the-data\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/005-register-external-table/snippets/external_table.py\",\"api\":\"DeltaTable(storage_location)\",\"note\":\"with deltalake\",\"fails\":null,\"version\":\"0.7.0\",\"draft\":false}],\"evidence\":[]}]},{\"id\":\"table.write-sample\",\"title\":\"Write sample rows\",\"summary\":\"Write generated rows into a table to try things out.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/tutorials/getting-started#write-and-read-rows\",\"page\":null,\"script\":\"script:content/unitycatalog/tutorials/001-getting-started/snippets/first_catalog_cli.py\",\"api\":\"uc table write\",\"note\":null,\"fails\":null,\"version\":null,\"draft\":false}],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]}]},{\"id\":\"table.drop\",\"title\":\"Drop a table\",\"summary\":\"Remove a table from the catalog. Data files of an external table stay in place.\",\"bucket\":\"proven\",\"variants\":[{\"key\":\"spark\",\"label\":\"Spark\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"duckdb\",\"label\":\"DuckDB\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"polars\",\"label\":\"Polars\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"daft\",\"label\":\"Daft\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pandas\",\"label\":\"pandas\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"pyiceberg\",\"label\":\"PyIceberg\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"datafusion-rust\",\"label\":\"DataFusion · Rust\",\"bucket\":\"unknown\",\"proofs\":[],\"evidence\":[]},{\"key\":\"cli\",\"label\":\"uc CLI\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/table-storage-formats#drop-the-tables\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/001-table-storage-formats/snippets/file_formats_cli.py\",\"api\":\"uc table delete\",\"note\":null,\"fails\":null,\"version\":null,\"draft\":false},{\"href\":\"page:docs/unitycatalog/how-to/register-external-table#drop-the-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/005-register-external-table/snippets/external_table_cli.py\",\"api\":\"uc table delete\",\"note\":null,\"fails\":null,\"version\":null,\"draft\":false}],\"evidence\":[]},{\"key\":\"python-sdk\",\"label\":\"Python SDK\",\"bucket\":\"proven\",\"proofs\":[{\"href\":\"page:docs/unitycatalog/how-to/table-storage-formats#drop-the-tables\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/001-table-storage-formats/snippets/file_formats.py\",\"api\":\"TablesApi.delete_table\",\"note\":null,\"fails\":null,\"version\":\"0.7.0\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/how-to/register-external-table#drop-the-table\",\"page\":null,\"script\":\"script:content/unitycatalog/how-to/005-register-external-table/snippets/external_table.py\",\"api\":\"TablesApi.delete_table\",\"note\":null,\"fails\":null,\"version\":\"0.7.0\",\"draft\":false},{\"href\":\"page:docs/unitycatalog/tutorials/python-client#clean-up\",\"page\":null,\"script\":\"script:content/unitycatalog/tutorials/002-python-client/snippets/catalog_flow.py\",\"api\":\"TablesApi.delete_table\",\"note\":null,\"fails\":null,\"version\":\"0.7.0\",\"draft\":false}],\"evidence\":[]}]}]}"
+        },
+        "children": []
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "h2",
+        "properties": {
+          "id": "when-to-use-which"
+        },
+        "children": [
+          {
+            "type": "text",
+            "value": "When to use which"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "Use a managed table when Unity Catalog should own the data. You get a location\nnobody has to plan, commits that the catalog checks, and clean deletion."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "p",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "Use an external table when the data already exists, when another system writes\nit, or when it isn't in Delta format. Registering such a table gives it a\ngoverned name without changing who writes it."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "h2",
+        "properties": {
+          "id": "further-reading"
+        },
+        "children": [
+          {
+            "type": "text",
+            "value": "Further reading"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "value": "\n"
+      },
+      {
+        "type": "element",
+        "tagName": "ul",
+        "properties": {},
+        "children": [
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "element",
+                "tagName": "a",
+                "properties": {
+                  "href": "../../tutorials/managed-delta-table/index.md"
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Create and update a catalog-managed Delta table"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "\nwalks the lifecycle above with Spark."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "element",
+                "tagName": "a",
+                "properties": {
+                  "href": "../uc-basics/index.md"
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Core concepts"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "\nexplains storage roots and how managed locations are inherited."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "li",
+            "properties": {},
+            "children": [
+              {
+                "type": "text",
+                "value": "The "
+              },
+              {
+                "type": "element",
+                "tagName": "a",
+                "properties": {
+                  "href": "https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/api/delta.yaml"
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Delta API specification"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "\ndefines every endpoint and field."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          }
+        ]
+      }
+    ]
+  }
+}

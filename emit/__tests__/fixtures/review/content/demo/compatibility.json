@@ -1,4 +1,36 @@
 {
   "project": "demo",
-  "journeys": []
+  "interfaces": [
+    { "key": "spark", "label": "Spark", "version": "4.1.0", "via": null, "viaVersion": null }
+  ],
+  "tables": [{ "id": "reads", "title": "Reads", "columns": ["spark"], "rows": ["table.read"] }],
+  "engines": [],
+  "journeys": [
+    {
+      "id": "table.read",
+      "title": "Read a table",
+      "summary": "Read a table by its catalog name.",
+      "asset": "lakehouse.table",
+      "cells": {
+        "spark": {
+          "status": "tested",
+          "draft": true,
+          "proofs": [
+            {
+              "script": "content/demo/how-to/001-fixture-page/snippets/demo.py",
+              "page": { "project": "demo", "bucket": "how-to", "slug": "fixture-page" },
+              "anchor": "read-a-table",
+              "ready": false,
+              "works": true,
+              "fails": null,
+              "version": "4.1.0",
+              "api": null,
+              "note": null
+            }
+          ],
+          "evidence": []
+        }
+      }
+    }
+  ]
 }

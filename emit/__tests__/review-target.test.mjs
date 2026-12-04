@@ -88,6 +88,7 @@ describe("manifest.json", () => {
     const shared = manifest.files.filter((f) => ["nav", "compat", "architecture"].includes(f.kind));
     expect(shared.map((f) => f.path)).toEqual([
       "architecture/dist/model.json",
+      "architecture/dist/trestle-context.json",
       "compatibility/demo/compatibility.json",
       "nav/demo/nav.json",
       "nav/demo/nav.yml",
@@ -137,7 +138,7 @@ describe("page.json", () => {
   test("keeps the custom constructs as named elements", () => {
     const [journey] = elements(page.hast, "journey");
     expect(elements(journey, "journey-step")).toHaveLength(2);
-    expect(elements(page.hast, "likec4-view")[0].properties).toEqual({
+    expect(elements(page.hast, "likec4-view")[0].properties).toMatchObject({
       viewId: "demoView",
       alt: "The demo view, in words",
     });
@@ -146,7 +147,7 @@ describe("page.json", () => {
       env: "demo-env",
       snapshot: "envs/demo-env/diagram.trestle-graph.json",
     });
-    expect(elements(page.hast, "compatibility-grid")[0].properties).toEqual({
+    expect(elements(page.hast, "compatibility-grid")[0].properties).toMatchObject({
       project: "demo",
       table: "asset:lakehouse.table",
     });
@@ -164,6 +165,7 @@ describe("page.json", () => {
     const source = readFileSync(join(FIXTURE, path), "utf8");
     expect(snippet.properties).toMatchObject({
       lang: "python",
+      meta: null,
       file: path,
       start: "docs-read-start",
       end: "docs-read-end",
@@ -178,6 +180,60 @@ describe("page.json", () => {
     expect(page.snippets).toHaveLength(1);
     expect(String(read(page.snippets[0].bundle_path))).toBe(source);
   });
+});
+
+describe("render data", () => {
+  const data = (name, prop = "data") => JSON.parse(elements(page.hast, name)[0].properties[prop]);
+
+  test("a compatibility grid carries its report, with host-neutral links", () => {
+    const grid = data("compatibility-grid");
+    expect(grid.id).toBe("asset:lakehouse.table");
+    expect(grid.columns.map((c) => c.key)).toEqual(["spark"]);
+    expect(grid.journeys).toHaveLength(1);
+    const [cell] = grid.journeys[0].variants;
+    expect(cell.bucket).toBe("draft");
+    expect(cell.proofs[0]).toMatchObject({
+      href: "page:docs/demo/how-to/fixture-page#read-a-table",
+      script: "script:content/demo/how-to/001-fixture-page/snippets/demo.py",
+      draft: true,
+    });
+  });
+
+  test("a Trestle diagram carries its snapshot, its files and the refs its nodes use", () => {
+    const trestle = data("trestle-diagram");
+    expect(trestle.snapshot.graph.nodes.map((n) => n.id)).toEqual(["catalog"]);
+    expect(trestle.files).toEqual({
+      "compose.yaml": "services:\n  catalog:\n    image: demo/catalog:1.0\n",
+    });
+    expect(trestle.refs.roles).toEqual({
+      data_catalog: { concept: "demoCatalogCapability", scope: "full" },
+    });
+    expect(Object.keys(trestle.refs.concepts).sort()).toEqual([
+      "demoCatalog",
+      "demoCatalogCapability",
+      "demoTable",
+    ]);
+    expect(trestle.refs.concepts.demoCatalog).toMatchObject({
+      title: "Demo catalog",
+      kindLabel: "Implementation",
+      summary: "A catalog for the fixture.",
+      href: "model:demoCatalog",
+      assets: ["demoTable"],
+    });
+  });
+
+  // The layout comes from the site's LikeC4 CLI, as on CI's content job.
+  test.skipIf(!existsSync(join(HERE, "..", "..", "site", "node_modules", ".bin", "likec4")))(
+    "a LikeC4 view carries its layouted view and only the elements it draws",
+    () => {
+      const dump = data("likec4-view", "view");
+      expect(dump._stage).toBe("layouted");
+      expect(Object.keys(dump.views)).toEqual(["demoView"]);
+      expect(dump.views.demoView.nodes.length).toBeGreaterThan(0);
+      expect(Object.keys(dump.elements).sort()).toEqual(["client", "demo", "demo.api"]);
+      expect(Object.keys(dump.relations)).toHaveLength(1);
+    },
+  );
 });
 
 test("the same tree gives a byte-identical bundle", async () => {

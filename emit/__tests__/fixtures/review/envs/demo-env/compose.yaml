@@ -1,0 +1,3 @@
+services:
+  catalog:
+    image: demo/catalog:1.0

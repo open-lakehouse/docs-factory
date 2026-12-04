@@ -58,6 +58,16 @@ emitter. It reads the bundle.
   `likec4-view`, `trestle-diagram`, and `code-block` carrying its snippet reference
   (file, region, resolved line range, source hash). Any other directive is a
   `directive` element with its `name` and attributes;
+- on each of those elements, what renders it without the repository, as a JSON
+  string (hast property values are primitives): `data` on `compatibility-grid`,
+  `engine-coverage` and `engine-support` (the report content-core's coverage
+  module counts) and on `trestle-diagram` (the snapshot, the files it lists, and
+  the refs its node slots link through), and `view` on `likec4-view` (the
+  layouted model cut down to that view). Their links are host-neutral strings
+  (`page:<area>/<project>/<bucket>/<slug>#anchor`, `script:<repo path>`,
+  `model:<element id>`, or an http(s) URL) that each host maps to its routes.
+  `@open-lakehouse/content-view` renders the elements from these properties
+  alone, and docs-factory's own site passes it the same props;
 - the sections: anchor, fingerprint, heading, level, order, parent and depth path,
   plus the Merkle `node_hash` and `subtree_hash`, and the page's `content_hash` and
   `root_hash`. These are the values `RegisterVersion` sends today, from the same code;

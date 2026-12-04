@@ -112,6 +112,57 @@ function checkoutFiles(repoRoot, dir) {
   }
 }
 
+/**
+ * The model with every view laid out, as the site's LikeC4 runtime draws it:
+ * `likec4 export json` without `--skip-layout`, relation ids made stable the
+ * way architecture/dist/model.json's are, so the bundle stays a pure function
+ * of the tree. Null without a model or the site's LikeC4 CLI.
+ */
+function layoutedModel(repoRoot) {
+  const modelDir = join(repoRoot, "architecture", "model");
+  const bin = join(REPO_ROOT, "site", "node_modules", ".bin", "likec4");
+  if (!existsSync(modelDir) || !existsSync(bin)) return null;
+  const tmp = mkdtempSync(join(tmpdir(), "review-likec4-"));
+  try {
+    const out = join(tmp, "model.json");
+    execFileSync(bin, ["export", "json", "-o", out, modelDir], { stdio: "pipe" });
+    execFileSync(
+      process.execPath,
+      [join(REPO_ROOT, "architecture", "scripts", "stable-relation-ids.mjs"), out],
+      { stdio: "pipe" },
+    );
+    return JSON.parse(readFileSync(out, "utf8"));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+/** What pageHast needs for the render data, each source read once on first use. */
+function viewSources(repoRoot) {
+  const once = (load) => {
+    let loaded = false;
+    let value;
+    return () => {
+      if (!loaded) [loaded, value] = [true, load()];
+      return value;
+    };
+  };
+  const readJson = (path) => (existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null);
+  const matrices = new Map();
+  const contextPath = join(repoRoot, "architecture", "dist", "trestle-context.json");
+  return {
+    compat: (project) => {
+      if (!project) return null;
+      if (!matrices.has(project)) {
+        matrices.set(project, readJson(join(repoRoot, "content", project, "compatibility.json")));
+      }
+      return matrices.get(project);
+    },
+    likec4: once(() => layoutedModel(repoRoot)),
+    trestleContext: readJson(contextPath) ?? {},
+  };
+}
+
 function pageKey(identity) {
   return identity.area === "docs"
     ? `${identity.project}/${identity.bucket}/${identity.slug}`
@@ -198,6 +249,7 @@ export async function buildReviewBundle({
     ...walkContent(join(repoRoot, "content")),
   ].sort();
   const pages = [];
+  const views = viewSources(repoRoot);
   for (const absPath of paths) {
     const raw = readFileSync(absPath, "utf8");
     const { meta, body } = splitFrontmatter(raw);
@@ -219,6 +271,7 @@ export async function buildReviewBundle({
       repoRoot,
       project: identity.project,
       envsDir: join(repoRoot, "envs"),
+      views,
     });
     add(`${dir}/source.md`, raw, "source", ref);
     for (const s of entry.sources) add(`${dir}/sources/${s.path}`, s.text, "snippet", ref);

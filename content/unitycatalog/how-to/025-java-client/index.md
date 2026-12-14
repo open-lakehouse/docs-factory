@@ -112,8 +112,8 @@ List the tables in a schema, or get one by its three-level name:
 ```
 
 The two `false` arguments of `getTable` are `readStreamingTableAsManaged` and
-`readMaterializedViewAsManaged`. `getCatalog` and `getSchema` take a name
-only.
+`readMaterializedViewAsManaged`. The last argument of each get and list method
+is `includeBrowse`; `null` leaves it to the server.
 
 ## Handle errors
 

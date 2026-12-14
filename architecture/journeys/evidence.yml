@@ -98,12 +98,6 @@
   outcome: fails
   why: "Renaming a table into another namespace is not supported"
   source: unitycatalog:reference/features-and-limitations#not-in-unity-catalog-oss
-- interfaces: [spark, duckdb, pyiceberg]
-  journeys: [iceberg.read-uniform]
-  outcome: fails
-  why: A managed UniForm table can't be created and an external one isn't served through Iceberg REST.
-  source: unitycatalog:reference/features-and-limitations#clients-and-engines
-  verified: {spark: 4.1.0}
 
 # Delta Lake.
 - interfaces:

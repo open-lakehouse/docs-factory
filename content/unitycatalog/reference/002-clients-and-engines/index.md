@@ -186,7 +186,10 @@ endpoint, but these docs do not test it yet.
 The generated summary above covers the interfaces these docs track. Upstream
 also documents the Spark 4.0 UC connector and Iceberg REST clients such as
 Trino; they stay outside this matrix until a journey claim or recorded
-evidence needs a column.
+evidence needs a column. The same holds for the Spark 4.3 connector,
+`io.unitycatalog:unitycatalog-spark_4.3_2.13:0.8.0`, new in 0.8.0: the release
+notes say Delta tables on Spark 4.3 need Delta Lake 4.5.0, which isn't
+released, so no page runs it.
 
 The upstream DuckDB guide still installs an older `uc_catalog`
 extension. DuckDB's current extension is `unity_catalog`;
@@ -281,7 +284,7 @@ Polars and Daft load tables through PyIceberg's catalog.
 | Move an Iceberg table to another schema (`iceberg.rename-namespace`) | [✗](../features-and-limitations/index.md#not-in-unity-catalog-oss) | [✗](../features-and-limitations/index.md#not-in-unity-catalog-oss) | [✗](../features-and-limitations/index.md#not-in-unity-catalog-oss) | — | [✗](../features-and-limitations/index.md#not-in-unity-catalog-oss) | [✗](../features-and-limitations/index.md#not-in-unity-catalog-oss) |
 | Drop an Iceberg table (`iceberg.drop`) | [✓](../../how-to/iceberg-rest/index.md#rename-and-drop-a-table)[^iceberg-rest-28] | [✓](../../how-to/iceberg-rest/index.md#rename-and-drop-a-table)[^iceberg-rest-28] | [✓](../../how-to/iceberg-rest/index.md#rename-and-drop-a-table)[^iceberg-rest-29] | [✓](../../how-to/iceberg-rest/index.md#rename-and-drop-a-table)[^iceberg-rest-30] | — | — |
 | Join Delta and Iceberg tables (`iceberg.join-delta`) | [✓](../../how-to/iceberg-rest/index.md#join-delta-and-iceberg-tables-in-spark)[^iceberg-rest-31] | — | — | — | — | — |
-| Read a Delta table as Iceberg (`iceberg.read-uniform`) | [✗](../features-and-limitations/index.md#clients-and-engines) | [✗](../features-and-limitations/index.md#clients-and-engines) | [✗](../features-and-limitations/index.md#clients-and-engines) | — | — | — |
+| Read a Delta table as Iceberg (`iceberg.read-uniform`) | — | — | — | — | — | — |
 
 [^iceberg-rest-1]: `SHOW NAMESPACES`
 [^iceberg-rest-2]: `duckdb_schemas()`
@@ -517,7 +520,7 @@ adapters remain upstream-only until this matrix gains journeys for them.
 
 If you build an engine integration rather than use one:
 
-- `io.delta:delta-kernel-unitycatalog:4.3.1` gives Delta Kernel based engines
+- `io.delta:delta-kernel-unitycatalog:4.4.1` gives Delta Kernel based engines
   catalog-managed commits through the Delta API.
 - The `unitycatalog-hadoop` module (`connectors/hadoop`) turns temporary
   credentials vended by Unity Catalog into Hadoop file system credentials for

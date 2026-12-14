@@ -287,7 +287,8 @@ def services(plan: dict) -> list[dict[str, object]]:
 def facts(plan: dict, files: list[str] | None = None) -> dict[str, object]:
     """The registry facts a plan settles: host ports, the host client env, the
     services a reader runs, the bundle's runtime files, the deployment steps, and
-    the shell setup their commands need (null when no step has a script)."""
+    the shell setup their commands need (null when no step has a script), and
+    the secrets the stack won't start without that a reader can generate."""
     # Clients reach the stack only over access edges, gateway or not.
     ports = sorted(
         {
@@ -303,6 +304,11 @@ def facts(plan: dict, files: list[str] | None = None) -> dict[str, object]:
         "files": files or [],
         "deploy": plan.get("deploy") or [],
         "deploy-setup": plan.get("deploy_setup"),
+        "minted-env": sorted(
+            secret["name"]
+            for secret in plan.get("secrets") or []
+            if secret.get("required") and secret.get("minted")
+        ),
     }
 
 

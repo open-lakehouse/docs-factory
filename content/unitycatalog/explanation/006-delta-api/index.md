@@ -56,8 +56,8 @@ change and the commit that writes it land together or not at all.
 All or nothing extends to a request the server rejects as malformed. A
 request may carry at most one update of each action type, `add-commit`
 included, and at most one requirement of each type
-([spec](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/spec/protocols/ManagedDeltaTablesSpec.md#write-a-commit),
-[`delta.yaml`](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/api/delta.yaml)).
+([spec](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/spec/protocols/ManagedDeltaTablesSpec.md#write-a-commit),
+[`delta.yaml`](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/api/delta.yaml)).
 The file actions a writer repeats, Delta's `add` and `remove`, aren't
 actions in this API. They live in the commit file that the one `add-commit`
 names, and a commit file holds as many as the commit needs. A
@@ -65,7 +65,7 @@ names, and a commit file holds as many as the commit needs. A
 rejected rather than applied in order. The order of
 entries in either list carries no meaning, because the server applies actions
 in a fixed order of its own
-([spec](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/spec/protocols/ManagedDeltaTablesSpec.md#write-a-commit)).
+([spec](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/spec/protocols/ManagedDeltaTablesSpec.md#write-a-commit)).
 When the server rejects one, none of its valid updates apply either, and the
 table's etag stays the same.
 
@@ -90,7 +90,7 @@ room to change the API:
   strings they don't recognize, so a new endpoint doesn't break an old
   client.
 - The
-  [specification](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/spec/protocols/ManagedDeltaTablesSpec.md#get-configuration)
+  [specification](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/spec/protocols/ManagedDeltaTablesSpec.md#get-configuration)
   treats a 404 on `config` as a server that doesn't support the protocol, and
   tells the client to fall back to the Unity Catalog table APIs. An unknown
   catalog is also a 404. Its error type, `NoSuchCatalogException`, tells the
@@ -130,13 +130,13 @@ the engine that assigns the column IDs. The catalog names the property, and
 the engine, which knows the schema, fills it in.
 
 The response is authoritative. The specification's
-[list of features](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/spec/protocols/ManagedDeltaTablesSpec.md#reference-table-features-and-properties-for-unity-catalog-managed-tables)
+[list of features](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/spec/protocols/ManagedDeltaTablesSpec.md#reference-table-features-and-properties-for-unity-catalog-managed-tables)
 is a non-normative reference, and the specification lets a catalog grow or
 shrink the set. Clients read the response fields rather than hard-coding a
 list. A catalog that serves a stateful compaction service, for example, may
 require `domainMetadata` so that the service's state is kept with the table.
 Unity Catalog OSS ships a fixed set, defined in
-[`UcManagedDeltaContract.java`](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/server/src/main/java/io/unitycatalog/server/service/delta/UcManagedDeltaContract.java).
+[`UcManagedDeltaContract.java`](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/server/src/main/java/io/unitycatalog/server/service/delta/UcManagedDeltaContract.java).
 When the client then
 creates the table, the server checks the declared protocol and properties
 against the managed-table contract.
@@ -168,7 +168,7 @@ table is at version `v-1`. Commits go in order, one version at a time: after
 a Spark `INSERT`, the table's latest version is one higher, and its newest
 commit carries that version. When another writer has already taken the
 version, the
-[specification](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/spec/protocols/ManagedDeltaTablesSpec.md#write-a-commit)
+[specification](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/spec/protocols/ManagedDeltaTablesSpec.md#write-a-commit)
 defines a second 409, `CommitVersionConflictException`. So a 409 comes in two
 kinds: the version was taken, or a requirement failed. Either way, the change
 didn't land.
@@ -176,7 +176,7 @@ didn't land.
 ### Retry or rebase
 
 The two kinds of failure call for different responses. The specification's
-[commit recovery](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/spec/protocols/ManagedDeltaTablesSpec.md#commit-recovery)
+[commit recovery](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/spec/protocols/ManagedDeltaTablesSpec.md#commit-recovery)
 rules say:
 
 - **On a 5xx or a timeout, resend the identical request.** The outcome is
@@ -203,7 +203,7 @@ Delta API and the Unity Catalog REST API list the new column.
 
 The rule falls on the client. The specification doesn't require the server to
 inspect staged commit files
-([spec](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/spec/protocols/ManagedDeltaTablesSpec.md#catalog-and-log-consistency)),
+([spec](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/spec/protocols/ManagedDeltaTablesSpec.md#catalog-and-log-consistency)),
 so clients can't rely on it to check that declared metadata matches the commit
 file, and they own the consistency of the two views. If the
 two views diverge anyway, the Delta log wins for snapshots: engines rebuild
@@ -251,9 +251,9 @@ it uses Delta's own shapes.
   credentials the staging and table responses carry.
 - [Manage schemas and properties](../../how-to/change-table-schema/index.md)
   uses the Delta API to sync an external table's record.
-- The [managed Delta tables specification](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/spec/protocols/ManagedDeltaTablesSpec.md)
+- The [managed Delta tables specification](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/spec/protocols/ManagedDeltaTablesSpec.md)
   defines the protocol, and the
-  [Delta API definition](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/api/delta.yaml)
+  [Delta API definition](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/api/delta.yaml)
   defines every endpoint and field.
 - The [Delta protocol](https://github.com/delta-io/delta/blob/v4.3.1/PROTOCOL.md#catalog-managed-tables)
   defines catalog-managed tables from the table's side.

@@ -46,6 +46,7 @@ export function loadRegistry(repoRoot) {
           files: authored.generated ? (e.files ?? []) : null,
           deploy: authored.generated ? (e.deploy ?? []) : [],
           deploySetup: authored.generated ? (e["deploy-setup"] ?? null) : null,
+          mintedEnv: authored.generated ? (e["minted-env"] ?? []) : [],
         },
       ];
     }),

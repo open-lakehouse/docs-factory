@@ -27,8 +27,8 @@ on:
       - .github/workflows/uc-docs-sync.yml
   workflow_dispatch:
 
-# Each run re-emits from main and force-pushes the sync branch, so a newer run
-# fully supersedes an older one.
+# Each run re-emits from main and resets the sync branch, so a newer run fully
+# supersedes an older one.
 concurrency:
   group: uc-docs-sync
   cancel-in-progress: true
@@ -50,14 +50,14 @@ jobs:
       OWNED: src/content/docs src/generated/docs src/vendor/docs-plugins public/docs
       MANIFEST: src/generated/docs/.docs-emit.json
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The PR body lists the source commits since the last merged sync.
           fetch-depth: 0
           persist-credentials: false
 
       - uses: ./.github/actions/bun-setup
-      - uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
       - uses: ./.github/actions/pypi-public
       # The emitter exports runnable scripts via `uv run docsnip scripts --json`.
       - name: Sync Python env (docsnip)
@@ -74,7 +74,7 @@ jobs:
 
       - name: Mint upstream token
         id: app-token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.UC_DOCS_APP_CLIENT_ID }}
           private-key: ${{ secrets.UC_DOCS_APP_PRIVATE_KEY }}
@@ -83,7 +83,7 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
 
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ vars.UC_DOCS_UPSTREAM_REPO }}
           ref: main
@@ -189,7 +189,9 @@ jobs:
             && git diff --quiet FETCH_HEAD HEAD -- . ":(exclude)$MANIFEST"; then
             echo "The sync PR is already up to date."
           else
-            git push -q --force "$remote" "HEAD:refs/heads/$SYNC_BRANCH"
+            # uc-website requires signed commits, and a pushed commit is
+            # unsigned; the API recreates this one on the branch, signed.
+            python3 "$GITHUB_WORKSPACE/scripts/push-signed-commit.py" "$UPSTREAM_REPO" "$SYNC_BRANCH"
           fi
 
           title="docs: sync from docs-factory"

@@ -26,6 +26,7 @@ roles:
   notebooks: { target: lakehouse.interactiveDevelopment, scope: full }
   orchestration: { target: lakehouse.orchestration, scope: full }
   gateway: { unmapped: infrastructure }
+  egress: { unmapped: infrastructure }
   relational_db: { unmapped: infrastructure }
   app_runtime: { unmapped: infrastructure }
   agent_platform: { unmapped: infrastructure }

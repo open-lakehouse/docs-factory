@@ -1,8 +1,9 @@
 // /model/concepts: each docs site's concepts.json as its emit writes it, the
 // index that the pages' JSON-LD `about` / `mentions` terms take their @id from.
+
+import { CopyButton } from "@open-lakehouse/content-view";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import CodeCopyButton from "../../components/CodeCopyButton";
 import { kindLabel, likec4model } from "../../explain";
 import { modelHref } from "../../lib/content-ref";
 import { CONCEPT_SITES, type ConceptsJson, useConcepts } from "../../lib/model-index";
@@ -181,7 +182,7 @@ function Raw({ json, site }: { json: ConceptsJson; site: string }) {
         <div className="cb-head">
           <span className="cb-file">sites/{site}/public/concepts.json</span>
         </div>
-        <CodeCopyButton code={text} />
+        <CopyButton code={text} />
         <pre className="cb-pre">
           <code>{text}</code>
         </pre>

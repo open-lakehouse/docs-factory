@@ -1,0 +1,2 @@
+# The fixture's model export stands in for architecture/dist/ (the root ignores dist/).
+!/architecture/dist/

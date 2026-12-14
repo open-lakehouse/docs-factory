@@ -1,7 +1,7 @@
 # /// script
 # requires-python = ">=3.11"
 # dependencies = [
-#   "unitycatalog-client==0.7.0",
+#   "unitycatalog-client==0.8.0",
 #   "pyarrow>=18",
 #   "polars==1.44.2",
 #   "duckdb==2.0.0",

@@ -43,7 +43,7 @@ Set up the client for your interface:
 Start Python with the SDK:
 
 ```bash
-uv run --with unitycatalog-client==0.7.0 --with pyarrow \
+uv run --with unitycatalog-client==0.8.0 --with pyarrow \
   --with polars==1.44.2 --with duckdb==2.0.0 python -m asyncio
 ```
 

@@ -1,0 +1,299 @@
+/* @open-lakehouse/content-view: the baseline look of each construct.
+   Rules sit on the cv-* classes at one class of specificity, so a host's own
+   styles for the shared class names (.jr, .cb, .trestle-frame) win. Theme it
+   through the --cv-* variables; the coverage grid (coverage.css) reads the
+   host's --border, --muted-foreground, --accent and --surface. */
+
+.cv-journey,
+.cv-code,
+.cv-trestle,
+.cv-likec4,
+.concept-card,
+.cv-missing {
+  --cv-fg: var(--cv-foreground, currentColor);
+  --cv-muted: var(--cv-muted-foreground, #64748b);
+  --cv-line: var(--cv-border, #d7dde3);
+  --cv-bg: var(--cv-background, #ffffff);
+  --cv-accent-color: var(--cv-accent, #2563eb);
+  --cv-mono: var(--cv-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  --cv-code-bg-color: var(--cv-code-bg, #f6f8fa);
+  --cv-code-surface-color: var(--cv-code-surface, #eef2f6);
+  --cv-code-fg-color: var(--cv-code-fg, #24292f);
+}
+
+/* Journeys: a numbered step timeline. */
+.cv-journey {
+  list-style: none;
+  margin: 1.75rem 0;
+  padding: 0;
+  --jr-bubble: 1.75rem;
+  --jr-gutter: 2.5rem;
+}
+.cv-journey-step {
+  position: relative;
+  margin: 0;
+  padding: 0 0 1.75rem var(--jr-gutter);
+}
+.cv-journey-step[data-last] {
+  padding-bottom: 0;
+}
+.cv-journey-step::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--jr-bubble) / 2);
+  bottom: 0;
+  left: calc(var(--jr-bubble) / 2);
+  width: 2px;
+  transform: translateX(-50%);
+  background: var(--cv-line);
+}
+.cv-journey-step > .jr-bubble {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: var(--jr-bubble);
+  height: var(--jr-bubble);
+  border-radius: 999px;
+  background: var(--cv-bg);
+  border: 1.5px solid var(--cv-accent-color);
+  box-shadow: 0 0 0 4px var(--cv-bg);
+  color: var(--cv-accent-color);
+  font: 700 0.85rem / 1 var(--cv-mono);
+}
+.cv-journey-step > .jr-title {
+  display: flex;
+  align-items: center;
+  min-height: var(--jr-bubble);
+  margin: 0;
+}
+.cv-journey-step > .jr-body {
+  margin-top: 0.6rem;
+}
+
+/* Code blocks. Each line is a row of the <code> grid, so a review highlight
+   spans the box and an inline row can sit between two lines. */
+.cv-code {
+  position: relative;
+  margin: 1.5rem 0;
+  border: 1px solid var(--cv-line);
+  border-radius: 0.4rem;
+  overflow: hidden;
+  background: var(--cv-code-bg-color);
+  color: var(--cv-code-fg-color);
+}
+.cv-code .cb-head {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.3rem 2.75rem 0.3rem 0.85rem;
+  border: 0;
+  border-bottom: 1px solid var(--cv-line);
+  background: var(--cv-code-surface-color);
+  color: var(--cv-muted);
+  font: 0.72rem var(--cv-mono);
+  text-align: left;
+}
+.cv-code .cb-head-toggle {
+  cursor: pointer;
+}
+.cv-code[data-collapsed="true"] .cb-head-toggle {
+  border-bottom: 0;
+}
+.cv-code .cb-chevron {
+  width: 0.85rem;
+  height: 0.85rem;
+  transition: transform 0.15s;
+}
+.cv-code .cb-head-toggle[aria-expanded="true"] .cb-chevron {
+  transform: rotate(90deg);
+}
+.cv-code .cb-file-icon {
+  flex: none;
+  width: 0.85rem;
+  height: 0.85rem;
+  opacity: 0.8;
+}
+.cv-code .cb-file {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cv-code .cb-pre {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+  background: transparent;
+  color: inherit;
+  font: 0.9rem / 1.6 var(--cv-mono);
+  container-type: inline-size;
+}
+.cv-code .cb-pre code {
+  display: grid;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.cv-code .line {
+  white-space: pre;
+}
+.cv-code .line:empty::before {
+  content: " ";
+}
+.cv-code .cb-copy {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+  background: var(--cv-code-bg-color);
+  color: var(--cv-muted);
+  cursor: pointer;
+  opacity: 0.55;
+}
+.cv-code[data-has-filename] .cb-copy,
+.cv-code[data-collapsed="true"] .cb-copy {
+  top: 0.25rem;
+}
+.cv-code:hover .cb-copy,
+.cv-code .cb-copy:focus-visible {
+  opacity: 1;
+}
+.cv-code .cb-copy[data-copied="true"] {
+  color: #16a34a;
+}
+.cv-code .cb-copy svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+/* Diagrams. */
+.cv-trestle,
+.cv-likec4 {
+  margin: 1.75rem 0;
+}
+.cv-diagram-fallback,
+.cv-missing {
+  margin: 1.5rem 0;
+  padding: 2rem 1rem;
+  border: 1px dashed var(--cv-line);
+  border-radius: 0.4rem;
+  color: var(--cv-muted);
+  text-align: center;
+}
+.cv-likec4 .cv-diagram-fallback,
+.cv-trestle .cv-diagram-fallback {
+  margin: 0;
+}
+
+/* A diagram node's concept link and its hover card. The diagram's scoped
+   preflight resets link decoration inside it, hence .trestle-diagram; the card
+   portals outside it. */
+.trestle-diagram .concept-ref {
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.trestle-diagram a.concept-ref:hover {
+  text-decoration-style: solid;
+}
+.trestle-diagram .concept-ref:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+.concept-card {
+  position: fixed;
+  z-index: 60;
+  max-width: 18rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--cv-line);
+  border-radius: 0.4rem;
+  background: var(--cv-bg);
+  color: var(--cv-fg);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  pointer-events: none;
+}
+.concept-card-kind {
+  display: block;
+  font: 600 0.65rem / 1.2 var(--cv-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cv-muted);
+}
+.concept-card-title {
+  display: block;
+  margin-top: 0.15rem;
+  font-weight: 600;
+}
+.concept-card .concept-card-assets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.concept-card .concept-card-assets li {
+  margin: 0;
+}
+.concept-card-assets a {
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+.concept-card p {
+  margin: 0.3rem 0 0;
+  color: var(--cv-muted);
+}
+.concept-card .concept-card-note {
+  font-style: italic;
+}
+/* Inside the diagram's scope its tokens are HSL components, and its preflight
+   resets borders, hence hsl() and the extra class. */
+.trestle-diagram .node-assets {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.1rem 0.3rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.25rem;
+  color: hsl(var(--muted-foreground));
+  font:
+    600 10px / 1 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+}
+.trestle-diagram .node-assets svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.trestle-diagram .node-assets:hover,
+.trestle-diagram .node-assets:focus-visible {
+  border-color: hsl(var(--muted-foreground));
+  background: hsl(var(--muted));
+  color: hsl(var(--foreground));
+  outline: none;
+}

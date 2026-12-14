@@ -1,6 +1,6 @@
-/* site/src/components/ and sites/docs-shell/src/components/ hold byte-identical
-   copies of this file; site/src/components/engine-coverage-view.test.ts fails
-   when they differ. Fallbacks cover the review app, whose theme has no status
+/* packages/content-view/src/coverage/ and sites/docs-shell/src/components/ hold
+   byte-identical copies of this file; site/src/components/engine-coverage-view.test.ts
+   fails when they differ. Fallbacks cover the review app, whose theme has no status
    tokens. Green is verified; the untested remainder stays neutral so a short bar
    reads as "not yet", not "no". */
 .cov {

@@ -12,6 +12,9 @@
  * Pure: the caller reads model.json, the registry, and compatibility.json.
  */
 import { isPublic } from "./frontmatter.mjs";
+import { elementSummary } from "./summary.mjs";
+
+export { elementSummary };
 
 export const PUBLIC_TAG = "public";
 const PARTIAL_TAG = "partial";
@@ -20,16 +23,6 @@ const MODEL_LINK_RE = /\]\(model:([\w.-]+)\)/g;
 const ABOUT_KINDS = new Set(["capability", "concern", "asset"]);
 
 const text = (v) => (typeof v === "string" ? v : (v?.txt ?? "")).replace(/\s+/g, " ").trim();
-
-function firstSentence(s) {
-  const m = s.match(/^.*?[.!?](?=\s|$)/);
-  return m ? m[0] : s;
-}
-
-/** An element's one-line summary: its `summary`, else its description's first sentence. */
-export function elementSummary(el) {
-  return text(el?.summary) || firstSentence(text(el?.description)) || null;
-}
 
 /** The element ids a page body links with `[label](model:<id>)`. */
 export function modelLinkIds(body = "") {

@@ -31,7 +31,7 @@ notebook.
 Start marimo with the SDK and obstore:
 
 ```bash
-uv run --with unitycatalog-client==0.7.0 --with obstore==0.11.1 --with marimo==0.25.1 marimo edit notebook.py
+uv run --with unitycatalog-client==0.8.0 --with obstore==0.11.1 --with marimo==0.25.1 marimo edit notebook.py
 ```
 
 In the first cell, import the clients and point the configuration at your

@@ -1,0 +1,18 @@
+specification {
+  element system
+}
+
+model {
+  demo = system 'Demo' {
+    api = system 'API'
+  }
+  client = system 'Client'
+  client -> demo.api 'calls'
+}
+
+views {
+  view demoView {
+    title 'The demo view'
+    include client, demo.api
+  }
+}

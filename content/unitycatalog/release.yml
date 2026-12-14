@@ -3,9 +3,9 @@
 # `docsnip check` fails on any pin in content/, envs/, or the site config that
 # disagrees with this file, and `just bump-uc <version>` rewrites them all.
 # See docs/design/docs-versioning.md.
-release: 0.7.0
+release: 0.8.0
 pins:
-  unitycatalog-client: 0.7.0
+  unitycatalog-client: 0.8.0
   # The AI packages version independently; 0.4.0 is the one in the release's
   # source tree.
   unitycatalog-ai: 0.4.0
@@ -40,7 +40,7 @@ pins:
   # `langchain<=1.2.10` cap.
   langchain-openai: 1.7.2
   # The newest delta-spark the release's Spark connector is tested with.
-  delta-spark: 4.3.1
+  delta-spark: 4.4.1
   pyspark: 4.1.0
   # SQL views and metric views need Spark 4.2: their pages pin this line, and the
   # `pyspark==4.2…` and `delta-spark_4.2_…` pins in content follow these keys.

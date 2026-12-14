@@ -10,7 +10,7 @@ status: ready
 ---
 
 The [Unity Catalog](model:unityCatalogServer) server is published to Maven
-Central as a runnable jar, `io.unitycatalog:unitycatalog-server:0.7.0`.
+Central as a runnable jar, `io.unitycatalog:unitycatalog-server:0.8.0`.
 [JBang](https://www.jbang.dev) downloads it with its dependencies and starts
 it, so you can run the server on any machine with a JDK, without Docker or a
 source checkout. To run it in a container instead, see
@@ -61,14 +61,15 @@ the container image, it doesn't load the sample catalog `unity`. Create one:
 
 Without configuration, the server keeps its metadata in an in-memory H2
 database, so a restart discards every catalog. To keep it in an H2 file
-instead, stop the server and write `etc/conf/hibernate.properties` from the
-folder you started it in:
+instead, stop the server, write `etc/conf/hibernate.properties` from the
+folder you started it in, and create the database's tables:
 
 ```bash file=./snippets/run_server.sh start=start:persist end=end:persist
 ```
 
-Start the server again. It creates its tables in `etc/db/` and keeps them
-across restarts.
+The server doesn't create or change its tables when it starts, so run
+`--upgrade-schema` once more after each upgrade of the server. Start the
+server again: it keeps its metadata in `etc/db/` across restarts.
 
 For a database other people or servers share, use PostgreSQL. The server
 artifact doesn't depend on the PostgreSQL JDBC driver, so add

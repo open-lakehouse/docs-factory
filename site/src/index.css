@@ -1504,11 +1504,10 @@ a.roadmap-slot-title:hover { color: var(--accent); }
 .prose code::after {
   content: none;
 }
-/* Code blocks — build-time Shiki <pre> wrapped by our chrome
-   (src/components/code-block.tsx). Sleek, DevHub-style: no header bar, just a
-   clean surface with a floating copy button in the top-right. The highlighted
-   <pre class="shiki"> comes from Shiki (per-token colors are inline), so we only
-   style the block surface + the copy affordance. */
+/* Code blocks — @open-lakehouse/content-view's CodeBlock (remark-content-view).
+   Sleek, DevHub-style: no header bar, just a clean surface with a floating copy
+   button in the top-right. Monaco's theme colors the tokens, so we only style
+   the block surface + the copy affordance. */
 .prose .cb {
   position: relative;
   margin: 1.5rem 0;
@@ -1663,16 +1662,15 @@ a.roadmap-slot-title:hover { color: var(--accent); }
   color: #22c55e;
 }
 .prose .cb-copy svg { width: 0.95rem; height: 0.95rem; }
-/* Build-time Shiki renders <pre class="shiki"><code>…</code></pre> inside our
-   chrome wrapper. Each line is a `<span class="line">` followed by a real `\n`,
-   which the `<pre>` already renders as a break — so the lines must stay INLINE
-   (forcing `display:block` here would double every line break). */
+/* CodeBlock renders <pre class="cb-pre"><code>…</code></pre>: each line a
+   `<span class="line">` with a real `\n` text node between lines, which Monaco
+   colorizes at runtime with its theme's mtk* classes. */
 .prose .cb-pre {
   margin: 0;
   border: 0;
   border-radius: 0;
   background: transparent !important;
-  /* Plain-text fences have no Shiki inline token colors. Override Tailwind
+  /* Plain-text fences have no token colors. Override Tailwind
      Typography's light-on-dark `pre` color with the active code palette. */
   color: var(--code-fg);
   padding: 1rem 1.1rem;
@@ -1683,12 +1681,6 @@ a.roadmap-slot-title:hover { color: var(--accent); }
   /* Container so the inline-review row can size to the VISIBLE code width
      (100cqi) instead of the grid track set by the widest code line. */
   container-type: inline-size;
-}
-/* Shiki emits the light token color as the inline default and the dark color
-   in --shiki-dark. Switch that variable on with the app's class-based theme. */
-:root.dark .prose .cb-pre.shiki,
-:root.dark .prose .cb-pre.shiki span {
-  color: var(--shiki-dark) !important;
 }
 .prose .cb-pre code {
   background: none;
@@ -1870,7 +1862,7 @@ a.roadmap-slot-title:hover { color: var(--accent); }
   background: var(--rp-bg, var(--card));
 }
 
-/* Code journeys — a GitHub-style step timeline (see src/components/journey.tsx).
+/* Code journeys — a GitHub-style step timeline (@open-lakehouse/content-view's Journey).
    A thin MUTED rail runs down a left gutter through subtle grey-ringed bubbles;
    the Delta accent is only a whisper. Each step's bubble, title and code block
    share the rail, and the title is vertically centered on its bubble. */

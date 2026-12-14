@@ -79,63 +79,33 @@
     },
     "relationships": {
       "dependsOn": {
-        "style": {
-          "line": "dashed"
-        }
+        "line": "dashed"
       },
-      "registeredIn": {
-        "style": {}
-      },
+      "registeredIn": {},
       "locatedAt": {
-        "style": {
-          "line": "dashed"
-        }
+        "line": "dashed"
       },
-      "derivedFrom": {
-        "style": {}
-      },
-      "builtOn": {
-        "style": {}
-      },
-      "integrates": {
-        "style": {}
-      },
-      "uses": {
-        "style": {}
-      },
-      "flows": {
-        "style": {}
-      },
+      "derivedFrom": {},
+      "builtOn": {},
+      "integrates": {},
+      "uses": {},
+      "flows": {},
       "realizes": {
-        "style": {
-          "line": "dotted"
-        }
+        "line": "dotted"
       },
-      "specifies": {
-        "style": {}
-      },
+      "specifies": {},
       "implements": {
-        "style": {
-          "line": "dotted"
-        }
+        "line": "dotted"
       },
       "consumes": {
-        "style": {
-          "line": "dashed"
-        }
+        "line": "dashed"
       },
-      "governs": {
-        "style": {}
-      },
+      "governs": {},
       "operatesOn": {
-        "style": {
-          "line": "dashed"
-        }
+        "line": "dashed"
       },
       "appliesTo": {
-        "style": {
-          "line": "dotted"
-        }
+        "line": "dotted"
       }
     },
     "deployments": {
@@ -822,6 +792,27 @@
       "kind": "implementation",
       "id": "mangrove"
     },
+    "databricksUnityCatalog": {
+      "notation": "Implementation (software / service)",
+      "style": {
+        "shape": "cylinder",
+        "color": "muted"
+      },
+      "links": [
+        {
+          "url": "https://docs.databricks.com/en/data-governance/unity-catalog/"
+        }
+      ],
+      "tags": [
+        "service"
+      ],
+      "description": {
+        "txt": "The Unity Catalog of a Databricks workspace."
+      },
+      "title": "Unity Catalog (Databricks)",
+      "kind": "implementation",
+      "id": "databricksUnityCatalog"
+    },
     "unityCatalogCli": {
       "metadata": {
         "sourceRepo": "unitycatalog/unitycatalog",
@@ -1437,6 +1428,27 @@
       "kind": "implementation",
       "id": "authelia"
     },
+    "neonAuth": {
+      "notation": "Implementation (software / service)",
+      "style": {
+        "shape": "cylinder",
+        "color": "muted"
+      },
+      "links": [
+        {
+          "url": "https://neon.com/docs/auth/overview"
+        }
+      ],
+      "tags": [
+        "service"
+      ],
+      "description": {
+        "txt": "The managed authentication of a Neon branch: it signs users in and issues the JWTs the branch's functions check."
+      },
+      "title": "Neon Auth",
+      "kind": "implementation",
+      "id": "neonAuth"
+    },
     "openPolicyAgent": {
       "metadata": {
         "sourceRepo": "open-policy-agent/opa",
@@ -1488,6 +1500,27 @@
       "title": "Jaeger",
       "kind": "implementation",
       "id": "jaeger"
+    },
+    "olaiPdp": {
+      "metadata": {
+        "sourceRepo": "open-lakehouse/breakwater",
+        "license": "Apache-2.0",
+        "language": "Rust"
+      },
+      "notation": "Implementation (software / service)",
+      "style": {
+        "shape": "cylinder",
+        "color": "muted"
+      },
+      "tags": [
+        "service"
+      ],
+      "description": {
+        "txt": "Cedar policy decision point for services that authorize their own callers, in a container or as a Neon Function."
+      },
+      "title": "olai policy decision point",
+      "kind": "implementation",
+      "id": "olaiPdp"
     },
     "envoy": {
       "metadata": {
@@ -1638,6 +1671,48 @@
       "kind": "implementation",
       "id": "azureBlobStorage"
     },
+    "neonObjectStorage": {
+      "notation": "Implementation (software / service)",
+      "style": {
+        "shape": "cylinder",
+        "color": "muted"
+      },
+      "links": [
+        {
+          "url": "https://neon.com"
+        }
+      ],
+      "tags": [
+        "infra"
+      ],
+      "description": {
+        "txt": "The S3-compatible object storage of a Neon branch; the branch supplies its keys."
+      },
+      "title": "Neon Object Storage",
+      "kind": "implementation",
+      "id": "neonObjectStorage"
+    },
+    "lakebase": {
+      "notation": "Implementation (software / service)",
+      "style": {
+        "shape": "cylinder",
+        "color": "muted"
+      },
+      "links": [
+        {
+          "url": "https://www.databricks.com/product/lakebase"
+        }
+      ],
+      "tags": [
+        "infra"
+      ],
+      "description": {
+        "txt": "The managed Postgres of a Databricks workspace."
+      },
+      "title": "Lakebase",
+      "kind": "implementation",
+      "id": "lakebase"
+    },
     "mlflow": {
       "metadata": {
         "sourceRepo": "mlflow/mlflow",
@@ -1774,6 +1849,48 @@
       "title": "Trestle",
       "kind": "implementation",
       "id": "trestle"
+    },
+    "databricksMlflow": {
+      "notation": "Implementation (software / service)",
+      "style": {
+        "shape": "cylinder",
+        "color": "muted"
+      },
+      "links": [
+        {
+          "url": "https://docs.databricks.com/en/mlflow/"
+        }
+      ],
+      "tags": [
+        "service"
+      ],
+      "description": {
+        "txt": "The MLflow tracking server of a Databricks workspace."
+      },
+      "title": "MLflow (Databricks)",
+      "kind": "implementation",
+      "id": "databricksMlflow"
+    },
+    "ucMcp": {
+      "metadata": {
+        "sourceRepo": "open-lakehouse/mangrove",
+        "license": "Apache-2.0",
+        "language": "Rust"
+      },
+      "notation": "Implementation (software / service)",
+      "style": {
+        "shape": "cylinder",
+        "color": "muted"
+      },
+      "tags": [
+        "service"
+      ],
+      "description": {
+        "txt": "Unity Catalog tools for agents, served over MCP by mangrove's `uc` binary."
+      },
+      "title": "Unity Catalog MCP",
+      "kind": "implementation",
+      "id": "ucMcp"
     },
     "objectStore": {
       "metadata": {
@@ -2982,6 +3099,30 @@
       "kind": "realizes",
       "id": "7ed5795d4b"
     },
+    "76b092acfc": {
+      "line": "dotted",
+      "title": "",
+      "source": {
+        "model": "databricksUnityCatalog"
+      },
+      "target": {
+        "model": "unityCatalogSpec"
+      },
+      "kind": "implements",
+      "id": "76b092acfc"
+    },
+    "123a974243": {
+      "line": "dotted",
+      "title": "",
+      "source": {
+        "model": "databricksUnityCatalog"
+      },
+      "target": {
+        "model": "lakehouse.catalog"
+      },
+      "kind": "realizes",
+      "id": "123a974243"
+    },
     "560d395c09": {
       "line": "dashed",
       "title": "calls",
@@ -3970,6 +4111,18 @@
       "kind": "realizes",
       "id": "8e8bf1c75e"
     },
+    "f7e4c2ff71": {
+      "line": "dotted",
+      "title": "JWTs the gateway verifies",
+      "source": {
+        "model": "neonAuth"
+      },
+      "target": {
+        "model": "lakehouse.governance.authentication"
+      },
+      "kind": "realizes",
+      "id": "f7e4c2ff71"
+    },
     "1c86176a4f": {
       "line": "dotted",
       "tags": [
@@ -4023,6 +4176,21 @@
       },
       "kind": "consumes",
       "id": "b5deb75536"
+    },
+    "9992e0b9d1": {
+      "line": "dotted",
+      "tags": [
+        "partial"
+      ],
+      "title": "decides access policy",
+      "source": {
+        "model": "olaiPdp"
+      },
+      "target": {
+        "model": "lakehouse.governance.authorization"
+      },
+      "kind": "realizes",
+      "id": "9992e0b9d1"
     },
     "a6fe77ac82": {
       "line": "dotted",
@@ -4132,6 +4300,42 @@
       "kind": "realizes",
       "id": "fe1377d3f0"
     },
+    "eafccd6522": {
+      "line": "dotted",
+      "title": "",
+      "source": {
+        "model": "neonObjectStorage"
+      },
+      "target": {
+        "model": "s3Spec"
+      },
+      "kind": "implements",
+      "id": "eafccd6522"
+    },
+    "4be2b13991": {
+      "line": "dotted",
+      "title": "",
+      "source": {
+        "model": "neonObjectStorage"
+      },
+      "target": {
+        "model": "lakehouse.objectStorage"
+      },
+      "kind": "realizes",
+      "id": "4be2b13991"
+    },
+    "6845499968": {
+      "line": "dotted",
+      "title": "",
+      "source": {
+        "model": "lakebase"
+      },
+      "target": {
+        "model": "lakehouse.metadataStore"
+      },
+      "kind": "realizes",
+      "id": "6845499968"
+    },
     "1a1c875976": {
       "line": "dotted",
       "title": "",
@@ -4191,6 +4395,33 @@
       },
       "kind": "realizes",
       "id": "5fe3ecdd4e"
+    },
+    "5f5847cfe4": {
+      "line": "dotted",
+      "tags": [
+        "partial"
+      ],
+      "title": "",
+      "source": {
+        "model": "databricksMlflow"
+      },
+      "target": {
+        "model": "lakehouse.modelTracking"
+      },
+      "kind": "realizes",
+      "id": "5f5847cfe4"
+    },
+    "5cbf2b4d5a": {
+      "line": "dashed",
+      "title": "calls the catalog through",
+      "source": {
+        "model": "ucMcp"
+      },
+      "target": {
+        "model": "unityCatalogSpec"
+      },
+      "kind": "consumes",
+      "id": "5cbf2b4d5a"
     },
     "7293ede3e9": {
       "line": "dashed",
@@ -5066,6 +5297,20 @@
           "kind": "realizes"
         },
         {
+          "id": "3tpcdv",
+          "parent": null,
+          "source": "databricksUnityCatalog",
+          "target": "lakehouse",
+          "label": null,
+          "relations": [
+            "123a974243"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "realizes"
+        },
+        {
           "id": "vej1af",
           "parent": null,
           "source": "unityCatalogCli",
@@ -5371,6 +5616,20 @@
           ]
         },
         {
+          "id": "5t0rrj",
+          "parent": null,
+          "source": "neonAuth",
+          "target": "lakehouse",
+          "label": "JWTs the gateway verifies",
+          "relations": [
+            "f7e4c2ff71"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "realizes"
+        },
+        {
           "id": "1072v40",
           "parent": null,
           "source": "openPolicyAgent",
@@ -5400,6 +5659,23 @@
           "line": "dotted",
           "head": "normal",
           "kind": "realizes"
+        },
+        {
+          "id": "13cqu2q",
+          "parent": null,
+          "source": "olaiPdp",
+          "target": "lakehouse",
+          "label": "decides access policy",
+          "relations": [
+            "9992e0b9d1"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "realizes",
+          "tags": [
+            "partial"
+          ]
         },
         {
           "id": "29leej",
@@ -5472,6 +5748,34 @@
           "kind": "realizes"
         },
         {
+          "id": "6473cb",
+          "parent": null,
+          "source": "neonObjectStorage",
+          "target": "lakehouse",
+          "label": null,
+          "relations": [
+            "4be2b13991"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "realizes"
+        },
+        {
+          "id": "1276ptn",
+          "parent": null,
+          "source": "lakebase",
+          "target": "lakehouse",
+          "label": null,
+          "relations": [
+            "6845499968"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "realizes"
+        },
+        {
           "id": "1sk4qke",
           "parent": null,
           "source": "mlflow",
@@ -5512,6 +5816,23 @@
           "line": "dotted",
           "head": "normal",
           "kind": "realizes"
+        },
+        {
+          "id": "10a1ma4",
+          "parent": null,
+          "source": "databricksMlflow",
+          "target": "lakehouse",
+          "label": null,
+          "relations": [
+            "5f5847cfe4"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "realizes",
+          "tags": [
+            "partial"
+          ]
         },
         {
           "id": "1h9jz10",
@@ -5856,6 +6177,20 @@
           "label": null,
           "relations": [
             "3f64df33e6"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "implements"
+        },
+        {
+          "id": "1f5gjh9",
+          "parent": null,
+          "source": "databricksUnityCatalog",
+          "target": "unityCatalogSpec",
+          "label": null,
+          "relations": [
+            "76b092acfc"
           ],
           "color": "gray",
           "line": "dotted",
@@ -6479,6 +6814,20 @@
           "kind": "implements"
         },
         {
+          "id": "1sj783t",
+          "parent": null,
+          "source": "neonObjectStorage",
+          "target": "s3Spec",
+          "label": null,
+          "relations": [
+            "eafccd6522"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "implements"
+        },
+        {
           "id": "1ei86cw",
           "parent": null,
           "source": "mlflow",
@@ -6486,6 +6835,20 @@
           "label": "registers models through",
           "relations": [
             "c9fe34eecb"
+          ],
+          "color": "gray",
+          "line": "dashed",
+          "head": "normal",
+          "kind": "consumes"
+        },
+        {
+          "id": "1pmk0ln",
+          "parent": null,
+          "source": "ucMcp",
+          "target": "unityCatalogSpec",
+          "label": "calls the catalog through",
+          "relations": [
+            "5cbf2b4d5a"
           ],
           "color": "gray",
           "line": "dashed",
@@ -6861,6 +7224,38 @@
           "links": [
             {
               "url": "https://github.com/open-lakehouse/mangrove"
+            }
+          ],
+          "kind": "implementation"
+        },
+        {
+          "id": "databricksUnityCatalog",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [],
+          "outEdges": [
+            "3tpcdv",
+            "1f5gjh9"
+          ],
+          "title": "Unity Catalog (Databricks)",
+          "modelRef": "databricksUnityCatalog",
+          "shape": "cylinder",
+          "color": "muted",
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "description": {
+            "txt": "The Unity Catalog of a Databricks workspace."
+          },
+          "tags": [
+            "service"
+          ],
+          "notation": "Implementation (software / service)",
+          "links": [
+            {
+              "url": "https://docs.databricks.com/en/data-governance/unity-catalog/"
             }
           ],
           "kind": "implementation"
@@ -7452,6 +7847,37 @@
           "kind": "implementation"
         },
         {
+          "id": "neonAuth",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [],
+          "outEdges": [
+            "5t0rrj"
+          ],
+          "title": "Neon Auth",
+          "modelRef": "neonAuth",
+          "shape": "cylinder",
+          "color": "muted",
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "description": {
+            "txt": "The managed authentication of a Neon branch: it signs users in and issues the JWTs the branch's functions check."
+          },
+          "tags": [
+            "service"
+          ],
+          "notation": "Implementation (software / service)",
+          "links": [
+            {
+              "url": "https://neon.com/docs/auth/overview"
+            }
+          ],
+          "kind": "implementation"
+        },
+        {
           "id": "openPolicyAgent",
           "parent": null,
           "level": 0,
@@ -7522,6 +7948,37 @@
               "url": "https://www.jaegertracing.io"
             }
           ],
+          "kind": "implementation"
+        },
+        {
+          "id": "olaiPdp",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [],
+          "outEdges": [
+            "13cqu2q"
+          ],
+          "title": "olai policy decision point",
+          "modelRef": "olaiPdp",
+          "shape": "cylinder",
+          "color": "muted",
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "description": {
+            "txt": "Cedar policy decision point for services that authorize their own callers, in a container or as a Neon Function."
+          },
+          "tags": [
+            "service"
+          ],
+          "metadata": {
+            "sourceRepo": "open-lakehouse/breakwater",
+            "license": "Apache-2.0",
+            "language": "Rust"
+          },
+          "notation": "Implementation (software / service)",
           "kind": "implementation"
         },
         {
@@ -7736,6 +8193,69 @@
           "kind": "implementation"
         },
         {
+          "id": "neonObjectStorage",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [],
+          "outEdges": [
+            "6473cb",
+            "1sj783t"
+          ],
+          "title": "Neon Object Storage",
+          "modelRef": "neonObjectStorage",
+          "shape": "cylinder",
+          "color": "muted",
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "description": {
+            "txt": "The S3-compatible object storage of a Neon branch; the branch supplies its keys."
+          },
+          "tags": [
+            "infra"
+          ],
+          "notation": "Implementation (software / service)",
+          "links": [
+            {
+              "url": "https://neon.com"
+            }
+          ],
+          "kind": "implementation"
+        },
+        {
+          "id": "lakebase",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [],
+          "outEdges": [
+            "1276ptn"
+          ],
+          "title": "Lakebase",
+          "modelRef": "lakebase",
+          "shape": "cylinder",
+          "color": "muted",
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "description": {
+            "txt": "The managed Postgres of a Databricks workspace."
+          },
+          "tags": [
+            "infra"
+          ],
+          "notation": "Implementation (software / service)",
+          "links": [
+            {
+              "url": "https://www.databricks.com/product/lakebase"
+            }
+          ],
+          "kind": "implementation"
+        },
+        {
           "id": "mlflow",
           "parent": null,
           "level": 0,
@@ -7920,6 +8440,37 @@
           "kind": "implementation"
         },
         {
+          "id": "databricksMlflow",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [],
+          "outEdges": [
+            "10a1ma4"
+          ],
+          "title": "MLflow (Databricks)",
+          "modelRef": "databricksMlflow",
+          "shape": "cylinder",
+          "color": "muted",
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "description": {
+            "txt": "The MLflow tracking server of a Databricks workspace."
+          },
+          "tags": [
+            "service"
+          ],
+          "notation": "Implementation (software / service)",
+          "links": [
+            {
+              "url": "https://docs.databricks.com/en/mlflow/"
+            }
+          ],
+          "kind": "implementation"
+        },
+        {
           "id": "openSharingSpec",
           "parent": null,
           "level": 0,
@@ -7978,6 +8529,37 @@
             }
           ],
           "kind": "openSpecification"
+        },
+        {
+          "id": "ucMcp",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [],
+          "outEdges": [
+            "1pmk0ln"
+          ],
+          "title": "Unity Catalog MCP",
+          "modelRef": "ucMcp",
+          "shape": "cylinder",
+          "color": "muted",
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "description": {
+            "txt": "Unity Catalog tools for agents, served over MCP by mangrove's `uc` binary."
+          },
+          "tags": [
+            "service"
+          ],
+          "metadata": {
+            "sourceRepo": "open-lakehouse/mangrove",
+            "license": "Apache-2.0",
+            "language": "Rust"
+          },
+          "notation": "Implementation (software / service)",
+          "kind": "implementation"
         },
         {
           "id": "obstore",
@@ -8640,6 +9222,7 @@
           "inEdges": [
             "1sia3qi",
             "k5bifc",
+            "1f5gjh9",
             "1xhri21",
             "1nrbqw7",
             "1s1iaj3",
@@ -8653,6 +9236,7 @@
             "6z5zw4",
             "1v1swmf",
             "1ei86cw",
+            "1pmk0ln",
             "im6amy"
           ],
           "outEdges": [
@@ -8916,6 +9500,7 @@
             "1nipxsn",
             "pkqp96",
             "1g9xi2h",
+            "1sj783t",
             "1nj8xph",
             "1vxufpy",
             "6pknzm"
@@ -8957,6 +9542,7 @@
             "p5ap0i",
             "ii5wx0",
             "8koh3a",
+            "3tpcdv",
             "vej1af",
             "kxkjwp",
             "mqk6sh",
@@ -8977,16 +9563,21 @@
             "1i9l0il",
             "566u03",
             "8h3dj8",
+            "5t0rrj",
             "1072v40",
             "lmgy2b",
+            "13cqu2q",
             "29leej",
             "sn5k2g",
             "zpgt5n",
             "98b8qx",
             "1aexgha",
+            "6473cb",
+            "1276ptn",
             "1sk4qke",
             "1hldd14",
             "1aocmg4",
+            "10a1ma4",
             "1h9jz10",
             "103slfd",
             "1unka5s",
@@ -9047,7 +9638,7 @@
           }
         ]
       },
-      "hash": "8e2e2H427LgsGst7VlpS1hKFzP3QckgNchLBry4ZyHg"
+      "hash": "F9TIxr6ocFTDwes-zRmYWOU68PpbKkY82ujmplCRXqg"
     },
     "ucAwsDeploy": {
       "_type": "deployment",
@@ -9079,13 +9670,13 @@
           "kind": "flows"
         },
         {
-          "id": "avm6zf",
+          "id": "1c3cvmc",
           "parent": null,
           "source": "ucAws.envoy",
-          "target": "ucAws.unityCatalog",
+          "target": "ucAws.unityCatalogOss",
           "label": ":8080 /api/2.1/unity-catalog, /unity-catalog",
           "relations": [
-            "a2c652a4e8"
+            "8579e0d1dd"
           ],
           "color": "gray",
           "line": "dashed",
@@ -9093,13 +9684,13 @@
           "kind": "flows"
         },
         {
-          "id": "n43n3f",
+          "id": "1luvsn8",
           "parent": null,
-          "source": "ucAws.unityCatalog",
+          "source": "ucAws.unityCatalogOss",
           "target": "ucAws.postgres",
           "label": "PostgreSQL",
           "relations": [
-            "dbb8d53366"
+            "eda0c06639"
           ],
           "color": "gray",
           "line": "dashed",
@@ -9107,13 +9698,13 @@
           "kind": "uses"
         },
         {
-          "id": "l7vlr9",
+          "id": "46sioa",
           "parent": null,
-          "source": "ucAws.unityCatalog",
+          "source": "ucAws.unityCatalogOss",
           "target": "ucAws.rustfs",
           "label": "S3",
           "relations": [
-            "49381c5fd8"
+            "f99c5ef09f"
           ],
           "color": "gray",
           "line": "dashed",
@@ -9130,7 +9721,7 @@
           "inEdges": [],
           "outEdges": [
             "13gmmyq",
-            "avm6zf"
+            "1c3cvmc"
           ],
           "deploymentRef": "ucAws.envoy",
           "title": "Envoy",
@@ -9157,25 +9748,25 @@
           "notation": null
         },
         {
-          "id": "ucAws.unityCatalog",
+          "id": "ucAws.unityCatalogOss",
           "parent": null,
           "level": 0,
           "children": [],
           "inEdges": [
-            "avm6zf"
+            "1c3cvmc"
           ],
           "outEdges": [
-            "n43n3f",
-            "l7vlr9"
+            "1luvsn8",
+            "46sioa"
           ],
-          "deploymentRef": "ucAws.unityCatalog",
+          "deploymentRef": "ucAws.unityCatalogOss",
           "title": "unitycatalog",
           "kind": "service",
           "color": "muted",
           "shape": "cylinder",
           "modelRef": "unityCatalogServer",
           "description": {
-            "txt": "Open-source Unity Catalog server; Databricks-shaped REST API."
+            "txt": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API."
           },
           "tags": [
             "generated"
@@ -9202,7 +9793,7 @@
           "level": 0,
           "children": [],
           "inEdges": [
-            "n43n3f"
+            "1luvsn8"
           ],
           "outEdges": [],
           "deploymentRef": "ucAws.postgres",
@@ -9235,7 +9826,7 @@
           "children": [],
           "inEdges": [
             "13gmmyq",
-            "l7vlr9"
+            "46sioa"
           ],
           "outEdges": [],
           "deploymentRef": "ucAws.rustfs",
@@ -9245,7 +9836,7 @@
           "shape": "storage",
           "modelRef": "rustfs",
           "description": {
-            "txt": "Self-hosted S3-compatible object store with STS; answers the AWS S3/STS hostnames in-network."
+            "txt": "Self-hosted S3-compatible object store with STS; can also answer the AWS S3/STS hostnames in-network."
           },
           "tags": [
             "generated"
@@ -9262,7 +9853,7 @@
           ]
         }
       ],
-      "hash": "cX56RE5v4W39rWaLHZkSUCyA2Qs-yjboSsDkvrYR5HA"
+      "hash": "16ajpX_txGFp-NzAvC9vn-4cCt6Stivp35wUeHCuLmY"
     },
     "ucHybridDeploy": {
       "_type": "deployment",
@@ -9280,13 +9871,13 @@
       },
       "edges": [
         {
-          "id": "1tf6cc5",
+          "id": "kmvflm",
           "parent": null,
-          "source": "ucHybrid.unityCatalog",
+          "source": "ucHybrid.unityCatalogOss",
           "target": "ucHybrid.awsS3",
           "label": "S3",
           "relations": [
-            "5f76216e51"
+            "cd6e206fef"
           ],
           "color": "gray",
           "line": "dashed",
@@ -9294,13 +9885,13 @@
           "kind": "uses"
         },
         {
-          "id": "13961gq",
+          "id": "1tjmev9",
           "parent": null,
-          "source": "ucHybrid.unityCatalog",
+          "source": "ucHybrid.unityCatalogOss",
           "target": "ucHybrid.hostedPostgres",
           "label": "PostgreSQL",
           "relations": [
-            "cda012e8dd"
+            "f2b6a91eba"
           ],
           "color": "gray",
           "line": "dashed",
@@ -9310,23 +9901,23 @@
       ],
       "nodes": [
         {
-          "id": "ucHybrid.unityCatalog",
+          "id": "ucHybrid.unityCatalogOss",
           "parent": null,
           "level": 0,
           "children": [],
           "inEdges": [],
           "outEdges": [
-            "1tf6cc5",
-            "13961gq"
+            "kmvflm",
+            "1tjmev9"
           ],
-          "deploymentRef": "ucHybrid.unityCatalog",
+          "deploymentRef": "ucHybrid.unityCatalogOss",
           "title": "unitycatalog",
           "kind": "service",
           "color": "muted",
           "shape": "cylinder",
           "modelRef": "unityCatalogServer",
           "description": {
-            "txt": "Open-source Unity Catalog server; Databricks-shaped REST API."
+            "txt": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API."
           },
           "tags": [
             "generated"
@@ -9353,7 +9944,7 @@
           "level": 0,
           "children": [],
           "inEdges": [
-            "1tf6cc5"
+            "kmvflm"
           ],
           "outEdges": [],
           "deploymentRef": "ucHybrid.awsS3",
@@ -9385,7 +9976,7 @@
           "level": 0,
           "children": [],
           "inEdges": [
-            "13961gq"
+            "1tjmev9"
           ],
           "outEdges": [],
           "deploymentRef": "ucHybrid.hostedPostgres",
@@ -9412,7 +10003,7 @@
           ]
         }
       ],
-      "hash": "Asa84tsutQq9dvuqpzGPguFXglo54c6cvziwFAl0VvU"
+      "hash": "XiQ-44uPfXkjp-MyL9ZMOTHYTpj0-lmdL4NPwAmd64g"
     },
     "ucLocalDeploy": {
       "_type": "deployment",
@@ -9430,13 +10021,13 @@
       },
       "edges": [
         {
-          "id": "st7sob",
+          "id": "1373epw",
           "parent": null,
-          "source": "ucLocal.unityCatalog",
+          "source": "ucLocal.unityCatalogOss",
           "target": "ucLocal.postgres",
           "label": "PostgreSQL",
           "relations": [
-            "e030c71883"
+            "ae1a296b54"
           ],
           "color": "gray",
           "line": "dashed",
@@ -9444,13 +10035,13 @@
           "kind": "uses"
         },
         {
-          "id": "sku59h",
+          "id": "13l7jey",
           "parent": null,
-          "source": "ucLocal.unityCatalog",
+          "source": "ucLocal.unityCatalogOss",
           "target": "ucLocal.rustfs",
           "label": "S3",
           "relations": [
-            "2f46811dcb"
+            "43422580c4"
           ],
           "color": "gray",
           "line": "dashed",
@@ -9460,23 +10051,23 @@
       ],
       "nodes": [
         {
-          "id": "ucLocal.unityCatalog",
+          "id": "ucLocal.unityCatalogOss",
           "parent": null,
           "level": 0,
           "children": [],
           "inEdges": [],
           "outEdges": [
-            "st7sob",
-            "sku59h"
+            "1373epw",
+            "13l7jey"
           ],
-          "deploymentRef": "ucLocal.unityCatalog",
+          "deploymentRef": "ucLocal.unityCatalogOss",
           "title": "unitycatalog",
           "kind": "service",
           "color": "muted",
           "shape": "cylinder",
           "modelRef": "unityCatalogServer",
           "description": {
-            "txt": "Open-source Unity Catalog server; Databricks-shaped REST API."
+            "txt": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API."
           },
           "tags": [
             "generated"
@@ -9503,7 +10094,7 @@
           "level": 0,
           "children": [],
           "inEdges": [
-            "st7sob"
+            "1373epw"
           ],
           "outEdges": [],
           "deploymentRef": "ucLocal.postgres",
@@ -9535,7 +10126,7 @@
           "level": 0,
           "children": [],
           "inEdges": [
-            "sku59h"
+            "13l7jey"
           ],
           "outEdges": [],
           "deploymentRef": "ucLocal.rustfs",
@@ -9545,7 +10136,7 @@
           "shape": "storage",
           "modelRef": "rustfs",
           "description": {
-            "txt": "Self-hosted S3-compatible object store with STS; answers the AWS S3/STS hostnames in-network."
+            "txt": "Self-hosted S3-compatible object store with STS; can also answer the AWS S3/STS hostnames in-network."
           },
           "tags": [
             "generated"
@@ -9562,7 +10153,7 @@
           ]
         }
       ],
-      "hash": "s3WVKMG9ZZzy22tY4-ND8WTjKmotUlqCfeD46wyULnU"
+      "hash": "sRhM4frRqyVn6ziqkL0b4xGOSIh3ZHOwDlqnh4KbjXE"
     },
     "ucMlflowDeploy": {
       "_type": "deployment",
@@ -9594,13 +10185,13 @@
           "kind": "flows"
         },
         {
-          "id": "1iz6qe3",
+          "id": "1xtf8b8",
           "parent": null,
           "source": "ucMlflow.envoy",
-          "target": "ucMlflow.unityCatalog",
+          "target": "ucMlflow.unityCatalogOss",
           "label": ":8080 /api/2.1/unity-catalog, /unity-catalog",
           "relations": [
-            "4075d88633"
+            "b9389b05f8"
           ],
           "color": "gray",
           "line": "dashed",
@@ -9622,13 +10213,13 @@
           "kind": "flows"
         },
         {
-          "id": "238dhn",
+          "id": "bwiidg",
           "parent": null,
-          "source": "ucMlflow.unityCatalog",
+          "source": "ucMlflow.unityCatalogOss",
           "target": "ucMlflow.postgres",
           "label": "PostgreSQL",
           "relations": [
-            "f1cc5374f4"
+            "640c727c91"
           ],
           "color": "gray",
           "line": "dashed",
@@ -9650,13 +10241,13 @@
           "kind": "uses"
         },
         {
-          "id": "3diu85",
+          "id": "swk28a",
           "parent": null,
-          "source": "ucMlflow.unityCatalog",
+          "source": "ucMlflow.unityCatalogOss",
           "target": "ucMlflow.rustfs",
           "label": "S3",
           "relations": [
-            "2e1827bf0f"
+            "251ed61e1f"
           ],
           "color": "gray",
           "line": "dashed",
@@ -9678,13 +10269,13 @@
           "kind": "uses"
         },
         {
-          "id": "1fdxelf",
+          "id": "t1pk6k",
           "parent": null,
           "source": "ucMlflow.mlflow",
-          "target": "ucMlflow.unityCatalog",
+          "target": "ucMlflow.unityCatalogOss",
           "label": "HTTP",
           "relations": [
-            "5cecda3c42"
+            "e1a316e14f"
           ],
           "color": "gray",
           "line": "dashed",
@@ -9701,7 +10292,7 @@
           "inEdges": [],
           "outEdges": [
             "o77r6",
-            "1iz6qe3",
+            "1xtf8b8",
             "cohzac"
           ],
           "deploymentRef": "ucMlflow.envoy",
@@ -9739,7 +10330,7 @@
           "outEdges": [
             "19j5l10",
             "1uzc12y",
-            "1fdxelf"
+            "t1pk6k"
           ],
           "deploymentRef": "ucMlflow.mlflow",
           "title": "MLflow",
@@ -9767,26 +10358,26 @@
           "icon": "https://raw.githubusercontent.com/mlflow/mlflow/352aff6bcb3e4eabcc29d8ea3a8b7059e7084862/assets/icon.svg"
         },
         {
-          "id": "ucMlflow.unityCatalog",
+          "id": "ucMlflow.unityCatalogOss",
           "parent": null,
           "level": 0,
           "children": [],
           "inEdges": [
-            "1iz6qe3",
-            "1fdxelf"
+            "1xtf8b8",
+            "t1pk6k"
           ],
           "outEdges": [
-            "238dhn",
-            "3diu85"
+            "bwiidg",
+            "swk28a"
           ],
-          "deploymentRef": "ucMlflow.unityCatalog",
+          "deploymentRef": "ucMlflow.unityCatalogOss",
           "title": "unitycatalog",
           "kind": "service",
           "color": "muted",
           "shape": "cylinder",
           "modelRef": "unityCatalogServer",
           "description": {
-            "txt": "Open-source Unity Catalog server; Databricks-shaped REST API."
+            "txt": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API."
           },
           "tags": [
             "generated"
@@ -9813,7 +10404,7 @@
           "level": 0,
           "children": [],
           "inEdges": [
-            "238dhn",
+            "bwiidg",
             "19j5l10"
           ],
           "outEdges": [],
@@ -9847,7 +10438,7 @@
           "children": [],
           "inEdges": [
             "o77r6",
-            "3diu85",
+            "swk28a",
             "1uzc12y"
           ],
           "outEdges": [],
@@ -9858,7 +10449,7 @@
           "shape": "storage",
           "modelRef": "rustfs",
           "description": {
-            "txt": "Self-hosted S3-compatible object store with STS; answers the AWS S3/STS hostnames in-network."
+            "txt": "Self-hosted S3-compatible object store with STS; can also answer the AWS S3/STS hostnames in-network."
           },
           "tags": [
             "generated"
@@ -9875,7 +10466,7 @@
           ]
         }
       ],
-      "hash": "medZh71CMk63YRZ1MSTMN_QntN2tvliXY_F_X9Kqwkw"
+      "hash": "-p7Wjj2cNLzR3cj6J8HRzhEbMX01kNyvDgkV-vz-Ql4"
     },
     "unitycatalogDeploy": {
       "_type": "deployment",
@@ -10221,7 +10812,7 @@
           }
         ]
       },
-      "hash": "dgfvOImGzza8gBFF3WvglED2SCgRSe_CmN5rC50duEE"
+      "hash": "Y4gI4k27tQzRU88byPPYfNdJKwtl6fFF2M9h1_33knM"
     },
     "ucFunctions_oneFunctionManyCallers": {
       "_type": "dynamic",
@@ -10588,7 +11179,7 @@
           }
         ]
       },
-      "hash": "YR1WCr9nYKYsOazCD4NaKaUbgTGW48J2tOID5X2LcpU"
+      "hash": "GcIQXQJoaZ-67VZNqbNdVx8kpsptoWw4QUfyebXK5dU"
     },
     "trustedComputeDeploy": {
       "_type": "deployment",
@@ -10934,7 +11525,7 @@
           }
         ]
       },
-      "hash": "DN2BIw8Gi5QuVIDSTmL1gPltujSH2mCRWZlBor6H_Ws"
+      "hash": "R_mGbdqlSPjGEPgWk8x3xAiob1fL3exyKMx2W8peL8s"
     },
     "ucDeploymentPatterns_hosted": {
       "_type": "deployment",
@@ -11204,7 +11795,7 @@
           }
         ]
       },
-      "hash": "gA5XDgllG-h6N8MjoT6Qszdm2pXkrEwA7YKGX0-tphY"
+      "hash": "pzWQFJqxojTTJLHZNJk2UExGMIEPTm_lf7DSLuFDhLQ"
     },
     "referenceContext": {
       "_type": "element",
@@ -11834,7 +12425,7 @@
           "kind": "capability"
         }
       ],
-      "hash": "3WIFU1Ij9EAQ5ri5BGpsd7p3TGmgcvPSf0YinkyGPg8"
+      "hash": "vpLHSG0o3JU5rVyRSRI5r1wlv6e41lnpVTvrnrumr4M"
     },
     "technologyCatalog": {
       "_type": "element",
@@ -13193,7 +13784,7 @@
           }
         ]
       },
-      "hash": "ruQLwKsZlQvTm0QmnOxI9lL6k4b__fSaGFzIQuxFQVI"
+      "hash": "ElAwYpozcudSeEql6WTv2osGC5-DewRceXvruVFBJO4"
     },
     "techQueryEngines": {
       "_type": "element",
@@ -14660,7 +15251,7 @@
           }
         ]
       },
-      "hash": "FCa2fTF1zxAItktHiWhCyR7fQjagQs3rlwrOpzgOjio"
+      "hash": "4Fk62m8GCYXOa9kXsYB7uCOjuQJnCheEORvfJ1UUVdg"
     },
     "techCatalogs": {
       "_type": "element",
@@ -14860,6 +15451,34 @@
           "kind": "implements"
         },
         {
+          "id": "qca0we",
+          "parent": null,
+          "source": "databricksUnityCatalog",
+          "target": "lakehouse.catalog",
+          "label": null,
+          "relations": [
+            "123a974243"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "realizes"
+        },
+        {
+          "id": "1f5gjh9",
+          "parent": null,
+          "source": "databricksUnityCatalog",
+          "target": "unityCatalogSpec",
+          "label": null,
+          "relations": [
+            "76b092acfc"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "implements"
+        },
+        {
           "id": "r5oic7",
           "parent": null,
           "source": "postgresql",
@@ -14867,6 +15486,20 @@
           "label": null,
           "relations": [
             "a6fe77ac82"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "realizes"
+        },
+        {
+          "id": "ec7pon",
+          "parent": null,
+          "source": "lakebase",
+          "target": "lakehouse.metadataStore",
+          "label": null,
+          "relations": [
+            "6845499968"
           ],
           "color": "gray",
           "line": "dotted",
@@ -15122,6 +15755,38 @@
           "kind": "implementation"
         },
         {
+          "id": "databricksUnityCatalog",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [],
+          "outEdges": [
+            "qca0we",
+            "1f5gjh9"
+          ],
+          "title": "Unity Catalog (Databricks)",
+          "modelRef": "databricksUnityCatalog",
+          "shape": "cylinder",
+          "color": "muted",
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "description": {
+            "txt": "The Unity Catalog of a Databricks workspace."
+          },
+          "tags": [
+            "service"
+          ],
+          "notation": "Implementation (software / service)",
+          "links": [
+            {
+              "url": "https://docs.databricks.com/en/data-governance/unity-catalog/"
+            }
+          ],
+          "kind": "implementation"
+        },
+        {
           "id": "postgresql",
           "parent": null,
           "level": 0,
@@ -15154,6 +15819,37 @@
           "links": [
             {
               "url": "https://www.postgresql.org"
+            }
+          ],
+          "kind": "implementation"
+        },
+        {
+          "id": "lakebase",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [],
+          "outEdges": [
+            "ec7pon"
+          ],
+          "title": "Lakebase",
+          "modelRef": "lakebase",
+          "shape": "cylinder",
+          "color": "muted",
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "description": {
+            "txt": "The managed Postgres of a Databricks workspace."
+          },
+          "tags": [
+            "infra"
+          ],
+          "notation": "Implementation (software / service)",
+          "links": [
+            {
+              "url": "https://www.databricks.com/product/lakebase"
             }
           ],
           "kind": "implementation"
@@ -15541,6 +16237,7 @@
           "inEdges": [
             "1sia3qi",
             "k5bifc",
+            "1f5gjh9",
             "1xhri21",
             "1nrbqw7",
             "1s1iaj3",
@@ -15626,7 +16323,9 @@
             "1nv6pnd",
             "1ylu6cf",
             "9wcsu3",
-            "r5oic7"
+            "qca0we",
+            "r5oic7",
+            "ec7pon"
           ],
           "outEdges": [],
           "title": "Open Lakehouse",
@@ -15660,7 +16359,8 @@
             "dton7c",
             "1nv6pnd",
             "1ylu6cf",
-            "9wcsu3"
+            "9wcsu3",
+            "qca0we"
           ],
           "outEdges": [
             "1x57f4b"
@@ -15696,7 +16396,8 @@
           "children": [],
           "inEdges": [
             "1x57f4b",
-            "r5oic7"
+            "r5oic7",
+            "ec7pon"
           ],
           "outEdges": [],
           "title": "Catalog metadata store",
@@ -15739,7 +16440,7 @@
           }
         ]
       },
-      "hash": "bzKnbOfh4bTnoh4XhP077iTpDhv1ulilOo6mSrazqss"
+      "hash": "Ptu2vcWErnYDCTAI1ucQBgCCD1zF-EftRBOzfnlWpl0"
     },
     "techFormatsStorage": {
       "_type": "element",
@@ -16273,6 +16974,34 @@
           "line": "dotted",
           "head": "normal",
           "kind": "implements"
+        },
+        {
+          "id": "1hencw9",
+          "parent": null,
+          "source": "neonObjectStorage",
+          "target": "lakehouse.objectStorage",
+          "label": null,
+          "relations": [
+            "4be2b13991"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "realizes"
+        },
+        {
+          "id": "1sj783t",
+          "parent": null,
+          "source": "neonObjectStorage",
+          "target": "s3Spec",
+          "label": null,
+          "relations": [
+            "eafccd6522"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "implements"
         }
       ],
       "nodes": [
@@ -16766,6 +17495,38 @@
           "kind": "implementation"
         },
         {
+          "id": "neonObjectStorage",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [],
+          "outEdges": [
+            "1hencw9",
+            "1sj783t"
+          ],
+          "title": "Neon Object Storage",
+          "modelRef": "neonObjectStorage",
+          "shape": "cylinder",
+          "color": "muted",
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "description": {
+            "txt": "The S3-compatible object storage of a Neon branch; the branch supplies its keys."
+          },
+          "tags": [
+            "infra"
+          ],
+          "notation": "Implementation (software / service)",
+          "links": [
+            {
+              "url": "https://neon.com"
+            }
+          ],
+          "kind": "implementation"
+        },
+        {
           "id": "deltaSpec",
           "parent": null,
           "level": 0,
@@ -16890,7 +17651,8 @@
             "6pknzm",
             "1nj8xph",
             "pkqp96",
-            "1g9xi2h"
+            "1g9xi2h",
+            "1sj783t"
           ],
           "outEdges": [
             "12hek22"
@@ -17007,7 +17769,8 @@
             "170rwje",
             "kwgd2x",
             "1qxey3v",
-            "1oezqmk"
+            "1oezqmk",
+            "1hencw9"
           ],
           "outEdges": [],
           "title": "Open Lakehouse",
@@ -17106,7 +17869,8 @@
             "170rwje",
             "kwgd2x",
             "1qxey3v",
-            "1oezqmk"
+            "1oezqmk",
+            "1hencw9"
           ],
           "outEdges": [],
           "title": "Object storage",
@@ -17146,7 +17910,7 @@
           }
         ]
       },
-      "hash": "wxSsPBclZGfkhozU9doPy8mQzYZzwAV81iK8BvmjSVk"
+      "hash": "o7LT6wtppnFYvN0BnzgQHMRowvrE_3zECkyi4JUp5oU"
     },
     "techConcerns": {
       "_type": "element",
@@ -17319,6 +18083,20 @@
           ]
         },
         {
+          "id": "1ll4s69",
+          "parent": null,
+          "source": "neonAuth",
+          "target": "lakehouse.governance.authentication",
+          "label": "JWTs the gateway verifies",
+          "relations": [
+            "f7e4c2ff71"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "realizes"
+        },
+        {
           "id": "jl6amt",
           "parent": null,
           "source": "openPolicyAgent",
@@ -17326,6 +18104,23 @@
           "label": "decides access policy",
           "relations": [
             "79a1507c10"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "realizes",
+          "tags": [
+            "partial"
+          ]
+        },
+        {
+          "id": "8d3h7b",
+          "parent": null,
+          "source": "olaiPdp",
+          "target": "lakehouse.governance.authorization",
+          "label": "decides access policy",
+          "relations": [
+            "9992e0b9d1"
           ],
           "color": "gray",
           "line": "dotted",
@@ -17548,6 +18343,37 @@
           "kind": "implementation"
         },
         {
+          "id": "neonAuth",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [],
+          "outEdges": [
+            "1ll4s69"
+          ],
+          "title": "Neon Auth",
+          "modelRef": "neonAuth",
+          "shape": "cylinder",
+          "color": "muted",
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "description": {
+            "txt": "The managed authentication of a Neon branch: it signs users in and issues the JWTs the branch's functions check."
+          },
+          "tags": [
+            "service"
+          ],
+          "notation": "Implementation (software / service)",
+          "links": [
+            {
+              "url": "https://neon.com/docs/auth/overview"
+            }
+          ],
+          "kind": "implementation"
+        },
+        {
           "id": "openPolicyAgent",
           "parent": null,
           "level": 0,
@@ -17581,6 +18407,37 @@
               "url": "https://www.openpolicyagent.org"
             }
           ],
+          "kind": "implementation"
+        },
+        {
+          "id": "olaiPdp",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [],
+          "outEdges": [
+            "8d3h7b"
+          ],
+          "title": "olai policy decision point",
+          "modelRef": "olaiPdp",
+          "shape": "cylinder",
+          "color": "muted",
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "description": {
+            "txt": "Cedar policy decision point for services that authorize their own callers, in a container or as a Neon Function."
+          },
+          "tags": [
+            "service"
+          ],
+          "metadata": {
+            "sourceRepo": "open-lakehouse/breakwater",
+            "license": "Apache-2.0",
+            "language": "Rust"
+          },
+          "notation": "Implementation (software / service)",
           "kind": "implementation"
         },
         {
@@ -17741,7 +18598,9 @@
             "6sf4et",
             "134aluy",
             "1xu887l",
+            "1ll4s69",
             "jl6amt",
+            "8d3h7b",
             "10ayark",
             "hh3pz4"
           ],
@@ -17825,7 +18684,8 @@
           "inEdges": [
             "za7n0q",
             "174wkjw",
-            "134aluy"
+            "134aluy",
+            "1ll4s69"
           ],
           "outEdges": [],
           "title": "Authentication",
@@ -17855,7 +18715,8 @@
             "nfoh6f",
             "13ticu4",
             "1xu887l",
-            "jl6amt"
+            "jl6amt",
+            "8d3h7b"
           ],
           "outEdges": [],
           "title": "Authorization",
@@ -17922,7 +18783,7 @@
           }
         ]
       },
-      "hash": "PaDvEuGdRvWGOngTle8u8w3EWl3nU3l1NovgrwBBeTk"
+      "hash": "jo1Urt7DYljD0prSLH5Mwl0nKPp2SAKt6nyI4FzVWIo"
     },
     "techPlatform": {
       "_type": "element",
@@ -17931,7 +18792,7 @@
       "_stage": "computed",
       "sourcePath": "views/logical-views.likec4",
       "description": {
-        "txt": "The platform capabilities beside the read path and what realizes them. Omnigent is agent tooling with no capability, Trestle the generator and environment tooling the estate is built with, and Envoy the gateway the docs environments route through."
+        "txt": "The platform capabilities beside the read path and what realizes them. Omnigent and the Unity Catalog MCP server are agent tooling with no capability, Trestle the generator and environment tooling the estate is built with, and Envoy the gateway the docs environments route through."
       },
       "title": "Technology — model tracking, notebooks, orchestration, sharing, and the gateway",
       "id": "techPlatform",
@@ -17966,6 +18827,23 @@
           "line": "dotted",
           "head": "normal",
           "kind": "realizes"
+        },
+        {
+          "id": "1ebcnaa",
+          "parent": null,
+          "source": "databricksMlflow",
+          "target": "lakehouse.modelTracking",
+          "label": null,
+          "relations": [
+            "5f5847cfe4"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "realizes",
+          "tags": [
+            "partial"
+          ]
         },
         {
           "id": "1mw2f1p",
@@ -18066,6 +18944,37 @@
           "kind": "implementation"
         },
         {
+          "id": "databricksMlflow",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [],
+          "outEdges": [
+            "1ebcnaa"
+          ],
+          "title": "MLflow (Databricks)",
+          "modelRef": "databricksMlflow",
+          "shape": "cylinder",
+          "color": "muted",
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "description": {
+            "txt": "The MLflow tracking server of a Databricks workspace."
+          },
+          "tags": [
+            "service"
+          ],
+          "notation": "Implementation (software / service)",
+          "links": [
+            {
+              "url": "https://docs.databricks.com/en/mlflow/"
+            }
+          ],
+          "kind": "implementation"
+        },
+        {
           "id": "marimo",
           "parent": null,
           "level": 0,
@@ -18151,6 +19060,7 @@
           "inEdges": [
             "g3s102",
             "1t5h2fk",
+            "1ebcnaa",
             "1mw2f1p",
             "2w26cx"
           ],
@@ -18204,7 +19114,8 @@
           "level": 1,
           "children": [],
           "inEdges": [
-            "1t5h2fk"
+            "1t5h2fk",
+            "1ebcnaa"
           ],
           "outEdges": [],
           "title": "Model tracking",
@@ -18305,6 +19216,35 @@
           "kind": "implementation"
         },
         {
+          "id": "ucMcp",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [],
+          "outEdges": [],
+          "title": "Unity Catalog MCP",
+          "modelRef": "ucMcp",
+          "shape": "cylinder",
+          "color": "muted",
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "description": {
+            "txt": "Unity Catalog tools for agents, served over MCP by mangrove's `uc` binary."
+          },
+          "tags": [
+            "service"
+          ],
+          "metadata": {
+            "sourceRepo": "open-lakehouse/mangrove",
+            "license": "Apache-2.0",
+            "language": "Rust"
+          },
+          "notation": "Implementation (software / service)",
+          "kind": "implementation"
+        },
+        {
           "id": "trestle",
           "parent": null,
           "level": 0,
@@ -18396,7 +19336,7 @@
           }
         ]
       },
-      "hash": "6pBwqccDkqy-sc9tYhI0uignjdpV77q8BZ1bYPpZ6b8"
+      "hash": "7TUkxr9BvW_-G0gwxWmZCUq2w1DJRy8CXtDYWgKwaSQ"
     },
     "concernMatrix": {
       "_type": "element",
@@ -19688,7 +20628,7 @@
           "kind": "capability"
         }
       ],
-      "hash": "TSATp3ThryZ4zmrtUCTf_tOnlY3CBb0TFK53qhOqvRI"
+      "hash": "cf-j9AGl-TScJp0xvqR98TY05O2hPlpsdBRqy4-eHpk"
     },
     "assetGovernanceBreadth": {
       "_type": "element",
@@ -20315,7 +21255,7 @@
           }
         ]
       },
-      "hash": "jnm5J3wxL9GMG-stKaQe01epixAhmgipVGsyXByuz1w"
+      "hash": "gFo2S0ObG-J2V761bZhHWz88bhtgFkjCO39Uk2sJoUw"
     },
     "assetCapabilities": {
       "_type": "element",
@@ -21206,7 +22146,7 @@
           "kind": "capability"
         }
       ],
-      "hash": "UXhyRE4vZDnuxG_bb3xMGpK1SZG2dBw7eYl4lj3Ul3M"
+      "hash": "lvsm78Id6yBnoyc9MJXqrpW_CH6ZWogefqWDSQFKJg4"
     }
   },
   "deployments": {
@@ -21445,7 +22385,7 @@
         },
         "kind": "datastore",
         "description": {
-          "txt": "Self-hosted S3-compatible object store with STS; answers the AWS S3/STS hostnames in-network."
+          "txt": "Self-hosted S3-compatible object store with STS; can also answer the AWS S3/STS hostnames in-network."
         },
         "tags": [
           "generated"
@@ -21456,20 +22396,20 @@
         "title": "rustfs",
         "id": "ucAws.rustfs"
       },
-      "ucAws.unityCatalog": {
+      "ucAws.unityCatalogOss": {
         "style": {},
         "kind": "service",
         "description": {
-          "txt": "Open-source Unity Catalog server; Databricks-shaped REST API."
+          "txt": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API."
         },
         "tags": [
           "generated"
         ],
         "metadata": {
-          "trestleModule": "unity-catalog"
+          "trestleModule": "unity-catalog-oss"
         },
         "title": "unitycatalog",
-        "id": "ucAws.unityCatalog"
+        "id": "ucAws.unityCatalogOss"
       },
       "ucAws.envoy.envoy": {
         "id": "ucAws.envoy.envoy",
@@ -21486,8 +22426,8 @@
         "element": "rustfs",
         "style": {}
       },
-      "ucAws.unityCatalog.unityCatalogServer": {
-        "id": "ucAws.unityCatalog.unityCatalogServer",
+      "ucAws.unityCatalogOss.unityCatalogServer": {
+        "id": "ucAws.unityCatalogOss.unityCatalogServer",
         "element": "unityCatalogServer",
         "style": {}
       },
@@ -21537,20 +22477,20 @@
         "title": "Hosted Postgres",
         "id": "ucHybrid.hostedPostgres"
       },
-      "ucHybrid.unityCatalog": {
+      "ucHybrid.unityCatalogOss": {
         "style": {},
         "kind": "service",
         "description": {
-          "txt": "Open-source Unity Catalog server; Databricks-shaped REST API."
+          "txt": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API."
         },
         "tags": [
           "generated"
         ],
         "metadata": {
-          "trestleModule": "unity-catalog"
+          "trestleModule": "unity-catalog-oss"
         },
         "title": "unitycatalog",
-        "id": "ucHybrid.unityCatalog"
+        "id": "ucHybrid.unityCatalogOss"
       },
       "ucHybrid.awsS3.amazonS3": {
         "id": "ucHybrid.awsS3.amazonS3",
@@ -21562,8 +22502,8 @@
         "element": "postgresql",
         "style": {}
       },
-      "ucHybrid.unityCatalog.unityCatalogServer": {
-        "id": "ucHybrid.unityCatalog.unityCatalogServer",
+      "ucHybrid.unityCatalogOss.unityCatalogServer": {
+        "id": "ucHybrid.unityCatalogOss.unityCatalogServer",
         "element": "unityCatalogServer",
         "style": {}
       },
@@ -21602,7 +22542,7 @@
         },
         "kind": "datastore",
         "description": {
-          "txt": "Self-hosted S3-compatible object store with STS; answers the AWS S3/STS hostnames in-network."
+          "txt": "Self-hosted S3-compatible object store with STS; can also answer the AWS S3/STS hostnames in-network."
         },
         "tags": [
           "generated"
@@ -21613,20 +22553,20 @@
         "title": "rustfs",
         "id": "ucLocal.rustfs"
       },
-      "ucLocal.unityCatalog": {
+      "ucLocal.unityCatalogOss": {
         "style": {},
         "kind": "service",
         "description": {
-          "txt": "Open-source Unity Catalog server; Databricks-shaped REST API."
+          "txt": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API."
         },
         "tags": [
           "generated"
         ],
         "metadata": {
-          "trestleModule": "unity-catalog"
+          "trestleModule": "unity-catalog-oss"
         },
         "title": "unitycatalog",
-        "id": "ucLocal.unityCatalog"
+        "id": "ucLocal.unityCatalogOss"
       },
       "ucLocal.postgres.postgresql": {
         "id": "ucLocal.postgres.postgresql",
@@ -21638,8 +22578,8 @@
         "element": "rustfs",
         "style": {}
       },
-      "ucLocal.unityCatalog.unityCatalogServer": {
-        "id": "ucLocal.unityCatalog.unityCatalogServer",
+      "ucLocal.unityCatalogOss.unityCatalogServer": {
+        "id": "ucLocal.unityCatalogOss.unityCatalogServer",
         "element": "unityCatalogServer",
         "style": {}
       },
@@ -21693,7 +22633,7 @@
         },
         "kind": "datastore",
         "description": {
-          "txt": "Self-hosted S3-compatible object store with STS; answers the AWS S3/STS hostnames in-network."
+          "txt": "Self-hosted S3-compatible object store with STS; can also answer the AWS S3/STS hostnames in-network."
         },
         "tags": [
           "generated"
@@ -21704,20 +22644,20 @@
         "title": "rustfs",
         "id": "ucMlflow.rustfs"
       },
-      "ucMlflow.unityCatalog": {
+      "ucMlflow.unityCatalogOss": {
         "style": {},
         "kind": "service",
         "description": {
-          "txt": "Open-source Unity Catalog server; Databricks-shaped REST API."
+          "txt": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API."
         },
         "tags": [
           "generated"
         ],
         "metadata": {
-          "trestleModule": "unity-catalog"
+          "trestleModule": "unity-catalog-oss"
         },
         "title": "unitycatalog",
-        "id": "ucMlflow.unityCatalog"
+        "id": "ucMlflow.unityCatalogOss"
       },
       "ucMlflow.mlflow": {
         "style": {},
@@ -21749,8 +22689,8 @@
         "element": "rustfs",
         "style": {}
       },
-      "ucMlflow.unityCatalog.unityCatalogServer": {
-        "id": "ucMlflow.unityCatalog.unityCatalogServer",
+      "ucMlflow.unityCatalogOss.unityCatalogServer": {
+        "id": "ucMlflow.unityCatalogOss.unityCatalogServer",
         "element": "unityCatalogServer",
         "style": {}
       },
@@ -21769,23 +22709,23 @@
         "title": "unitycatalog (generated)",
         "id": "unitycatalog"
       },
-      "unitycatalog.unityCatalog": {
+      "unitycatalog.unityCatalogOss": {
         "style": {},
         "kind": "service",
         "description": {
-          "txt": "Open-source Unity Catalog server; Databricks-shaped REST API."
+          "txt": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API."
         },
         "tags": [
           "generated"
         ],
         "metadata": {
-          "trestleModule": "unity-catalog"
+          "trestleModule": "unity-catalog-oss"
         },
         "title": "unitycatalog",
-        "id": "unitycatalog.unityCatalog"
+        "id": "unitycatalog.unityCatalogOss"
       },
-      "unitycatalog.unityCatalog.unityCatalogServer": {
-        "id": "unitycatalog.unityCatalog.unityCatalogServer",
+      "unitycatalog.unityCatalogOss.unityCatalogServer": {
+        "id": "unitycatalog.unityCatalogOss.unityCatalogServer",
         "element": "unityCatalogServer",
         "style": {}
       }
@@ -21835,19 +22775,19 @@
         "kind": "uses",
         "id": "a4d024dd2e"
       },
-      "a2c652a4e8": {
+      "8579e0d1dd": {
         "title": ":8080 /api/2.1/unity-catalog, /unity-catalog",
         "metadata": {
-          "trestleEdge": "route:envoy→unity-catalog:8080"
+          "trestleEdge": "route:envoy→unity-catalog-oss:8080"
         },
         "source": {
           "deployment": "ucAws.envoy"
         },
         "target": {
-          "deployment": "ucAws.unityCatalog"
+          "deployment": "ucAws.unityCatalogOss"
         },
         "kind": "flows",
-        "id": "a2c652a4e8"
+        "id": "8579e0d1dd"
       },
       "ae19d538f1": {
         "title": ":9000 /",
@@ -21863,103 +22803,103 @@
         "kind": "flows",
         "id": "ae19d538f1"
       },
-      "dbb8d53366": {
+      "eda0c06639": {
         "title": "PostgreSQL",
         "metadata": {
-          "trestleEdge": "uses:unity-catalog→postgres:relational_db"
+          "trestleEdge": "uses:unity-catalog-oss→postgres:relational_db"
         },
         "source": {
-          "deployment": "ucAws.unityCatalog"
+          "deployment": "ucAws.unityCatalogOss"
         },
         "target": {
           "deployment": "ucAws.postgres"
         },
         "kind": "uses",
-        "id": "dbb8d53366"
+        "id": "eda0c06639"
       },
-      "49381c5fd8": {
+      "f99c5ef09f": {
         "title": "S3",
         "metadata": {
-          "trestleEdge": "uses:unity-catalog→rustfs:object_store"
+          "trestleEdge": "uses:unity-catalog-oss→rustfs:object_store"
         },
         "source": {
-          "deployment": "ucAws.unityCatalog"
+          "deployment": "ucAws.unityCatalogOss"
         },
         "target": {
           "deployment": "ucAws.rustfs"
         },
         "kind": "uses",
-        "id": "49381c5fd8"
+        "id": "f99c5ef09f"
       },
-      "cda012e8dd": {
+      "f2b6a91eba": {
         "title": "PostgreSQL",
         "metadata": {
-          "trestleEdge": "uses:unity-catalog→hosted-postgres:relational_db"
+          "trestleEdge": "uses:unity-catalog-oss→hosted-postgres:relational_db"
         },
         "source": {
-          "deployment": "ucHybrid.unityCatalog"
+          "deployment": "ucHybrid.unityCatalogOss"
         },
         "target": {
           "deployment": "ucHybrid.hostedPostgres"
         },
         "kind": "uses",
-        "id": "cda012e8dd"
+        "id": "f2b6a91eba"
       },
-      "5f76216e51": {
+      "cd6e206fef": {
         "title": "S3",
         "metadata": {
-          "trestleEdge": "uses:unity-catalog→aws-s3:object_store"
+          "trestleEdge": "uses:unity-catalog-oss→aws-s3:object_store"
         },
         "source": {
-          "deployment": "ucHybrid.unityCatalog"
+          "deployment": "ucHybrid.unityCatalogOss"
         },
         "target": {
           "deployment": "ucHybrid.awsS3"
         },
         "kind": "uses",
-        "id": "5f76216e51"
+        "id": "cd6e206fef"
       },
-      "e030c71883": {
+      "ae1a296b54": {
         "title": "PostgreSQL",
         "metadata": {
-          "trestleEdge": "uses:unity-catalog→postgres:relational_db"
+          "trestleEdge": "uses:unity-catalog-oss→postgres:relational_db"
         },
         "source": {
-          "deployment": "ucLocal.unityCatalog"
+          "deployment": "ucLocal.unityCatalogOss"
         },
         "target": {
           "deployment": "ucLocal.postgres"
         },
         "kind": "uses",
-        "id": "e030c71883"
+        "id": "ae1a296b54"
       },
-      "2f46811dcb": {
+      "43422580c4": {
         "title": "S3",
         "metadata": {
-          "trestleEdge": "uses:unity-catalog→rustfs:object_store"
+          "trestleEdge": "uses:unity-catalog-oss→rustfs:object_store"
         },
         "source": {
-          "deployment": "ucLocal.unityCatalog"
+          "deployment": "ucLocal.unityCatalogOss"
         },
         "target": {
           "deployment": "ucLocal.rustfs"
         },
         "kind": "uses",
-        "id": "2f46811dcb"
+        "id": "43422580c4"
       },
-      "4075d88633": {
+      "b9389b05f8": {
         "title": ":8080 /api/2.1/unity-catalog, /unity-catalog",
         "metadata": {
-          "trestleEdge": "route:envoy→unity-catalog:8080"
+          "trestleEdge": "route:envoy→unity-catalog-oss:8080"
         },
         "source": {
           "deployment": "ucMlflow.envoy"
         },
         "target": {
-          "deployment": "ucMlflow.unityCatalog"
+          "deployment": "ucMlflow.unityCatalogOss"
         },
         "kind": "flows",
-        "id": "4075d88633"
+        "id": "b9389b05f8"
       },
       "ca6bb7c989": {
         "title": ":8080 /api/2.0/mlflow, /api/3.0/mlflow, /api/4.0/mlflow, /api/2.0/otel, /ai-gateway, /mlflow",
@@ -21989,33 +22929,33 @@
         "kind": "flows",
         "id": "3425cfa3fd"
       },
-      "f1cc5374f4": {
+      "640c727c91": {
         "title": "PostgreSQL",
         "metadata": {
-          "trestleEdge": "uses:unity-catalog→postgres:relational_db"
+          "trestleEdge": "uses:unity-catalog-oss→postgres:relational_db"
         },
         "source": {
-          "deployment": "ucMlflow.unityCatalog"
+          "deployment": "ucMlflow.unityCatalogOss"
         },
         "target": {
           "deployment": "ucMlflow.postgres"
         },
         "kind": "uses",
-        "id": "f1cc5374f4"
+        "id": "640c727c91"
       },
-      "2e1827bf0f": {
+      "251ed61e1f": {
         "title": "S3",
         "metadata": {
-          "trestleEdge": "uses:unity-catalog→rustfs:object_store"
+          "trestleEdge": "uses:unity-catalog-oss→rustfs:object_store"
         },
         "source": {
-          "deployment": "ucMlflow.unityCatalog"
+          "deployment": "ucMlflow.unityCatalogOss"
         },
         "target": {
           "deployment": "ucMlflow.rustfs"
         },
         "kind": "uses",
-        "id": "2e1827bf0f"
+        "id": "251ed61e1f"
       },
       "c2e7c394c2": {
         "title": "PostgreSQL",
@@ -22045,19 +22985,19 @@
         "kind": "uses",
         "id": "f7cfd0724f"
       },
-      "5cecda3c42": {
+      "e1a316e14f": {
         "title": "HTTP",
         "metadata": {
-          "trestleEdge": "uses:mlflow→unity-catalog:data_catalog"
+          "trestleEdge": "uses:mlflow→unity-catalog-oss:data_catalog"
         },
         "source": {
           "deployment": "ucMlflow.mlflow"
         },
         "target": {
-          "deployment": "ucMlflow.unityCatalog"
+          "deployment": "ucMlflow.unityCatalogOss"
         },
         "kind": "uses",
-        "id": "5cecda3c42"
+        "id": "e1a316e14f"
       }
     }
   },

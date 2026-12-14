@@ -14,7 +14,7 @@
  *
  * This replaces the old .github/actions/npm-public rewrite-at-CI step: the
  * lockfiles now ship clean and CI just runs `--check` before a frozen install.
- * Adapted from mangrove's scripts/strip-bun-lock-proxy.ts (extended to the four
+ * Adapted from mangrove's scripts/strip-bun-lock-proxy.ts (extended to the
  * docs-factory workspaces).
  *
  * Usage:
@@ -33,6 +33,7 @@ const DEFAULT_LOCKS = [
   "architecture/bun.lock",
   "emit/bun.lock",
   "emit/webcomponents/trestle/bun.lock",
+  "packages/content-view/bun.lock",
   "sites/delta-docs/bun.lock",
   "tools/review-feedback/bun.lock",
 ];

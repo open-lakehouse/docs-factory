@@ -131,6 +131,11 @@ export function toEntry(
   };
 }
 
+/** A page's line in /llms.txt: its canonical route, its `.md` twin, its description. */
+export function llmsLine(e) {
+  return `- [${e.title}](${e.canonical}) ([md](${e.twin})): ${e.description}`;
+}
+
 /**
  * Render /llms.txt (pure, for testing). `entries` are toEntry() records. Docs group
  * by Diátaxis quadrant (from their identity/meta); blogs go under a Blog section.
@@ -157,7 +162,7 @@ export function renderLlmsIndex(
   const blog = [];
 
   for (const e of entries) {
-    const line = `- [${e.title}](${e.canonical}) ([md](${e.twin})): ${e.description}`;
+    const line = llmsLine(e);
     if (e.identity.area === "blogs") blog.push(line);
     else if (e.diataxis && e.diataxis in bySection) bySection[e.diataxis].push(line);
   }

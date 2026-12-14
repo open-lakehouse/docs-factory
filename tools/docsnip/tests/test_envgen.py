@@ -195,6 +195,7 @@ def test_fix_projects_nodes_edges_and_facts(tmp_path):
         "files": [],
         "deploy": [],
         "deploy-setup": None,
+        "minted-env": [],
     }
     assert envgen.check(root) == []
     assert envgen.fix(root) == []  # idempotent
@@ -492,9 +493,21 @@ def test_a_hosted_environment_ships_its_recipe_but_no_sensitive_file(tmp_path):
     plan["files"] = [
         {"path": "compose.yaml", "sensitive": False},
         {
-            "path": "modules/unity-catalog/secrets/hibernate.properties",
+            "path": "modules/unity-catalog-oss/secrets/hibernate.properties",
             "sensitive": True,
         },
     ]
     root = _repo(tmp_path, plan=plan)
     assert envgen.runtime_files(root, "uc-aws", plan) == ["compose.yaml", "env.toml"]
+
+
+def test_facts_list_the_required_secrets_a_reader_can_mint():
+    plan = {
+        **_PLAN,
+        "secrets": [
+            {"name": "OPENAI_API_KEY"},
+            {"name": "KEK", "required": True, "minted": True},
+            {"name": "TOKEN", "required": True},
+        ],
+    }
+    assert envgen.facts(plan)["minted-env"] == ["KEK"]

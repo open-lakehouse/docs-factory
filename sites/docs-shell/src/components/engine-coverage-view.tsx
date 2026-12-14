@@ -3,9 +3,9 @@
 // and script behind them, and a hub grid of engines × groups. A docs table or
 // asset rollup (`tableReports`) renders as one such matrix on its own.
 //
-// site/src/components/ and sites/docs-shell/src/components/ hold byte-identical
-// copies of this file and engine-coverage.css;
-// site/src/components/engine-coverage-view.test.ts fails when they differ.
+// The review app renders @open-lakehouse/content-view's copy
+// (packages/content-view/src/coverage/view.tsx), which maps host-neutral links;
+// this one takes resolved URLs. engine-coverage.css is shared byte for byte.
 import { Fragment, useEffect, useRef, useState } from "react";
 import "./engine-coverage.css";
 

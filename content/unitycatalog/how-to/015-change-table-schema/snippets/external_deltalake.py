@@ -3,7 +3,7 @@
 # dependencies = [
 #   "deltalake==1.6.6",
 #   "pyarrow>=18",
-#   "unitycatalog-client==0.7.0",
+#   "unitycatalog-client==0.8.0",
 #   "duckdb==2.0.0",
 #   "pyspark==4.1.0",
 # ]
@@ -173,8 +173,8 @@ def _create_managed_table() -> str:
         SparkSession.builder.appName("external-deltalake-seed")
         .config(
             "spark.jars.packages",
-            "io.unitycatalog:unitycatalog-spark_4.1_2.13:0.7.0,"
-            "io.delta:delta-spark_4.1_2.13:4.3.1",
+            "io.unitycatalog:unitycatalog-spark_4.1_2.13:0.8.0,"
+            "io.delta:delta-spark_4.1_2.13:4.4.1",
         )
         .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension")
         .config(

@@ -125,7 +125,7 @@ the schema you pass.
 
 :::note
 The privileges on this page come from the server's source
-([`FunctionService.java`](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/server/src/main/java/io/unitycatalog/server/service/FunctionService.java))
+([`FunctionService.java`](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/server/src/main/java/io/unitycatalog/server/service/FunctionService.java))
 and haven't been tested against a server with authorization enabled
 ([#282](https://github.com/open-lakehouse/docs-factory/issues/282)).
 :::
@@ -216,7 +216,7 @@ new `function_id`, and the client that replaced it runs the new body.
 A replace isn't atomic. If the create fails after the delete, no function is
 left under the name. For example, the server stores a comment of at most
 65,535 characters
-([`FunctionInfoDAO.java`](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/server/src/main/java/io/unitycatalog/server/persist/dao/FunctionInfoDAO.java#L35)),
+([`FunctionInfoDAO.java`](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/server/src/main/java/io/unitycatalog/server/persist/dao/FunctionInfoDAO.java#L35)),
 so a replace with a 70,000-character docstring fails with HTTP 500 and the
 original is gone. Register the function again to
 restore it.
@@ -233,7 +233,7 @@ cache. In each application that already ran the function, clear the cache:
 
 **Required privileges:** those for viewing, deleting, and registering a
 function. The client gets, deletes, then creates the function
-([`client.py`](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/ai/core/src/unitycatalog/ai/core/client.py)),
+([`client.py`](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/ai/core/src/unitycatalog/ai/core/client.py)),
 so a replace needs all three.
 
 ## Delete a function

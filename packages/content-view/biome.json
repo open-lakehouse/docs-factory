@@ -1,0 +1,15 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+  "root": false,
+  "extends": "//",
+  "files": {
+    "includes": ["**", "!test/fixtures/**"]
+  },
+  "overrides": [
+    {
+      "includes": ["src/coverage/coverage.css"],
+      "formatter": { "enabled": false },
+      "linter": { "enabled": false }
+    }
+  ]
+}

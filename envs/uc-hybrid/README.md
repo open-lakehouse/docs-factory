@@ -9,16 +9,16 @@ runs from anywhere and is safe to re-run. The services, their routes and address
 ```mermaid
 flowchart LR
     n0(["<b>Clients</b>"]):::clients
-    n3["<b>Unity Catalog</b><br/>data catalog"]:::component
+    n3["<b>Unity Catalog (OSS)</b><br/>data catalog"]:::component
     subgraph cloud0["Hosted"]
         n1["<b>Amazon S3</b><br/>object store"]:::external
     end
-    subgraph cloud1["neon"]
+    subgraph cloud1["Neon"]
         n2["<b>Hosted Postgres</b><br/>relational db"]:::external
     end
     n0 -->|":8080"| n3
-    n3 -->|"PostgreSQL: unitycatalog"| n2
-    n3 -->|"S3: unity"| n1
+    n3 -->|"PostgreSQL: unitycatalog · token"| n2
+    n3 -->|"S3: unity · token"| n1
     classDef clients fill:#f1f5f9,stroke:#64748b
     classDef gateway fill:#ede9fe,stroke:#7c3aed
     classDef component fill:#eff6ff,stroke:#2563eb
@@ -60,7 +60,24 @@ bash deploy/hosted-postgres-databases.sh
 
 ## Configure
 
-### 4. Supply the hosted resources' secrets
+### 4. Set Unity Catalog's credential encryption key (`unity-catalog-oss`)
+
+Unity Catalog seals the secrets of the storage credentials it stores (an S3-compatible store's
+keys) with a key read from `UC_SERVER_CREDENTIAL_ENCRYPTION_KEY` in the environment of the
+process that starts the stack. Compose passes it through to the server, and it is never written
+into this directory. When the server registers an S3-compatible store, the stack doesn't start
+without it. The key is 32 random bytes, base64. Generate one once and keep it: secrets sealed
+under one can't be read with another.
+
+```sh
+export UC_SERVER_CREDENTIAL_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+```
+
+`trestle up` generates one the first time and keeps it in this machine's keychain. To set your
+own (`<target>` is the workspace or environment, as for any `trestle var set`):
+`openssl rand -base64 32 | trestle var set <target> --secret UC_SERVER_CREDENTIAL_ENCRYPTION_KEY`.
+
+### 5. Supply the hosted resources' secrets
 
 The hosted resources read `AWS_ACCESS_KEY_ID`, `AWS_ENDPOINT_URL`, `AWS_SECRET_ACCESS_KEY`, `PGHOST`, `PGPASSWORD`, `PGUSER`. Set them in `secrets.env` beside `env.toml` (git-ignored; the scripts above save what they create there) or export them, then render again so the stack picks them up:
 
@@ -70,7 +87,7 @@ trestle env render .
 
 ## Start
 
-### 5. Start the stack
+### 6. Start the stack
 
 Start every service and wait until each one is healthy:
 

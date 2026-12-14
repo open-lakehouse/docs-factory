@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = [
 #   "docsnip",
-#   "unitycatalog-client==0.7.0",
+#   "unitycatalog-client==0.8.0",
 #   "deltalake==1.6.6",
 #   "pyarrow>=18",
 # ]
@@ -63,6 +63,8 @@ UC_API = os.environ.get("UC_BASE_URL", "http://localhost:8080/api/2.1/unity-cata
 # external_deltalake.py's `register-events` region names this path for the reader.
 DOCS_ROOT = "/tmp/uc-docs"
 EVENTS = f"{DOCS_ROOT}/order_events"
+# The server checks commit files under managed storage, so it must see them.
+MANAGED_ROOT = os.environ.get("UC_DOCS_ROOT", DOCS_ROOT)
 TABLES = f"{UC_API}/delta/v1/catalogs/warehouse/schemas/sales/tables"
 ERROR_MARKERS = ("SQLSTATE", "Exception", "Error in query")
 REGION_RE = re.compile(r"# --8<-- \[start:([\w-]+)\]\n(.*?)# --8<-- \[end:\1\]", re.S)
@@ -78,7 +80,7 @@ async def _reset_catalog(create: bool) -> None:
         if create:
             await catalogs.create_catalog(
                 CreateCatalog(
-                    name="warehouse", storage_root=f"file://{DOCS_ROOT}/managed"
+                    name="warehouse", storage_root=f"file://{MANAGED_ROOT}/managed"
                 )
             )
 

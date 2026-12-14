@@ -30,7 +30,7 @@ Unity Catalog client and [obstore](https://developmentseed.org/obstore/), a
 Python library for object storage and local files:
 
 ```bash
-uv run --with unitycatalog-client==0.7.0 --with obstore==0.11.1 python -m asyncio
+uv run --with unitycatalog-client==0.8.0 --with obstore==0.11.1 python -m asyncio
 ```
 
 Enter each of the following snippets in it, in order.

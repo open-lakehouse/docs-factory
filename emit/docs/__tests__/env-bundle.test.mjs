@@ -65,8 +65,10 @@ test("environments.json lists each stack's archive and exact commands", () => {
   expect(index.version).toBe(2);
   const aws = index.environments.find((e) => e.key === "uc-aws/compose.yaml");
   expect(aws.archive).toBe("https://docs.example.io/env/uc-aws.tar.gz");
-  expect(aws.start.slice(0, 3)).toEqual([
+  // A minted secret is exported before the stack starts, keeping one already set.
+  expect(aws.start.slice(0, 4)).toEqual([
     "curl -fsSL https://docs.example.io/env/uc-aws.tar.gz | tar -xz",
+    `export UC_SERVER_CREDENTIAL_ENCRYPTION_KEY="\${UC_SERVER_CREDENTIAL_ENCRYPTION_KEY:-$(openssl rand -base64 32)}"`,
     "cd uc-docs-env/uc-aws && docker compose up -d --wait",
     "export AWS_ALLOW_HTTP=true",
   ]);
@@ -76,6 +78,7 @@ test("environments.json lists each stack's archive and exact commands", () => {
   expect(base.start[0]).toBe(
     "curl -fsSL https://docs.example.io/env/unitycatalog.tar.gz | tar -xz",
   );
+  // The H2 server mints no secret.
   expect(base.start[1]).toBe("cd uc-docs-env/unitycatalog && docker compose up -d --wait");
 });
 

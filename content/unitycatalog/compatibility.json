@@ -148,7 +148,7 @@
     {
       "key": "datafusion-rust",
       "label": "DataFusion · Rust",
-      "version": "55.1",
+      "version": "55.3",
       "package": "datafusion",
       "model": "datafusion",
       "via": null,
@@ -161,7 +161,7 @@
     {
       "key": "cli",
       "label": "uc CLI",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "package": null,
       "model": "unityCatalogCli",
       "via": null,
@@ -172,7 +172,7 @@
     {
       "key": "python-sdk",
       "label": "Python SDK",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "package": "unitycatalog-client",
       "model": "unityCatalogPythonSdk",
       "via": null,
@@ -183,7 +183,7 @@
     {
       "key": "java-sdk",
       "label": "Java SDK",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "package": null,
       "model": "unityCatalogJavaSdk",
       "via": null,
@@ -5299,7 +5299,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "55.1",
+              "version": "55.3",
               "api": "Catalog::list_namespaces",
               "note": null
             }
@@ -5443,7 +5443,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "55.1",
+              "version": "55.3",
               "api": "Catalog::create_namespace",
               "note": null
             }
@@ -5620,7 +5620,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "55.1",
+              "version": "55.3",
               "api": "Catalog::drop_namespace",
               "note": null
             }
@@ -5803,7 +5803,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "55.1",
+              "version": "55.3",
               "api": "CREATE TABLE",
               "note": null
             },
@@ -5818,7 +5818,7 @@
               "ready": false,
               "works": true,
               "fails": null,
-              "version": "55.1",
+              "version": "55.3",
               "api": "DataFusion CREATE TABLE",
               "note": null
             }
@@ -5965,7 +5965,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "55.1",
+              "version": "55.3",
               "api": "INSERT INTO",
               "note": null
             },
@@ -5980,7 +5980,7 @@
               "ready": false,
               "works": true,
               "fails": null,
-              "version": "55.1",
+              "version": "55.3",
               "api": "DataFusion INSERT INTO",
               "note": null
             }
@@ -6163,7 +6163,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "55.1",
+              "version": "55.3",
               "api": "SELECT",
               "note": null
             },
@@ -6178,7 +6178,7 @@
               "ready": false,
               "works": true,
               "fails": null,
-              "version": "55.1",
+              "version": "55.3",
               "api": "DataFusion SELECT",
               "note": null
             }
@@ -6325,7 +6325,7 @@
               "ready": true,
               "works": false,
               "fails": "UPDATE not supported",
-              "version": "55.1",
+              "version": "55.3",
               "api": null,
               "note": null
             }
@@ -6472,7 +6472,7 @@
               "ready": true,
               "works": false,
               "fails": "DELETE not supported",
-              "version": "55.1",
+              "version": "55.3",
               "api": null,
               "note": null
             }
@@ -6700,7 +6700,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "55.1",
+              "version": "55.3",
               "api": "Catalog::rename_table",
               "note": null
             }
@@ -6989,7 +6989,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "55.1",
+              "version": "55.3",
               "api": "Catalog::drop_table",
               "note": null
             }
@@ -9160,7 +9160,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "CatalogsApi.create_catalog",
               "note": null
             }
@@ -9250,7 +9250,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "CatalogsApi.list_catalogs",
               "note": null
             }
@@ -9340,7 +9340,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "CatalogsApi.update_catalog",
               "note": null
             }
@@ -9408,7 +9408,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "CatalogsApi.delete_catalog(force=True)",
               "note": null
             }
@@ -9498,7 +9498,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "SchemasApi.create_schema",
               "note": null
             }
@@ -9588,7 +9588,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "SchemasApi.list_schemas",
               "note": null
             }
@@ -9656,7 +9656,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "SchemasApi.update_schema",
               "note": null
             }
@@ -9724,7 +9724,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "SchemasApi.delete_schema",
               "note": null
             }
@@ -9807,7 +9807,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "TablesApi.create_table",
               "note": null
             },
@@ -9822,7 +9822,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "TablesApi.create_table",
               "note": null
             }
@@ -9912,7 +9912,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "TablesApi.create_table",
               "note": null
             }
@@ -9995,7 +9995,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "TablesApi.get_table",
               "note": null
             },
@@ -10010,7 +10010,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "TablesApi.get_table",
               "note": null
             },
@@ -10025,7 +10025,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "TablesApi.get_table",
               "note": null
             }
@@ -10130,7 +10130,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "DeltaTable(storage_location)",
               "note": "with deltalake"
             }
@@ -10259,7 +10259,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "TablesApi.delete_table",
               "note": null
             },
@@ -10274,7 +10274,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "TablesApi.delete_table",
               "note": null
             },
@@ -10289,7 +10289,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "TablesApi.delete_table",
               "note": null
             }
@@ -10357,7 +10357,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "VolumesApi.create_volume",
               "note": null
             },
@@ -10372,7 +10372,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "VolumesApi.create_volume",
               "note": null
             }
@@ -10455,7 +10455,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "VolumesApi.create_volume",
               "note": null
             },
@@ -10470,7 +10470,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "VolumesApi.create_volume",
               "note": null
             }
@@ -10538,7 +10538,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "VolumesApi.get_volume",
               "note": null
             },
@@ -10553,7 +10553,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "VolumesApi.get_volume",
               "note": null
             }
@@ -10621,7 +10621,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": null,
               "note": "on local storage, from the volume's location"
             }
@@ -10689,7 +10689,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "VolumesApi.update_volume",
               "note": null
             }
@@ -10757,7 +10757,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "VolumesApi.delete_volume",
               "note": null
             }
@@ -10825,7 +10825,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "CredentialsApi.create_credential",
               "note": null
             }
@@ -10893,7 +10893,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "CredentialsApi.update_credential",
               "note": null
             }
@@ -10961,7 +10961,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "ExternalLocationsApi.create_external_location",
               "note": null
             }
@@ -11029,7 +11029,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "ExternalLocationsApi.update_external_location",
               "note": null
             }
@@ -11097,7 +11097,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": null,
               "note": null
             }
@@ -11165,7 +11165,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": null,
               "note": null
             }
@@ -11233,7 +11233,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "CatalogsApi.create_catalog(storage_root=)",
               "note": null
             }
@@ -11300,7 +11300,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "generate_temporary_table_credentials",
               "note": null
             }
@@ -11367,7 +11367,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "generate_temporary_volume_credentials",
               "note": null
             },
@@ -11382,7 +11382,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "generate_temporary_volume_credentials",
               "note": null
             },
@@ -11397,7 +11397,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "generate_temporary_volume_credentials",
               "note": null
             }
@@ -11464,7 +11464,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "generate_temporary_model_version_credentials",
               "note": null
             }
@@ -11531,7 +11531,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "generate_temporary_path_credentials",
               "note": null
             },
@@ -11546,7 +11546,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "generate_temporary_path_credentials",
               "note": null
             }
@@ -11592,7 +11592,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": null,
               "note": "with obstore"
             }
@@ -11638,7 +11638,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": null,
               "note": "with obstore"
             }
@@ -12807,7 +12807,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "ModelVersionsApi.get_model_version",
               "note": null
             }
@@ -12958,7 +12958,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "RegisteredModelsApi.update_registered_model",
               "note": null
             }
@@ -13048,7 +13048,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "UpdateRegisteredModel(new_name=...)",
               "note": null
             }
@@ -13138,7 +13138,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "ModelVersionsApi.delete_model_version",
               "note": null
             }
@@ -13228,7 +13228,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "RegisteredModelsApi.delete_registered_model",
               "note": null
             }
@@ -13618,7 +13618,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "create_table",
               "note": null
             }
@@ -13686,7 +13686,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "list_tables",
               "note": null
             }
@@ -13754,7 +13754,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "get_table",
               "note": null
             }
@@ -14155,7 +14155,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "delete_table",
               "note": null
             }
@@ -14238,7 +14238,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "create_table",
               "note": null
             }
@@ -14306,7 +14306,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "list_tables",
               "note": null
             }
@@ -14389,7 +14389,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "get_table",
               "note": null
             }
@@ -14686,7 +14686,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.7.0",
+              "version": "0.8.0",
               "api": "delete_table",
               "note": null
             }

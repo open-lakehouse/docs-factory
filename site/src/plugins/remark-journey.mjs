@@ -7,7 +7,7 @@ const IMPORT_SOURCE = "@/components/journey";
 
 // Steps are authored `###`; the docs-site emit promotes a journey with no `##`
 // above it to `##`, so the first heading sets the step depth.
-function splitSteps(children) {
+export function splitSteps(children) {
   const depth = children.find((n) => n.type === "heading")?.depth ?? 3;
   const steps = [];
   let current = null;

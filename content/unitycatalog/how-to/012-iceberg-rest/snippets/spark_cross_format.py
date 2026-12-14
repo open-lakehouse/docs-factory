@@ -27,9 +27,9 @@ PYSPARK_SUBMIT_ARGS="--repositories <mirror-url> pyspark-shell" first.
 from pyspark.sql import SparkSession
 
 PACKAGES = [
-    "io.unitycatalog:unitycatalog-spark_4.1_2.13:0.7.0",
-    "io.delta:delta-spark_4.1_2.13:4.3.1",
-    "org.apache.hadoop:hadoop-aws:3.4.2",
+    "io.unitycatalog:unitycatalog-spark_4.1_2.13:0.8.0",
+    "io.delta:delta-spark_4.1_2.13:4.4.1",
+    "org.apache.hadoop:hadoop-aws:3.4.3",
     "org.apache.iceberg:iceberg-spark-runtime-4.1_2.13:1.11.0",
     "org.apache.iceberg:iceberg-aws-bundle:1.11.0",
 ]

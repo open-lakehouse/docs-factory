@@ -59,7 +59,7 @@ Start the Spark SQL shell with Delta Lake and the Unity Catalog connector:
 Start Python with PySpark and the Unity Catalog client:
 
 ```bash
-uv run --with pyspark==4.1.0 --with unitycatalog-client==0.7.0 python
+uv run --with pyspark==4.1.0 --with unitycatalog-client==0.8.0 python
 ```
 
 Then start a Spark session that knows your catalog:
@@ -73,7 +73,7 @@ deltalake changes external tables only. Start Python with it and the Unity
 Catalog client:
 
 ```bash
-uv run --with deltalake==1.6.6 --with unitycatalog-client==0.7.0 python -m asyncio
+uv run --with deltalake==1.6.6 --with unitycatalog-client==0.8.0 python -m asyncio
 ```
 
 The external-table examples change `warehouse.sales.order_events`. To follow

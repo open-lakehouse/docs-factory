@@ -3,7 +3,7 @@
 # dependencies = [
 #   "mlflow==3.17.0",
 #   "boto3==1.43.114",
-#   "unitycatalog-client==0.7.0",
+#   "unitycatalog-client==0.8.0",
 #   "scikit-learn==1.9.1",
 # ]
 #
@@ -30,6 +30,7 @@ and `latest`, tags, renaming, and search filters.
 
 Start the environment from `uc-docs-env/uc-mlflow`:
 
+    export MLFLOW_CRYPTO_KEK_PASSPHRASE="${MLFLOW_CRYPTO_KEK_PASSPHRASE:-$(openssl rand -base64 32)}"
     docker compose up -d --wait
 
 Then run this script:

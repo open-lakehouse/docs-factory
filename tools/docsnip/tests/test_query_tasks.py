@@ -58,7 +58,7 @@ def test_explain_its_components(idx):
         "envoy": ("envoy", None),
         "postgres": ("postgresql", None),
         "rustfs": ("rustfs", "lakehouse.objectStorage"),
-        "unity-catalog": ("unityCatalogServer", "lakehouse.catalog"),
+        "unity-catalog-oss": ("unityCatalogServer", "lakehouse.catalog"),
     }
     assert {c["id"]: c["status"] for c in answer["concepts"]} == {
         "lakehouse.catalog": "full",

@@ -4,7 +4,7 @@
 
 # --8<-- [start:launch]
 uvx --from pyspark==4.1.0 spark-sql \
-  --packages io.unitycatalog:unitycatalog-spark_4.1_2.13:0.7.0,io.delta:delta-spark_4.1_2.13:4.3.1 \
+  --packages io.unitycatalog:unitycatalog-spark_4.1_2.13:0.8.0,io.delta:delta-spark_4.1_2.13:4.4.1 \
   --conf spark.sql.extensions=io.delta.sql.DeltaSparkSessionExtension \
   --conf spark.sql.catalog.spark_catalog=org.apache.spark.sql.delta.catalog.DeltaCatalog \
   --conf spark.sql.catalog.warehouse=io.unitycatalog.spark.UCSingleCatalog \

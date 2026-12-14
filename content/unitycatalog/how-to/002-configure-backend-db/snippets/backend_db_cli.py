@@ -58,7 +58,7 @@ def check_production_config() -> None:
         capture_output=True,
     )
     page = properties(HERE.parent / "hibernate.properties")
-    local = properties(ENV / "modules/unity-catalog/secrets/hibernate.properties")
+    local = properties(ENV / "modules/unity-catalog-oss/secrets/hibernate.properties")
     assert page.keys() == local.keys(), page.keys() ^ local.keys()
     assert page["hibernate.connection.url"].split("?")[0].endswith("/unitycatalog")
     assert page["hibernate.connection.username"] == "unitycatalog"

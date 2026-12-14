@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["docsnip", "pyspark==4.1.0", "unitycatalog-client==0.7.0"]
+# dependencies = ["docsnip", "pyspark==4.1.0", "unitycatalog-client==0.8.0"]
 #
 # [tool.uv.sources]
 # docsnip = { path = "../../../../../tools/docsnip", editable = true }
@@ -57,8 +57,8 @@ if __name__ == "__main__":
         SparkSession.builder.appName("change-schema-cli")
         .config(
             "spark.jars.packages",
-            "io.unitycatalog:unitycatalog-spark_4.1_2.13:0.7.0,"
-            "io.delta:delta-spark_4.1_2.13:4.3.1",
+            "io.unitycatalog:unitycatalog-spark_4.1_2.13:0.8.0,"
+            "io.delta:delta-spark_4.1_2.13:4.4.1",
         )
         .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension")
         .config(

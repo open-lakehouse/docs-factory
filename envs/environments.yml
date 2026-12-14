@@ -17,22 +17,22 @@
 # environments.generated.json.
 environments:
   unitycatalog/compose.yaml:
-    title: Unity Catalog 0.7.0
+    title: Unity Catalog 0.8.0
     generated: unitycatalog
 
   uc-aws/compose.yaml:
-    title: Unity Catalog 0.7.0 with simulated S3 and PostgreSQL
+    title: Unity Catalog 0.8.0 with simulated S3 and PostgreSQL
     guide: how-to/run-local-server#start-the-server-with-simulated-s3
     generated: uc-aws
 
   uc-mlflow/compose.yaml:
-    title: Unity Catalog 0.7.0 with MLflow, simulated S3, and PostgreSQL
+    title: Unity Catalog 0.8.0 with MLflow, simulated S3, and PostgreSQL
     generated: uc-mlflow
 
   uc-local/compose.yaml:
-    title: Unity Catalog 0.7.0 with PostgreSQL and RustFS on one machine
+    title: Unity Catalog 0.8.0 with PostgreSQL and RustFS on one machine
     generated: uc-local
 
   uc-hybrid/compose.yaml:
-    title: Unity Catalog 0.7.0 with hosted PostgreSQL and S3-compatible storage
+    title: Unity Catalog 0.8.0 with hosted PostgreSQL and S3-compatible storage
     generated: uc-hybrid

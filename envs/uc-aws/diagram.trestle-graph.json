@@ -2,7 +2,7 @@
   "format": "trestle-graph",
   "version": 1,
   "generator": "docs-factory",
-  "title": "Unity Catalog 0.7.0 with simulated S3 and PostgreSQL",
+  "title": "Unity Catalog 0.8.0 with simulated S3 and PostgreSQL",
   "graph": {
     "nodes": [
       {
@@ -37,14 +37,14 @@
             "protocols": [],
             "exposes": [
               {
-                "module": "unity-catalog",
+                "module": "unity-catalog-oss",
                 "endpoint": "rest",
                 "kind": "api",
                 "prefix": "/api/2.1/unity-catalog",
                 "gated": false
               },
               {
-                "module": "unity-catalog",
+                "module": "unity-catalog-oss",
                 "endpoint": "rest_alias",
                 "kind": "api",
                 "prefix": "/unity-catalog",
@@ -92,7 +92,7 @@
             "resource": "relational_db",
             "name": "unitycatalog",
             "consumers": [
-              "unity-catalog"
+              "unity-catalog-oss"
             ]
           }
         ],
@@ -109,7 +109,7 @@
         "model": "rustfs",
         "kind": "component",
         "display_name": "RustFS",
-        "summary": "Self-hosted S3-compatible object store with STS; answers the AWS S3/STS hostnames in-network.",
+        "summary": "Self-hosted S3-compatible object store with STS; can also answer the AWS S3/STS hostnames in-network.",
         "category": "storage",
         "role": "object_store",
         "placement": "container:rustfs",
@@ -123,7 +123,7 @@
             "resource": "object_store",
             "name": "amzn-s3-demo-bucket",
             "consumers": [
-              "unity-catalog"
+              "unity-catalog-oss"
             ]
           }
         ],
@@ -136,15 +136,16 @@
         ]
       },
       {
-        "id": "unity-catalog",
+        "id": "unity-catalog-oss",
         "model": "unityCatalogServer",
         "kind": "component",
-        "display_name": "Unity Catalog",
-        "summary": "Open-source Unity Catalog server; Databricks-shaped REST API.",
+        "display_name": "Unity Catalog (OSS)",
+        "summary": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API.",
         "category": "catalog",
         "role": "data_catalog",
         "placement": "container:unitycatalog",
         "cloud": null,
+        "api": "unity-catalog",
         "surfaces": [],
         "offers": [],
         "provisions": [],
@@ -168,9 +169,9 @@
       },
       {
         "kind": "route",
-        "key": "route:envoy→unity-catalog:8080",
+        "key": "route:envoy→unity-catalog-oss:8080",
         "from": "envoy",
-        "to": "unity-catalog",
+        "to": "unity-catalog-oss",
         "host_port": 8080,
         "gated": false
       },
@@ -184,8 +185,8 @@
       },
       {
         "kind": "uses",
-        "key": "uses:unity-catalog→postgres:relational_db",
-        "from": "unity-catalog",
+        "key": "uses:unity-catalog-oss→postgres:relational_db",
+        "from": "unity-catalog-oss",
         "to": "postgres",
         "role": "relational_db",
         "protocol": "PostgreSQL",
@@ -195,8 +196,8 @@
       },
       {
         "kind": "uses",
-        "key": "uses:unity-catalog→rustfs:object_store",
-        "from": "unity-catalog",
+        "key": "uses:unity-catalog-oss→rustfs:object_store",
+        "from": "unity-catalog-oss",
         "to": "rustfs",
         "role": "object_store",
         "protocol": "S3",
@@ -224,20 +225,28 @@
     "modules/rustfs/compose.yaml",
     "modules/rustfs/.env/rustfs.env",
     "modules/rustfs/sts_shim.py",
-    "modules/unity-catalog/compose.yaml",
-    "modules/unity-catalog/secrets/server.properties",
-    "modules/unity-catalog/secrets/hibernate.properties"
+    "modules/unity-catalog-oss/compose.yaml",
+    "modules/unity-catalog-oss/secrets/server.properties",
+    "modules/unity-catalog-oss/secrets/hibernate.properties"
   ],
   "deploy": [
     {
       "order": 1,
+      "phase": "configure",
+      "module": "unity-catalog-oss",
+      "id": "credential-key",
+      "title": "Set Unity Catalog's credential encryption key",
+      "instructions": "Unity Catalog seals the secrets of the storage credentials it stores (an S3-compatible store's\nkeys) with a key read from `UC_SERVER_CREDENTIAL_ENCRYPTION_KEY` in the environment of the\nprocess that starts the stack. Compose passes it through to the server, and it is never written\ninto this directory. When the server registers an S3-compatible store, the stack doesn't start\nwithout it. The key is 32 random bytes, base64. Generate one once and keep it: secrets sealed\nunder one can't be read with another.\n\n```sh\nexport UC_SERVER_CREDENTIAL_ENCRYPTION_KEY=\"$(openssl rand -base64 32)\"\n```\n\n`trestle up` generates one the first time and keeps it in this machine's keychain. To set your\nown (`<target>` is the workspace or environment, as for any `trestle var set`):\n`openssl rand -base64 32 | trestle var set <target> --secret UC_SERVER_CREDENTIAL_ENCRYPTION_KEY`."
+    },
+    {
+      "order": 2,
       "phase": "configure",
       "id": "local-credentials",
       "title": "Set the services' own credentials",
       "instructions": "The services the stack runs use these credentials. Unless `secrets.env` sets them, they are fixed development values, the same in every environment.\n\n| Credential | Name in `secrets.env` |\n| --- | --- |\n| Postgres superuser password | `LOCAL_POSTGRES_PASSWORD` |\n| RustFS root access key | `LOCAL_RUSTFS_ACCESS_KEY` |\n| RustFS root secret key | `LOCAL_RUSTFS_SECRET_KEY` |\n\nTo replace them with random ones, add them to `secrets.env` and render again. Rendering writes each value into every file that uses it (`.env`, `modules/*/.env/`, `modules/*/secrets/`):\n\n```bash\ncat >> secrets.env <<EOF\nLOCAL_POSTGRES_PASSWORD=$(openssl rand -hex 32)\nLOCAL_RUSTFS_ACCESS_KEY=$(openssl rand -hex 10)\nLOCAL_RUSTFS_SECRET_KEY=$(openssl rand -hex 20)\nEOF\ntrestle env render .\n```\n\nDo this before the first start. Services keep the credentials they first started with in their persisted data (under the data root, `.data/` by default), so a later change also needs that data removed, or the credential changed inside the service."
     },
     {
-      "order": 2,
+      "order": 3,
       "phase": "start",
       "id": "up",
       "title": "Start the stack",

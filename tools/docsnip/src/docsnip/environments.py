@@ -66,6 +66,7 @@ def load(repo_root: Path) -> dict[str, Environment]:
                 "files",
                 "deploy",
                 "deploy-setup",
+                "minted-env",
             }
             if derived_keys & entry.keys():
                 raise ValueError(

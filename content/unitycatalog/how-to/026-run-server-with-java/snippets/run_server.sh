@@ -4,7 +4,8 @@
 
 # --8<-- [start:start]
 mkdir -p uc-server && cd uc-server
-jbang io.unitycatalog:unitycatalog-server:0.8.0 --port 8080
+jbang --main io.unitycatalog.server.UnityCatalogServer \
+  io.unitycatalog:unitycatalog-server:0.8.0 --port 8080
 # --8<-- [end:start]
 
 # --8<-- [start:check]
@@ -22,5 +23,7 @@ cat > etc/conf/hibernate.properties <<'EOF'
 hibernate.connection.driver_class=org.h2.Driver
 hibernate.connection.url=jdbc:h2:file:./etc/db/h2db;DB_CLOSE_DELAY=-1
 EOF
-jbang io.unitycatalog:unitycatalog-server:0.8.0 --upgrade-schema
+touch etc/conf/server.properties
+jbang --main io.unitycatalog.server.UnityCatalogServer \
+  io.unitycatalog:unitycatalog-server:0.8.0 --upgrade-schema
 # --8<-- [end:persist]

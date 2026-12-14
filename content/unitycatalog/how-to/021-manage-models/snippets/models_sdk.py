@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["unitycatalog-client==0.7.0"]
+# dependencies = ["unitycatalog-client==0.8.0"]
 #
 # [tool.docs-factory]
 # compose = "../../../../../envs/uc-mlflow/compose.yaml"

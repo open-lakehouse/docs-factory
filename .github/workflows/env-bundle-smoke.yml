@@ -47,7 +47,13 @@ jobs:
           cp content/unitycatalog/how-to/009-configure-aws-storage/snippets/aws_storage.py "$RUNNER_TEMP/reader/"
       - name: Start uc-aws from the bundle
         working-directory: ${{ runner.temp }}/reader/uc-docs-env/uc-aws
-        run: docker compose up -d --wait
+        # The bundle's README has the reader export the credential key first.
+        run: |
+          UC_SERVER_CREDENTIAL_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+          echo "::add-mask::$UC_SERVER_CREDENTIAL_ENCRYPTION_KEY"
+          echo "UC_SERVER_CREDENTIAL_ENCRYPTION_KEY=$UC_SERVER_CREDENTIAL_ENCRYPTION_KEY" >> "$GITHUB_ENV"
+          export UC_SERVER_CREDENTIAL_ENCRYPTION_KEY
+          docker compose up -d --wait
       - name: Run a page's script with the reader's exports
         working-directory: ${{ runner.temp }}/reader
         run: |

@@ -78,7 +78,7 @@ export default {
   // search; `hint` is the few words the API switcher shows.
   api: {
     repo: "unitycatalog/unitycatalog",
-    ref: "v0.7.0",
+    ref: "v0.8.0",
     default: "catalog",
     specs: [
       {

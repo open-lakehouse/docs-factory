@@ -64,7 +64,7 @@ confirmed, and *archived* means the project no longer ships.
 | Ladybug | Unity Catalog REST | LadybugDB | [Unity Catalog extension](https://docs.ladybugdb.com/extensions/attach/unity/) | Maintained | 2026-10-25 |
 | Lance Namespace | Unity Catalog REST | Lance | [Unity Catalog](https://lance.org/format/namespace/supported-catalogs/unity/) | Maintained | 2026-10-25 |
 | OLake Go | Iceberg REST | Datazip | [Iceberg REST catalog writer](https://olake.io/docs/writers/iceberg/catalog/rest/?rest-catalog=unity) | Maintained | 2026-11-25 |
-| CelerData | Unity Catalog REST | CelerData | [Earlier Unity Catalog guide](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/docs/integrations/unity-catalog-celerdata.md) | Unverified | 2026-10-25 |
+| CelerData | Unity Catalog REST | CelerData | [Earlier Unity Catalog guide](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/docs/integrations/unity-catalog-celerdata.md) | Unverified | 2026-10-25 |
 | Kuzu | Unity Catalog REST | None | [Archived repository](https://github.com/kuzudb/kuzu) | Archived | 2026-10-25 |
 
 Notes on individual rows:

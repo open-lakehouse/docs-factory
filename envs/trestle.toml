@@ -1,7 +1,7 @@
 # The Trestle revision that renders the docs environments and the committed
 # catalog snapshot (architecture/dist/trestle-catalog.json): the olai-trestle
-# v0.0.44 release; `just trestle-catalog` installs it.
+# v0.0.48 release; `just trestle-catalog` installs it.
 [trestle]
 git = "https://github.com/open-lakehouse/trestle"
-rev = "13b54d3b8c78b6ec8adbf966b68f6112c11625bb"
+rev = "340989f1f7cab30e58b8f4afdf0f36a655dfd3ef"
 package = "olai-trestle"

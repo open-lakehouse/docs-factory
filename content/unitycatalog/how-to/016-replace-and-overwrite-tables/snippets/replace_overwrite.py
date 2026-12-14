@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pyspark==4.1.0", "unitycatalog-client==0.7.0"]
+# dependencies = ["pyspark==4.1.0", "unitycatalog-client==0.8.0"]
 #
 # [tool.docs-factory]
 # compose = "../../../../../envs/unitycatalog/compose.yaml"
@@ -69,8 +69,8 @@ spark = (
     SparkSession.builder.appName("replace-orders")
     .config(
         "spark.jars.packages",
-        "io.unitycatalog:unitycatalog-spark_4.1_2.13:0.7.0,"
-        "io.delta:delta-spark_4.1_2.13:4.3.1",
+        "io.unitycatalog:unitycatalog-spark_4.1_2.13:0.8.0,"
+        "io.delta:delta-spark_4.1_2.13:4.4.1",
     )
     .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension")
     .config(
@@ -313,8 +313,7 @@ expect_error(
 expect_error(
     f"""CREATE OR REPLACE TABLE sales.orders USING DELTA
         LOCATION 'file://{DOCS_ROOT}/elsewhere' AS SELECT * FROM sales.orders""",
-    "cannot specify 'location' or 'external': only catalog-managed Delta tables "
-    "can be replaced on this path",
+    "CREATE OR REPLACE TABLE with LOCATION is not supported",
 )
 expect_error(
     """CREATE OR REPLACE TABLE sales.orders USING DELTA
@@ -347,17 +346,16 @@ expect_error(
 expect_error(
     f"""CREATE OR REPLACE TABLE sales.ext_orders (a INT, b STRING) USING DELTA
         LOCATION '{external}'""",
-    "cannot specify 'location' or 'external'",
+    "CREATE OR REPLACE TABLE with LOCATION is not supported",
 )
 assert spark.table("sales.ext_orders").columns == ["a"]
 
-# A replacement may turn deletion vectors off (the page says so, without consequences).
-spark.sql("""
-    CREATE OR REPLACE TABLE sales.scratch USING DELTA
-    TBLPROPERTIES ('delta.enableDeletionVectors' = 'false') AS SELECT 1 AS a
-""")
-scratch_props = dict(spark.sql("SHOW TBLPROPERTIES sales.scratch").collect())
-assert scratch_props["delta.enableDeletionVectors"] == "false", scratch_props
+# Nor can it turn deletion vectors off: the server rejects the commit.
+expect_error(
+    """CREATE OR REPLACE TABLE sales.scratch USING DELTA
+       TBLPROPERTIES ('delta.enableDeletionVectors' = 'false') AS SELECT 1 AS a""",
+    "MANAGED table required property 'delta.enableDeletionVectors' must be 'true'",
+)
 
 spark.sql("DROP TABLE sales.ext_orders")
 spark.stop()

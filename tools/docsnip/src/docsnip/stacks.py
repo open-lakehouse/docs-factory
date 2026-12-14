@@ -16,8 +16,10 @@ run that finds another environment up fails and names it.
 
 from __future__ import annotations
 
+import base64
 import dataclasses
 import fcntl
+import hashlib
 import json
 import os
 import subprocess
@@ -80,17 +82,31 @@ class ComposeError(RuntimeError):
     """A ``docker compose`` command failed; carries its command and output."""
 
 
-def _minted_env(compose: Path) -> dict[str, str]:
+# Secrets whose value must be a key, not any string: Unity Catalog refuses to
+# start unless this one is 32 bytes, base64.
+_KEY_SECRETS = frozenset({"UC_SERVER_CREDENTIAL_ENCRYPTION_KEY"})
+
+
+def _minted_value(env: str, name: str) -> str:
+    if name in _KEY_SECRETS:
+        digest = hashlib.sha256(f"docs-factory-{env}:{name}".encode()).digest()
+        return base64.b64encode(digest).decode()
+    return f"docs-factory-{env}"
+
+
+def minted_env(compose: Path) -> dict[str, str]:
     """Values for the secrets a generated stack won't start without, where unset.
 
     Fixed per environment rather than random: what MLflow seals under its key
-    passphrase can't be read after a restart with another one.
+    passphrase, or UC under its credential key, can't be read after a restart
+    with another one. Scripts get them too, as a reader who started the stack
+    has them exported.
     """
     plan = compose.parent / "plan.json"
     if not plan.is_file():
         return {}
     return {
-        secret["name"]: f"docs-factory-{compose.parent.name}"
+        secret["name"]: _minted_value(compose.parent.name, secret["name"])
         for secret in json.loads(plan.read_text()).get("secrets") or []
         if secret.get("required")
         and secret.get("minted")
@@ -111,7 +127,7 @@ def _docker_compose(compose: Path, *args: str, capture: bool = True) -> str:
         stdout=out,
         stderr=subprocess.STDOUT if capture else None,
         text=True,
-        env={**os.environ, **_minted_env(compose)},
+        env={**os.environ, **minted_env(compose)},
     )
     if proc.returncode != 0:
         raise ComposeError(

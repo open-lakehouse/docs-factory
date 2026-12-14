@@ -70,9 +70,9 @@ if __name__ == "__main__":
     try:
         server = _start(workdir)
         home = workdir / "uc-server"
-        # A fresh server starts empty and writes its keys and admin token.
+        # A fresh server starts empty and writes its signing keys.
         assert _catalogs(workdir) == []
-        for name in ("private_key.der", "public_key.der", "key_id.txt", "token.txt"):
+        for name in ("private_key.der", "public_key.der", "key_id.txt"):
             assert (home / "etc/conf" / name).is_file(), name
         run(SCRIPT, "create", cwd=workdir)
         assert _catalogs(workdir) == ["retail"]

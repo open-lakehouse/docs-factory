@@ -39,7 +39,7 @@ Set up the client for your interface:
 Start Python with the SDK:
 
 ```bash
-uv run --with unitycatalog-client==0.7.0 python -m asyncio
+uv run --with unitycatalog-client==0.8.0 python -m asyncio
 ```
 
 ```python file=./snippets/volumes.py start=start:connect end=end:connect

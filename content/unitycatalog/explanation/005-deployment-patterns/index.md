@@ -175,9 +175,9 @@ The server still keeps no catalog state of its own, but it does keep files
 that every replica needs. On start it creates its token-signing keys
 (`public_key.der`, `private_key.der`, `key_id.txt`) in `etc/conf` unless they
 exist
-([`SecurityConfiguration.java`](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/server/src/main/java/io/unitycatalog/server/security/SecurityConfiguration.java)),
+([`SecurityConfiguration.java`](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/server/src/main/java/io/unitycatalog/server/security/SecurityConfiguration.java)),
 and writes `certs.json` and the service token `token.txt` there
-([`SecurityContext.java`](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/server/src/main/java/io/unitycatalog/server/security/SecurityContext.java)).
+([`SecurityContext.java`](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/server/src/main/java/io/unitycatalog/server/security/SecurityContext.java)).
 Every replica has to sign and check tokens with the same keys, and sharing the
 folder isn't enough: a server checks for each key file without coordinating
 with other replicas and writes the three separately, so replicas that start
@@ -186,7 +186,7 @@ set of keys before any replica starts, persist it, and give every replica the
 same copy. Each replica also holds its authorization policy in
 memory and doesn't reload grants made on another replica unless
 `server.authorization.policy-refresh=true` is set
-([Multiple server instances](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/docs/server/auth.md#multiple-server-instances)).
+([Multiple server instances](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/docs/server/auth.md#multiple-server-instances)).
 
 No environment in these docs renders this pattern. The diagram comes from the
 architecture model instead. The database half is the same as in the hybrid

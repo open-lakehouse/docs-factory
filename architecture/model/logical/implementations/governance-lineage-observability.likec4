@@ -33,6 +33,14 @@ model {
     }
   }
   authelia -[realizes]-> lakehouse.governance.authentication "single sign-on at the gateway"
+
+  neonAuth = implementation "Neon Auth" {
+    #service
+
+    description "The managed authentication of a Neon branch: it signs users in and issues the JWTs the branch's functions check."
+    link https://neon.com/docs/auth/overview
+  }
+  neonAuth -[realizes]-> lakehouse.governance.authentication "JWTs the gateway verifies"
   authelia -[realizes]-> lakehouse.governance.authorization "access rules at the gateway" {
     #partial
   }

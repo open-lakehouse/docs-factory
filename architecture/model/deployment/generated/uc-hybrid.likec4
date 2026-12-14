@@ -22,7 +22,7 @@ deployment {
 
     unityCatalogOss = service "unitycatalog" {
       #generated
-      description "Open-source Unity Catalog server; Databricks-shaped REST API."
+      description "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API."
       metadata { trestleModule "unity-catalog-oss" }
       instanceOf unityCatalogServer
     }

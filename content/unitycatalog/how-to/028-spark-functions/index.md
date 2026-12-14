@@ -44,7 +44,7 @@ Create the Spark session. For what each setting does, see
 ```
 
 The same steps work on Spark 4.2, with `pyspark==4.2.0`,
-`io.unitycatalog:unitycatalog-spark_4.2_2.13:0.7.0`, and
+`io.unitycatalog:unitycatalog-spark_4.2_2.13:0.8.0`, and
 `io.delta:delta-spark_4.2_2.13:4.4.1`.
 
 Create the function client:

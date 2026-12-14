@@ -169,7 +169,7 @@ that Spark otherwise fills in:
 - `view_dependencies`: at least one table the definition reads.
 
 From a Python session with the Unity Catalog client
-(`uv run --with unitycatalog-client==0.7.0 python`), in the folder with
+(`uv run --with unitycatalog-client==0.8.0 python`), in the folder with
 `orders_metrics.yaml`, and with no `samples.tpch.orders_metrics` in the
 catalog yet:
 

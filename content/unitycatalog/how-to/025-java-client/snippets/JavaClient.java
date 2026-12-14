@@ -1,7 +1,7 @@
 ///usr/bin/env jbang "$0" "$@" ; exit $?
 // --8<-- [start:deps]
 //JAVA 11+
-//DEPS io.unitycatalog:unitycatalog-client:0.7.0
+//DEPS io.unitycatalog:unitycatalog-client:0.8.0
 // --8<-- [end:deps]
 
 // /// docs-factory

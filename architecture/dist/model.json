@@ -79,63 +79,33 @@
     },
     "relationships": {
       "dependsOn": {
-        "style": {
-          "line": "dashed"
-        }
+        "line": "dashed"
       },
-      "registeredIn": {
-        "style": {}
-      },
+      "registeredIn": {},
       "locatedAt": {
-        "style": {
-          "line": "dashed"
-        }
+        "line": "dashed"
       },
-      "derivedFrom": {
-        "style": {}
-      },
-      "builtOn": {
-        "style": {}
-      },
-      "integrates": {
-        "style": {}
-      },
-      "uses": {
-        "style": {}
-      },
-      "flows": {
-        "style": {}
-      },
+      "derivedFrom": {},
+      "builtOn": {},
+      "integrates": {},
+      "uses": {},
+      "flows": {},
       "realizes": {
-        "style": {
-          "line": "dotted"
-        }
+        "line": "dotted"
       },
-      "specifies": {
-        "style": {}
-      },
+      "specifies": {},
       "implements": {
-        "style": {
-          "line": "dotted"
-        }
+        "line": "dotted"
       },
       "consumes": {
-        "style": {
-          "line": "dashed"
-        }
+        "line": "dashed"
       },
-      "governs": {
-        "style": {}
-      },
+      "governs": {},
       "operatesOn": {
-        "style": {
-          "line": "dashed"
-        }
+        "line": "dashed"
       },
       "appliesTo": {
-        "style": {
-          "line": "dotted"
-        }
+        "line": "dotted"
       }
     },
     "deployments": {
@@ -1457,6 +1427,27 @@
       "title": "Authelia",
       "kind": "implementation",
       "id": "authelia"
+    },
+    "neonAuth": {
+      "notation": "Implementation (software / service)",
+      "style": {
+        "shape": "cylinder",
+        "color": "muted"
+      },
+      "links": [
+        {
+          "url": "https://neon.com/docs/auth/overview"
+        }
+      ],
+      "tags": [
+        "service"
+      ],
+      "description": {
+        "txt": "The managed authentication of a Neon branch: it signs users in and issues the JWTs the branch's functions check."
+      },
+      "title": "Neon Auth",
+      "kind": "implementation",
+      "id": "neonAuth"
     },
     "openPolicyAgent": {
       "metadata": {
@@ -4120,6 +4111,18 @@
       "kind": "realizes",
       "id": "8e8bf1c75e"
     },
+    "f7e4c2ff71": {
+      "line": "dotted",
+      "title": "JWTs the gateway verifies",
+      "source": {
+        "model": "neonAuth"
+      },
+      "target": {
+        "model": "lakehouse.governance.authentication"
+      },
+      "kind": "realizes",
+      "id": "f7e4c2ff71"
+    },
     "1c86176a4f": {
       "line": "dotted",
       "tags": [
@@ -5611,6 +5614,20 @@
           "tags": [
             "partial"
           ]
+        },
+        {
+          "id": "5t0rrj",
+          "parent": null,
+          "source": "neonAuth",
+          "target": "lakehouse",
+          "label": "JWTs the gateway verifies",
+          "relations": [
+            "f7e4c2ff71"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "realizes"
         },
         {
           "id": "1072v40",
@@ -7830,6 +7847,37 @@
           "kind": "implementation"
         },
         {
+          "id": "neonAuth",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [],
+          "outEdges": [
+            "5t0rrj"
+          ],
+          "title": "Neon Auth",
+          "modelRef": "neonAuth",
+          "shape": "cylinder",
+          "color": "muted",
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "description": {
+            "txt": "The managed authentication of a Neon branch: it signs users in and issues the JWTs the branch's functions check."
+          },
+          "tags": [
+            "service"
+          ],
+          "notation": "Implementation (software / service)",
+          "links": [
+            {
+              "url": "https://neon.com/docs/auth/overview"
+            }
+          ],
+          "kind": "implementation"
+        },
+        {
           "id": "openPolicyAgent",
           "parent": null,
           "level": 0,
@@ -9515,6 +9563,7 @@
             "1i9l0il",
             "566u03",
             "8h3dj8",
+            "5t0rrj",
             "1072v40",
             "lmgy2b",
             "13cqu2q",
@@ -9589,7 +9638,7 @@
           }
         ]
       },
-      "hash": "SGyF95_2RaaRJpMdBTet_4YU-7_gQwtZEYyMxAx5uZk"
+      "hash": "F9TIxr6ocFTDwes-zRmYWOU68PpbKkY82ujmplCRXqg"
     },
     "ucAwsDeploy": {
       "_type": "deployment",
@@ -9717,7 +9766,7 @@
           "shape": "cylinder",
           "modelRef": "unityCatalogServer",
           "description": {
-            "txt": "Open-source Unity Catalog server; Databricks-shaped REST API."
+            "txt": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API."
           },
           "tags": [
             "generated"
@@ -9787,7 +9836,7 @@
           "shape": "storage",
           "modelRef": "rustfs",
           "description": {
-            "txt": "Self-hosted S3-compatible object store with STS; answers the AWS S3/STS hostnames in-network."
+            "txt": "Self-hosted S3-compatible object store with STS; can also answer the AWS S3/STS hostnames in-network."
           },
           "tags": [
             "generated"
@@ -9804,7 +9853,7 @@
           ]
         }
       ],
-      "hash": "L0UAw9FpcvIbUDsobD3aAgi60lgGdWvxKydTSJ-mM-E"
+      "hash": "16ajpX_txGFp-NzAvC9vn-4cCt6Stivp35wUeHCuLmY"
     },
     "ucHybridDeploy": {
       "_type": "deployment",
@@ -9868,7 +9917,7 @@
           "shape": "cylinder",
           "modelRef": "unityCatalogServer",
           "description": {
-            "txt": "Open-source Unity Catalog server; Databricks-shaped REST API."
+            "txt": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API."
           },
           "tags": [
             "generated"
@@ -9954,7 +10003,7 @@
           ]
         }
       ],
-      "hash": "deWfuvZd9yy_s0P9kXRhEDCRoGB-k5nsJJJSN1gLKsU"
+      "hash": "XiQ-44uPfXkjp-MyL9ZMOTHYTpj0-lmdL4NPwAmd64g"
     },
     "ucLocalDeploy": {
       "_type": "deployment",
@@ -10018,7 +10067,7 @@
           "shape": "cylinder",
           "modelRef": "unityCatalogServer",
           "description": {
-            "txt": "Open-source Unity Catalog server; Databricks-shaped REST API."
+            "txt": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API."
           },
           "tags": [
             "generated"
@@ -10087,7 +10136,7 @@
           "shape": "storage",
           "modelRef": "rustfs",
           "description": {
-            "txt": "Self-hosted S3-compatible object store with STS; answers the AWS S3/STS hostnames in-network."
+            "txt": "Self-hosted S3-compatible object store with STS; can also answer the AWS S3/STS hostnames in-network."
           },
           "tags": [
             "generated"
@@ -10104,7 +10153,7 @@
           ]
         }
       ],
-      "hash": "PU0bLAQlmOq6HpkWQyv0iPgDPTtUGWH2dRgoCMr61U4"
+      "hash": "sRhM4frRqyVn6ziqkL0b4xGOSIh3ZHOwDlqnh4KbjXE"
     },
     "ucMlflowDeploy": {
       "_type": "deployment",
@@ -10328,7 +10377,7 @@
           "shape": "cylinder",
           "modelRef": "unityCatalogServer",
           "description": {
-            "txt": "Open-source Unity Catalog server; Databricks-shaped REST API."
+            "txt": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API."
           },
           "tags": [
             "generated"
@@ -10400,7 +10449,7 @@
           "shape": "storage",
           "modelRef": "rustfs",
           "description": {
-            "txt": "Self-hosted S3-compatible object store with STS; answers the AWS S3/STS hostnames in-network."
+            "txt": "Self-hosted S3-compatible object store with STS; can also answer the AWS S3/STS hostnames in-network."
           },
           "tags": [
             "generated"
@@ -10417,7 +10466,7 @@
           ]
         }
       ],
-      "hash": "0SA5xWSmeMuOtdnLtPvRgZyQdt3B72a2-MTErLSXKSw"
+      "hash": "-p7Wjj2cNLzR3cj6J8HRzhEbMX01kNyvDgkV-vz-Ql4"
     },
     "unitycatalogDeploy": {
       "_type": "deployment",
@@ -10763,7 +10812,7 @@
           }
         ]
       },
-      "hash": "dgfvOImGzza8gBFF3WvglED2SCgRSe_CmN5rC50duEE"
+      "hash": "Y4gI4k27tQzRU88byPPYfNdJKwtl6fFF2M9h1_33knM"
     },
     "ucFunctions_oneFunctionManyCallers": {
       "_type": "dynamic",
@@ -11130,7 +11179,7 @@
           }
         ]
       },
-      "hash": "YR1WCr9nYKYsOazCD4NaKaUbgTGW48J2tOID5X2LcpU"
+      "hash": "GcIQXQJoaZ-67VZNqbNdVx8kpsptoWw4QUfyebXK5dU"
     },
     "trustedComputeDeploy": {
       "_type": "deployment",
@@ -11476,7 +11525,7 @@
           }
         ]
       },
-      "hash": "DN2BIw8Gi5QuVIDSTmL1gPltujSH2mCRWZlBor6H_Ws"
+      "hash": "R_mGbdqlSPjGEPgWk8x3xAiob1fL3exyKMx2W8peL8s"
     },
     "ucDeploymentPatterns_hosted": {
       "_type": "deployment",
@@ -11746,7 +11795,7 @@
           }
         ]
       },
-      "hash": "gA5XDgllG-h6N8MjoT6Qszdm2pXkrEwA7YKGX0-tphY"
+      "hash": "pzWQFJqxojTTJLHZNJk2UExGMIEPTm_lf7DSLuFDhLQ"
     },
     "referenceContext": {
       "_type": "element",
@@ -12376,7 +12425,7 @@
           "kind": "capability"
         }
       ],
-      "hash": "3WIFU1Ij9EAQ5ri5BGpsd7p3TGmgcvPSf0YinkyGPg8"
+      "hash": "vpLHSG0o3JU5rVyRSRI5r1wlv6e41lnpVTvrnrumr4M"
     },
     "technologyCatalog": {
       "_type": "element",
@@ -13735,7 +13784,7 @@
           }
         ]
       },
-      "hash": "ruQLwKsZlQvTm0QmnOxI9lL6k4b__fSaGFzIQuxFQVI"
+      "hash": "ElAwYpozcudSeEql6WTv2osGC5-DewRceXvruVFBJO4"
     },
     "techQueryEngines": {
       "_type": "element",
@@ -15202,7 +15251,7 @@
           }
         ]
       },
-      "hash": "FCa2fTF1zxAItktHiWhCyR7fQjagQs3rlwrOpzgOjio"
+      "hash": "4Fk62m8GCYXOa9kXsYB7uCOjuQJnCheEORvfJ1UUVdg"
     },
     "techCatalogs": {
       "_type": "element",
@@ -16391,7 +16440,7 @@
           }
         ]
       },
-      "hash": "p4FwKOD1QBDEAOVfuUHGSy5PX0DDB_xVIMTAMUFGb7Q"
+      "hash": "Ptu2vcWErnYDCTAI1ucQBgCCD1zF-EftRBOzfnlWpl0"
     },
     "techFormatsStorage": {
       "_type": "element",
@@ -17861,7 +17910,7 @@
           }
         ]
       },
-      "hash": "g4cg4q7zP5w2n_4_1gqZSLfZyIv_zuN6VM4B2wU9OFY"
+      "hash": "o7LT6wtppnFYvN0BnzgQHMRowvrE_3zECkyi4JUp5oU"
     },
     "techConcerns": {
       "_type": "element",
@@ -18032,6 +18081,20 @@
           "tags": [
             "partial"
           ]
+        },
+        {
+          "id": "1ll4s69",
+          "parent": null,
+          "source": "neonAuth",
+          "target": "lakehouse.governance.authentication",
+          "label": "JWTs the gateway verifies",
+          "relations": [
+            "f7e4c2ff71"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "realizes"
         },
         {
           "id": "jl6amt",
@@ -18280,6 +18343,37 @@
           "kind": "implementation"
         },
         {
+          "id": "neonAuth",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [],
+          "outEdges": [
+            "1ll4s69"
+          ],
+          "title": "Neon Auth",
+          "modelRef": "neonAuth",
+          "shape": "cylinder",
+          "color": "muted",
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "description": {
+            "txt": "The managed authentication of a Neon branch: it signs users in and issues the JWTs the branch's functions check."
+          },
+          "tags": [
+            "service"
+          ],
+          "notation": "Implementation (software / service)",
+          "links": [
+            {
+              "url": "https://neon.com/docs/auth/overview"
+            }
+          ],
+          "kind": "implementation"
+        },
+        {
           "id": "openPolicyAgent",
           "parent": null,
           "level": 0,
@@ -18504,6 +18598,7 @@
             "6sf4et",
             "134aluy",
             "1xu887l",
+            "1ll4s69",
             "jl6amt",
             "8d3h7b",
             "10ayark",
@@ -18589,7 +18684,8 @@
           "inEdges": [
             "za7n0q",
             "174wkjw",
-            "134aluy"
+            "134aluy",
+            "1ll4s69"
           ],
           "outEdges": [],
           "title": "Authentication",
@@ -18687,7 +18783,7 @@
           }
         ]
       },
-      "hash": "JU3F8WjWA28zPDUjVpEJH4Un0YnS0hKTnO__xO_QDQI"
+      "hash": "jo1Urt7DYljD0prSLH5Mwl0nKPp2SAKt6nyI4FzVWIo"
     },
     "techPlatform": {
       "_type": "element",
@@ -19240,7 +19336,7 @@
           }
         ]
       },
-      "hash": "VGr7nMTKbV1nBo1GDtjKTMxtmwRWTao7uAQMBrEGLN0"
+      "hash": "7TUkxr9BvW_-G0gwxWmZCUq2w1DJRy8CXtDYWgKwaSQ"
     },
     "concernMatrix": {
       "_type": "element",
@@ -20532,7 +20628,7 @@
           "kind": "capability"
         }
       ],
-      "hash": "TSATp3ThryZ4zmrtUCTf_tOnlY3CBb0TFK53qhOqvRI"
+      "hash": "cf-j9AGl-TScJp0xvqR98TY05O2hPlpsdBRqy4-eHpk"
     },
     "assetGovernanceBreadth": {
       "_type": "element",
@@ -21159,7 +21255,7 @@
           }
         ]
       },
-      "hash": "jnm5J3wxL9GMG-stKaQe01epixAhmgipVGsyXByuz1w"
+      "hash": "gFo2S0ObG-J2V761bZhHWz88bhtgFkjCO39Uk2sJoUw"
     },
     "assetCapabilities": {
       "_type": "element",
@@ -22050,7 +22146,7 @@
           "kind": "capability"
         }
       ],
-      "hash": "UXhyRE4vZDnuxG_bb3xMGpK1SZG2dBw7eYl4lj3Ul3M"
+      "hash": "lvsm78Id6yBnoyc9MJXqrpW_CH6ZWogefqWDSQFKJg4"
     }
   },
   "deployments": {
@@ -22289,7 +22385,7 @@
         },
         "kind": "datastore",
         "description": {
-          "txt": "Self-hosted S3-compatible object store with STS; answers the AWS S3/STS hostnames in-network."
+          "txt": "Self-hosted S3-compatible object store with STS; can also answer the AWS S3/STS hostnames in-network."
         },
         "tags": [
           "generated"
@@ -22304,7 +22400,7 @@
         "style": {},
         "kind": "service",
         "description": {
-          "txt": "Open-source Unity Catalog server; Databricks-shaped REST API."
+          "txt": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API."
         },
         "tags": [
           "generated"
@@ -22385,7 +22481,7 @@
         "style": {},
         "kind": "service",
         "description": {
-          "txt": "Open-source Unity Catalog server; Databricks-shaped REST API."
+          "txt": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API."
         },
         "tags": [
           "generated"
@@ -22446,7 +22542,7 @@
         },
         "kind": "datastore",
         "description": {
-          "txt": "Self-hosted S3-compatible object store with STS; answers the AWS S3/STS hostnames in-network."
+          "txt": "Self-hosted S3-compatible object store with STS; can also answer the AWS S3/STS hostnames in-network."
         },
         "tags": [
           "generated"
@@ -22461,7 +22557,7 @@
         "style": {},
         "kind": "service",
         "description": {
-          "txt": "Open-source Unity Catalog server; Databricks-shaped REST API."
+          "txt": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API."
         },
         "tags": [
           "generated"
@@ -22537,7 +22633,7 @@
         },
         "kind": "datastore",
         "description": {
-          "txt": "Self-hosted S3-compatible object store with STS; answers the AWS S3/STS hostnames in-network."
+          "txt": "Self-hosted S3-compatible object store with STS; can also answer the AWS S3/STS hostnames in-network."
         },
         "tags": [
           "generated"
@@ -22552,7 +22648,7 @@
         "style": {},
         "kind": "service",
         "description": {
-          "txt": "Open-source Unity Catalog server; Databricks-shaped REST API."
+          "txt": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API."
         },
         "tags": [
           "generated"
@@ -22617,7 +22713,7 @@
         "style": {},
         "kind": "service",
         "description": {
-          "txt": "Open-source Unity Catalog server; Databricks-shaped REST API."
+          "txt": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API."
         },
         "tags": [
           "generated"

@@ -25,7 +25,7 @@ client in an application and uses it for the calls most applications make.
 ## Add the dependency
 
 The client is published to Maven Central as
-`io.unitycatalog:unitycatalog-client:0.7.0`. Add it to your build's
+`io.unitycatalog:unitycatalog-client:0.8.0`. Add it to your build's
 dependencies, or declare it at the top of a JBang file:
 
 ```java file=./snippets/JavaClient.java start=start:deps end=end:deps

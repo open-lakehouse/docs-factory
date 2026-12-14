@@ -275,9 +275,9 @@ the function. Ownership can stand in: of the metastore or the catalog on its
 own, of the schema with `USE CATALOG`, and of the function in place of
 `EXECUTE`. The toolkit fetches each function when you build it, and the client
 fetches it again on every call, so the check applies both times
-([toolkit](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/ai/integrations/anthropic/src/unitycatalog/ai/anthropic/toolkit.py),
-[client](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/ai/core/src/unitycatalog/ai/core/client.py),
-[`FunctionService.java`](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/server/src/main/java/io/unitycatalog/server/service/FunctionService.java)).
+([toolkit](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/ai/integrations/anthropic/src/unitycatalog/ai/anthropic/toolkit.py),
+[client](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/ai/core/src/unitycatalog/ai/core/client.py),
+[`FunctionService.java`](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/server/src/main/java/io/unitycatalog/server/service/FunctionService.java)).
 Registering the functions needs `CREATE CATALOG`, `CREATE SCHEMA`, and
 `CREATE FUNCTION` where you create each object. For the exact rules, ownership
 cases included, see

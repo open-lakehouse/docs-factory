@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["docsnip", "unitycatalog-client==0.7.0", "pyarrow>=18", "duckdb==2.0.0"]
+# dependencies = ["docsnip", "unitycatalog-client==0.8.0", "pyarrow>=18", "duckdb==2.0.0"]
 #
 # [tool.uv.sources]
 # docsnip = { path = "../../../../../tools/docsnip", editable = true }
@@ -37,11 +37,10 @@ if __name__ == "__main__":
         table = get(BASE_URL, f"tables/retail.sales.orders_{fmt}")
         assert table["data_source_format"] == fmt.upper(), table
         assert table["storage_location"] == f"file://{ff.ROOT}/orders_{fmt}", table
-        # The CLI writes a Delta log next to the files, whatever the format, and
-        # the page's readers skip it.
+        # Registering leaves the folder as it was: the CLI writes a Delta log
+        # only for a Delta table.
         assert sorted(p.name for p in (ff.ROOT / f"orders_{fmt}").iterdir()) == [
-            "_delta_log",
-            f"part-0.{fmt}",
+            f"part-0.{fmt}"
         ]
         location = table["storage_location"].removeprefix("file://")
         assert ff.read_pyarrow(fmt, location) == 3

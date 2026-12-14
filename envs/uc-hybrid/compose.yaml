@@ -5,14 +5,14 @@ name: uc-hybrid
 configs:
   unitycatalog_bootstrap_storage:
     file: ./modules/unity-catalog-oss/bootstrap_storage.py
-  unitycatalog_storage:
-    file: ./modules/unity-catalog-oss/storage.txt
 
 secrets:
   unitycatalog_hibernate_properties:
     file: ./modules/unity-catalog-oss/secrets/hibernate.properties
   unitycatalog_server_properties:
     file: ./modules/unity-catalog-oss/secrets/server.properties
+  unitycatalog_storage:
+    file: ./modules/unity-catalog-oss/secrets/storage.txt
 
 include:
   - path: ./modules/unity-catalog-oss/compose.yaml

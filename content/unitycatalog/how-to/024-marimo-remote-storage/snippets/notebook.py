@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["unitycatalog-client==0.7.0", "obstore==0.11.1", "marimo==0.25.1"]
+# dependencies = ["unitycatalog-client==0.8.0", "obstore==0.11.1", "marimo==0.25.1"]
 #
 # [tool.docs-factory]
 # compose = "../../../../../envs/uc-aws/compose.yaml"

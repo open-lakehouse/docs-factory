@@ -23,7 +23,7 @@ Python SDK, and the CLI all view, update, and delete models and versions, and
 only the SDK and the CLI rename them.
 
 Each task lists the privileges that the server's
-[authorization rules for models](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/server/src/main/java/io/unitycatalog/server/service/ModelService.java)
+[authorization rules for models](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/server/src/main/java/io/unitycatalog/server/service/ModelService.java)
 require when authorization is enabled.
 
 :::prerequisites
@@ -63,7 +63,7 @@ the environment can reach:
 Start Python with the SDK:
 
 ```bash
-uv run --with unitycatalog-client==0.7.0 python -m asyncio
+uv run --with unitycatalog-client==0.8.0 python -m asyncio
 ```
 
 ```python file=./snippets/models_sdk.py start=start:connect end=end:connect
@@ -139,7 +139,7 @@ if it already exists, so every call needs all of these:
 - To add and finalize the version: ownership of the catalog; or `USE_CATALOG`
   and ownership of the schema; or `USE_CATALOG`, `USE_SCHEMA`, and ownership of
   the model.
-- To [write the version's files](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/server/src/main/java/io/unitycatalog/server/service/TemporaryModelVersionCredentialsService.java#L40-L47): ownership of the
+- To [write the version's files](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/server/src/main/java/io/unitycatalog/server/service/TemporaryModelVersionCredentialsService.java#L40-L47): ownership of the
   model, plus `USE_SCHEMA` or ownership on the schema and `USE_CATALOG` or
   ownership on the catalog. Owning the catalog doesn't replace owning the
   model.
@@ -196,7 +196,7 @@ Load by number only. Unity Catalog's registry has no aliases and no stages, so
 `get_latest_versions`, and `transition_model_version_stage`.
 
 **Required privileges:** the privileges to view the version, and to
-[read its files](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/server/src/main/java/io/unitycatalog/server/service/TemporaryModelVersionCredentialsService.java#L40-L47), `EXECUTE` or ownership on the
+[read its files](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/server/src/main/java/io/unitycatalog/server/service/TemporaryModelVersionCredentialsService.java#L40-L47), `EXECUTE` or ownership on the
 model, plus `USE_SCHEMA` or ownership on the schema and `USE_CATALOG` or
 ownership on the catalog. Owning the catalog or the metastore doesn't replace
 these.
@@ -310,7 +310,7 @@ When you're done, close the client:
 
 The catalog entry goes at once. A background worker in the server deletes the
 version's or the model's directory in managed storage no sooner than
-[`server.storage-cleanup.initial-delay`](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/etc/conf/server.properties#L67-L76)
+[`server.storage-cleanup.initial-delay`](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/etc/conf/server.properties#L67-L76)
 after the delete, 7 days by default, and retries a deletion that fails. The run
 and the logged model on the MLflow tracking server, with their files, stay.
 

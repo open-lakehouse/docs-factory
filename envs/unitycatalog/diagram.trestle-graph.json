@@ -2,7 +2,7 @@
   "format": "trestle-graph",
   "version": 1,
   "generator": "docs-factory",
-  "title": "Unity Catalog 0.7.0",
+  "title": "Unity Catalog 0.8.0",
   "graph": {
     "nodes": [
       {
@@ -25,7 +25,7 @@
         "model": "unityCatalogServer",
         "kind": "component",
         "display_name": "Unity Catalog (OSS)",
-        "summary": "Open-source Unity Catalog server; Databricks-shaped REST API.",
+        "summary": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API.",
         "category": "catalog",
         "role": "data_catalog",
         "placement": "container:unitycatalog",

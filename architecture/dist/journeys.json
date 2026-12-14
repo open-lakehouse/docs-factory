@@ -620,7 +620,7 @@
       "integrations": [],
       "rollup": [],
       "projects": {
-        "unitycatalog": "0.7.0"
+        "unitycatalog": "0.8.0"
       }
     },
     "python-sdk": {
@@ -631,7 +631,7 @@
       "integrations": [],
       "rollup": [],
       "projects": {
-        "unitycatalog": "0.7.0"
+        "unitycatalog": "0.8.0"
       }
     },
     "java-sdk": {
@@ -642,7 +642,7 @@
       "integrations": [],
       "rollup": [],
       "projects": {
-        "unitycatalog": "0.7.0"
+        "unitycatalog": "0.8.0"
       }
     },
     "mlflow": {

@@ -32,7 +32,7 @@ The examples use a catalog `analytics` with an S3 storage root. Its schema
 Start Python with the SDK and obstore:
 
 ```bash
-uv run --with unitycatalog-client==0.7.0 --with obstore==0.11.1 python -m asyncio
+uv run --with unitycatalog-client==0.8.0 --with obstore==0.11.1 python -m asyncio
 ```
 
 ```python file=./snippets/obstore_credentials.py start=start:connect end=end:connect

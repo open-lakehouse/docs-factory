@@ -3,7 +3,7 @@
 # dependencies = [
 #   "mlflow==3.17.0",
 #   "boto3==1.43.114",
-#   "unitycatalog-client==0.7.0",
+#   "unitycatalog-client==0.8.0",
 #   "scikit-learn==1.9.1",
 # ]
 #

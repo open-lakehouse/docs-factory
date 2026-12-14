@@ -44,7 +44,7 @@ Set up the client for your interface:
 Start Python with the SDK:
 
 ```bash
-uv run --with unitycatalog-client==0.7.0 --with deltalake==1.6.6 \
+uv run --with unitycatalog-client==0.8.0 --with deltalake==1.6.6 \
   --with polars==1.44.2 --with "daft[unity]==0.7.25" --with tenacity \
   --with duckdb==2.0.0 python -m asyncio
 ```

@@ -25,7 +25,7 @@ client in an application and uses it for the calls most applications make.
 ## Add the dependency
 
 The client is published to Maven Central as
-`io.unitycatalog:unitycatalog-client:0.7.0`. Add it to your build's
+`io.unitycatalog:unitycatalog-client:0.8.0`. Add it to your build's
 dependencies, or declare it at the top of a JBang file:
 
 ```java file=./snippets/JavaClient.java start=start:deps end=end:deps
@@ -112,8 +112,8 @@ List the tables in a schema, or get one by its three-level name:
 ```
 
 The two `false` arguments of `getTable` are `readStreamingTableAsManaged` and
-`readMaterializedViewAsManaged`. `getCatalog` and `getSchema` take a name
-only.
+`readMaterializedViewAsManaged`. The last argument of each get and list method
+is `includeBrowse`; `null` leaves it to the server.
 
 ## Handle errors
 

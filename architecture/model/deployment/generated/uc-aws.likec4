@@ -22,14 +22,14 @@ deployment {
 
     rustfs = datastore "rustfs" {
       #generated
-      description "Self-hosted S3-compatible object store with STS; answers the AWS S3/STS hostnames in-network."
+      description "Self-hosted S3-compatible object store with STS; can also answer the AWS S3/STS hostnames in-network."
       metadata { trestleModule "rustfs" }
       instanceOf rustfs
     }
 
     unityCatalogOss = service "unitycatalog" {
       #generated
-      description "Open-source Unity Catalog server; Databricks-shaped REST API."
+      description "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API."
       metadata { trestleModule "unity-catalog-oss" }
       instanceOf unityCatalogServer
     }

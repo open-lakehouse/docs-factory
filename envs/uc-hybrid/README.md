@@ -60,7 +60,24 @@ bash deploy/hosted-postgres-databases.sh
 
 ## Configure
 
-### 4. Supply the hosted resources' secrets
+### 4. Set Unity Catalog's credential encryption key (`unity-catalog-oss`)
+
+Unity Catalog seals the secrets of the storage credentials it stores (an S3-compatible store's
+keys) with a key read from `UC_SERVER_CREDENTIAL_ENCRYPTION_KEY` in the environment of the
+process that starts the stack. Compose passes it through to the server, and it is never written
+into this directory. When the server registers an S3-compatible store, the stack doesn't start
+without it. The key is 32 random bytes, base64. Generate one once and keep it: secrets sealed
+under one can't be read with another.
+
+```sh
+export UC_SERVER_CREDENTIAL_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+```
+
+`trestle up` generates one the first time and keeps it in this machine's keychain. To set your
+own (`<target>` is the workspace or environment, as for any `trestle var set`):
+`openssl rand -base64 32 | trestle var set <target> --secret UC_SERVER_CREDENTIAL_ENCRYPTION_KEY`.
+
+### 5. Supply the hosted resources' secrets
 
 The hosted resources read `AWS_ACCESS_KEY_ID`, `AWS_ENDPOINT_URL`, `AWS_SECRET_ACCESS_KEY`, `PGHOST`, `PGPASSWORD`, `PGUSER`. Set them in `secrets.env` beside `env.toml` (git-ignored; the scripts above save what they create there) or export them, then render again so the stack picks them up:
 
@@ -70,7 +87,7 @@ trestle env render .
 
 ## Start
 
-### 5. Start the stack
+### 6. Start the stack
 
 Start every service and wait until each one is healthy:
 

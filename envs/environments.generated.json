@@ -68,12 +68,20 @@
         {
           "order": 1,
           "phase": "configure",
+          "module": "unity-catalog-oss",
+          "id": "credential-key",
+          "title": "Set Unity Catalog's credential encryption key",
+          "instructions": "Unity Catalog seals the secrets of the storage credentials it stores (an S3-compatible store's\nkeys) with a key read from `UC_SERVER_CREDENTIAL_ENCRYPTION_KEY` in the environment of the\nprocess that starts the stack. Compose passes it through to the server, and it is never written\ninto this directory. When the server registers an S3-compatible store, the stack doesn't start\nwithout it. The key is 32 random bytes, base64. Generate one once and keep it: secrets sealed\nunder one can't be read with another.\n\n```sh\nexport UC_SERVER_CREDENTIAL_ENCRYPTION_KEY=\"$(openssl rand -base64 32)\"\n```\n\n`trestle up` generates one the first time and keeps it in this machine's keychain. To set your\nown (`<target>` is the workspace or environment, as for any `trestle var set`):\n`openssl rand -base64 32 | trestle var set <target> --secret UC_SERVER_CREDENTIAL_ENCRYPTION_KEY`."
+        },
+        {
+          "order": 2,
+          "phase": "configure",
           "id": "local-credentials",
           "title": "Set the services' own credentials",
           "instructions": "The services the stack runs use these credentials. Unless `secrets.env` sets them, they are fixed development values, the same in every environment.\n\n| Credential | Name in `secrets.env` |\n| --- | --- |\n| Postgres superuser password | `LOCAL_POSTGRES_PASSWORD` |\n| RustFS root access key | `LOCAL_RUSTFS_ACCESS_KEY` |\n| RustFS root secret key | `LOCAL_RUSTFS_SECRET_KEY` |\n\nTo replace them with random ones, add them to `secrets.env` and render again. Rendering writes each value into every file that uses it (`.env`, `modules/*/.env/`, `modules/*/secrets/`):\n\n```bash\ncat >> secrets.env <<EOF\nLOCAL_POSTGRES_PASSWORD=$(openssl rand -hex 32)\nLOCAL_RUSTFS_ACCESS_KEY=$(openssl rand -hex 10)\nLOCAL_RUSTFS_SECRET_KEY=$(openssl rand -hex 20)\nEOF\ntrestle env render .\n```\n\nDo this before the first start. Services keep the credentials they first started with in their persisted data (under the data root, `.data/` by default), so a later change also needs that data removed, or the credential changed inside the service."
         },
         {
-          "order": 2,
+          "order": 3,
           "phase": "start",
           "id": "up",
           "title": "Start the stack",
@@ -81,7 +89,9 @@
         }
       ],
       "deploy-setup": null,
-      "minted-env": []
+      "minted-env": [
+        "UC_SERVER_CREDENTIAL_ENCRYPTION_KEY"
+      ]
     },
     "uc-hybrid": {
       "ports": [
@@ -123,8 +133,7 @@
         "deploy/hosted-postgres-server.sh",
         "env.toml",
         "modules/unity-catalog-oss/bootstrap_storage.py",
-        "modules/unity-catalog-oss/compose.yaml",
-        "modules/unity-catalog-oss/storage.txt"
+        "modules/unity-catalog-oss/compose.yaml"
       ],
       "deploy": [
         {
@@ -160,12 +169,20 @@
         {
           "order": 4,
           "phase": "configure",
+          "module": "unity-catalog-oss",
+          "id": "credential-key",
+          "title": "Set Unity Catalog's credential encryption key",
+          "instructions": "Unity Catalog seals the secrets of the storage credentials it stores (an S3-compatible store's\nkeys) with a key read from `UC_SERVER_CREDENTIAL_ENCRYPTION_KEY` in the environment of the\nprocess that starts the stack. Compose passes it through to the server, and it is never written\ninto this directory. When the server registers an S3-compatible store, the stack doesn't start\nwithout it. The key is 32 random bytes, base64. Generate one once and keep it: secrets sealed\nunder one can't be read with another.\n\n```sh\nexport UC_SERVER_CREDENTIAL_ENCRYPTION_KEY=\"$(openssl rand -base64 32)\"\n```\n\n`trestle up` generates one the first time and keeps it in this machine's keychain. To set your\nown (`<target>` is the workspace or environment, as for any `trestle var set`):\n`openssl rand -base64 32 | trestle var set <target> --secret UC_SERVER_CREDENTIAL_ENCRYPTION_KEY`."
+        },
+        {
+          "order": 5,
+          "phase": "configure",
           "id": "secrets",
           "title": "Supply the hosted resources' secrets",
           "instructions": "The hosted resources read `AWS_ACCESS_KEY_ID`, `AWS_ENDPOINT_URL`, `AWS_SECRET_ACCESS_KEY`, `PGHOST`, `PGPASSWORD`, `PGUSER`. Set them in `secrets.env` beside `env.toml` (git-ignored; the scripts above save what they create there) or export them, then render again so the stack picks them up:\n\n```bash\ntrestle env render .\n```"
         },
         {
-          "order": 5,
+          "order": 6,
           "phase": "start",
           "id": "up",
           "title": "Start the stack",
@@ -173,7 +190,9 @@
         }
       ],
       "deploy-setup": "# Secrets kept in secrets.env (git-ignored) are read like exported ones.\nif [ -f secrets.env ]; then\n  set -a\n  # shellcheck source=/dev/null\n  . ./secrets.env\n  set +a\nfi\n\n# save_secret NAME VALUE: record NAME in secrets.env (and this shell), unless secrets.env\n# already sets it.\nsave_secret() {\n  if [ -f secrets.env ] && grep -q \"^$1=\" secrets.env; then\n    echo \"secrets.env already sets $1; leaving it as is\"\n  else\n    (umask 077 && printf '%s=%s\\n' \"$1\" \"$2\" >> secrets.env)\n    echo \"saved $1 to secrets.env\"\n  fi\n  export \"$1=$2\"\n}\n",
-      "minted-env": []
+      "minted-env": [
+        "UC_SERVER_CREDENTIAL_ENCRYPTION_KEY"
+      ]
     },
     "uc-local": {
       "ports": [
@@ -213,9 +232,6 @@
         "client/container.env",
         "client/host.env",
         "compose.yaml",
-        "modules/envoy/certs.sh",
-        "modules/envoy/compose.yaml",
-        "modules/envoy/envoy.yaml",
         "modules/postgres/.env/db.env",
         "modules/postgres/compose.yaml",
         "modules/postgres/init-databases.sh",
@@ -227,18 +243,26 @@
         "modules/unity-catalog-oss/compose.yaml",
         "modules/unity-catalog-oss/secrets/hibernate.properties",
         "modules/unity-catalog-oss/secrets/server.properties",
-        "modules/unity-catalog-oss/storage.txt"
+        "modules/unity-catalog-oss/secrets/storage.txt"
       ],
       "deploy": [
         {
           "order": 1,
+          "phase": "configure",
+          "module": "unity-catalog-oss",
+          "id": "credential-key",
+          "title": "Set Unity Catalog's credential encryption key",
+          "instructions": "Unity Catalog seals the secrets of the storage credentials it stores (an S3-compatible store's\nkeys) with a key read from `UC_SERVER_CREDENTIAL_ENCRYPTION_KEY` in the environment of the\nprocess that starts the stack. Compose passes it through to the server, and it is never written\ninto this directory. When the server registers an S3-compatible store, the stack doesn't start\nwithout it. The key is 32 random bytes, base64. Generate one once and keep it: secrets sealed\nunder one can't be read with another.\n\n```sh\nexport UC_SERVER_CREDENTIAL_ENCRYPTION_KEY=\"$(openssl rand -base64 32)\"\n```\n\n`trestle up` generates one the first time and keeps it in this machine's keychain. To set your\nown (`<target>` is the workspace or environment, as for any `trestle var set`):\n`openssl rand -base64 32 | trestle var set <target> --secret UC_SERVER_CREDENTIAL_ENCRYPTION_KEY`."
+        },
+        {
+          "order": 2,
           "phase": "configure",
           "id": "local-credentials",
           "title": "Set the services' own credentials",
           "instructions": "The services the stack runs use these credentials. Unless `secrets.env` sets them, they are fixed development values, the same in every environment.\n\n| Credential | Name in `secrets.env` |\n| --- | --- |\n| Postgres superuser password | `LOCAL_POSTGRES_PASSWORD` |\n| RustFS root access key | `LOCAL_RUSTFS_ACCESS_KEY` |\n| RustFS root secret key | `LOCAL_RUSTFS_SECRET_KEY` |\n\nTo replace them with random ones, add them to `secrets.env` and render again. Rendering writes each value into every file that uses it (`.env`, `modules/*/.env/`, `modules/*/secrets/`):\n\n```bash\ncat >> secrets.env <<EOF\nLOCAL_POSTGRES_PASSWORD=$(openssl rand -hex 32)\nLOCAL_RUSTFS_ACCESS_KEY=$(openssl rand -hex 10)\nLOCAL_RUSTFS_SECRET_KEY=$(openssl rand -hex 20)\nEOF\ntrestle env render .\n```\n\nDo this before the first start. Services keep the credentials they first started with in their persisted data (under the data root, `.data/` by default), so a later change also needs that data removed, or the credential changed inside the service."
         },
         {
-          "order": 2,
+          "order": 3,
           "phase": "start",
           "id": "up",
           "title": "Start the stack",
@@ -246,7 +270,9 @@
         }
       ],
       "deploy-setup": null,
-      "minted-env": []
+      "minted-env": [
+        "UC_SERVER_CREDENTIAL_ENCRYPTION_KEY"
+      ]
     },
     "uc-mlflow": {
       "ports": [
@@ -328,11 +354,19 @@
         "modules/unity-catalog-oss/compose.yaml",
         "modules/unity-catalog-oss/secrets/hibernate.properties",
         "modules/unity-catalog-oss/secrets/server.properties",
-        "modules/unity-catalog-oss/storage.txt"
+        "modules/unity-catalog-oss/secrets/storage.txt"
       ],
       "deploy": [
         {
           "order": 1,
+          "phase": "configure",
+          "module": "unity-catalog-oss",
+          "id": "credential-key",
+          "title": "Set Unity Catalog's credential encryption key",
+          "instructions": "Unity Catalog seals the secrets of the storage credentials it stores (an S3-compatible store's\nkeys) with a key read from `UC_SERVER_CREDENTIAL_ENCRYPTION_KEY` in the environment of the\nprocess that starts the stack. Compose passes it through to the server, and it is never written\ninto this directory. When the server registers an S3-compatible store, the stack doesn't start\nwithout it. The key is 32 random bytes, base64. Generate one once and keep it: secrets sealed\nunder one can't be read with another.\n\n```sh\nexport UC_SERVER_CREDENTIAL_ENCRYPTION_KEY=\"$(openssl rand -base64 32)\"\n```\n\n`trestle up` generates one the first time and keeps it in this machine's keychain. To set your\nown (`<target>` is the workspace or environment, as for any `trestle var set`):\n`openssl rand -base64 32 | trestle var set <target> --secret UC_SERVER_CREDENTIAL_ENCRYPTION_KEY`."
+        },
+        {
+          "order": 2,
           "phase": "configure",
           "module": "mlflow",
           "id": "kek",
@@ -340,21 +374,21 @@
           "instructions": "MLflow seals the provider keys and tokens its AI Gateway stores with a passphrase, read from\n`MLFLOW_CRYPTO_KEK_PASSPHRASE` in the environment of the process that starts the stack. Compose\npasses it through to the server; it is never written into this directory, and without it the\nstack doesn't start. Generate one once and keep it: keys sealed under it can't be read with\nanother.\n\n```sh\nexport MLFLOW_CRYPTO_KEK_PASSPHRASE=\"$(openssl rand -base64 32)\"\n```\n\nWith trestle's state store, keep it in the keychain instead (`<target>` is the workspace or\nenvironment, as for any `trestle var set`):\n`openssl rand -base64 32 | trestle var set <target> --secret MLFLOW_CRYPTO_KEK_PASSPHRASE`.\n\nAn environment made before the passphrase was required sealed its keys under\n`lakehouse-dev-kek`: set that value to keep them, or delete the gateway's secrets in the MLflow\nUI and let the next start store them again."
         },
         {
-          "order": 2,
+          "order": 3,
           "phase": "configure",
           "id": "local-credentials",
           "title": "Set the services' own credentials",
           "instructions": "The services the stack runs use these credentials. Unless `secrets.env` sets them, they are fixed development values, the same in every environment.\n\n| Credential | Name in `secrets.env` |\n| --- | --- |\n| Postgres superuser password | `LOCAL_POSTGRES_PASSWORD` |\n| RustFS root access key | `LOCAL_RUSTFS_ACCESS_KEY` |\n| RustFS root secret key | `LOCAL_RUSTFS_SECRET_KEY` |\n\nTo replace them with random ones, add them to `secrets.env` and render again. Rendering writes each value into every file that uses it (`.env`, `modules/*/.env/`, `modules/*/secrets/`):\n\n```bash\ncat >> secrets.env <<EOF\nLOCAL_POSTGRES_PASSWORD=$(openssl rand -hex 32)\nLOCAL_RUSTFS_ACCESS_KEY=$(openssl rand -hex 10)\nLOCAL_RUSTFS_SECRET_KEY=$(openssl rand -hex 20)\nEOF\ntrestle env render .\n```\n\nDo this before the first start. Services keep the credentials they first started with in their persisted data (under the data root, `.data/` by default), so a later change also needs that data removed, or the credential changed inside the service."
         },
         {
-          "order": 3,
+          "order": 4,
           "phase": "start",
           "id": "up",
           "title": "Start the stack",
           "instructions": "Start every service and wait until each one is healthy:\n\n```bash\ndocker compose up -d --wait\n```\n\nThe gateway then serves the stack at <http://localhost:8080>. [LAYOUT.md](LAYOUT.md) lists every route and address."
         },
         {
-          "order": 4,
+          "order": 5,
           "phase": "verify",
           "module": "mlflow",
           "id": "traces",
@@ -364,7 +398,8 @@
       ],
       "deploy-setup": null,
       "minted-env": [
-        "MLFLOW_CRYPTO_KEK_PASSPHRASE"
+        "MLFLOW_CRYPTO_KEK_PASSPHRASE",
+        "UC_SERVER_CREDENTIAL_ENCRYPTION_KEY"
       ]
     },
     "unitycatalog": {

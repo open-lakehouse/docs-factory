@@ -52,7 +52,7 @@ builder = (
     SparkSession.builder.appName("metric-views")
     .config(
         "spark.jars.packages",
-        "io.unitycatalog:unitycatalog-spark_4.2_2.13:0.7.0,"
+        "io.unitycatalog:unitycatalog-spark_4.2_2.13:0.8.0,"
         "io.delta:delta-spark_4.2_2.13:4.4.1",
     )
     .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension")

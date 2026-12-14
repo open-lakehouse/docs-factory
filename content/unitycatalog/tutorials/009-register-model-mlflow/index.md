@@ -26,7 +26,7 @@ three-part name like a table.
 Open a Python session with MLflow, the Unity Catalog client, and scikit-learn:
 
 ```bash
-uv run --python 3.12 --with mlflow==3.17.0 --with boto3==1.43.114 --with unitycatalog-client==0.7.0 --with scikit-learn==1.9.1 python -m asyncio
+uv run --python 3.12 --with mlflow==3.17.0 --with boto3==1.43.114 --with unitycatalog-client==0.8.0 --with scikit-learn==1.9.1 python -m asyncio
 ```
 
 Enter each of the following snippets in the session, in order.

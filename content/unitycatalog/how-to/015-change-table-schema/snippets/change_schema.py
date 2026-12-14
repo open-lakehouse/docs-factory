@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pyspark==4.1.0", "unitycatalog-client==0.7.0", "duckdb==2.0.0"]
+# dependencies = ["pyspark==4.1.0", "unitycatalog-client==0.8.0", "duckdb==2.0.0"]
 #
 # [tool.docs-factory]
 # compose = "../../../../../envs/unitycatalog/compose.yaml"
@@ -91,8 +91,8 @@ spark = (
     SparkSession.builder.appName("change-schema")
     .config(
         "spark.jars.packages",
-        "io.unitycatalog:unitycatalog-spark_4.1_2.13:0.7.0,"
-        "io.delta:delta-spark_4.1_2.13:4.3.1",
+        "io.unitycatalog:unitycatalog-spark_4.1_2.13:0.8.0,"
+        "io.delta:delta-spark_4.1_2.13:4.4.1",
     )
     .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension")
     .config(
@@ -274,36 +274,26 @@ _rejects(
 )
 
 # Required managed-table properties: Delta rejects in-commit timestamp changes,
-# but Spark and the server both accept turning deletion vectors off. Pin that on
-# a scratch table so the page's warning is re-checked when either side changes.
+# and the server rejects a commit that changes any of the others. Pin both on a
+# scratch table so the page's warning is re-checked when either side changes.
 spark.sql("CREATE TABLE sales.scratch_props (id BIGINT) USING DELTA")
 _rejects(
     "ALTER TABLE sales.scratch_props SET TBLPROPERTIES ('delta.enableInCommitTimestamps' = 'false')",
     "DELTA_CANNOT_MODIFY_CATALOG_MANAGED_DEPENDENCIES",
 )
-spark.sql(
-    "ALTER TABLE sales.scratch_props SET TBLPROPERTIES ('delta.enableDeletionVectors' = 'false')"
-)
+for key, value, required in [
+    ("delta.enableDeletionVectors", "false", "true"),
+    ("delta.checkpointPolicy", "classic", "v2"),
+    ("delta.checkpoint.writeStatsAsStruct", "false", "true"),
+    ("delta.checkpoint.writeStatsAsJson", "false", "true"),
+]:
+    _rejects(
+        f"ALTER TABLE sales.scratch_props SET TBLPROPERTIES ('{key}' = '{value}')",
+        f"MANAGED table required property '{key}' must be '{required}'",
+    )
 import json  # noqa: E402
 import urllib.request  # noqa: E402
 
-with urllib.request.urlopen(f"{UC_API}/tables/warehouse.sales.scratch_props") as resp:
-    scratch = json.load(resp)
-assert scratch["properties"]["delta.enableDeletionVectors"] == "false", scratch
-# The other required values aren't protected either.
-changed = {
-    "delta.checkpointPolicy": "classic",
-    "delta.checkpoint.writeStatsAsStruct": "false",
-    "delta.checkpoint.writeStatsAsJson": "false",
-}
-for key, value in changed.items():
-    spark.sql(
-        f"ALTER TABLE sales.scratch_props SET TBLPROPERTIES ('{key}' = '{value}')"
-    )
-with urllib.request.urlopen(f"{UC_API}/tables/warehouse.sales.scratch_props") as resp:
-    scratch = json.load(resp)
-for key, value in changed.items():
-    assert scratch["properties"][key] == value, (key, scratch["properties"])
 spark.sql("DROP TABLE sales.scratch_props")
 
 # DuckDB attaches the catalog but can't alter its tables.

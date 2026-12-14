@@ -93,7 +93,7 @@ views {
       lakehouse.governance.fineGrainedAccess,
       lakehouse.lineage, lakehouse.observability,
       openLineageSpec, otlpSpec,
-      unityCatalogServer, lakekeeper, hydrofoil, authelia, openPolicyAgent, olaiPdp,
+      unityCatalogServer, lakekeeper, hydrofoil, authelia, neonAuth, openPolicyAgent, olaiPdp,
       headwaters, jaeger
     autoLayout LeftRight
   }

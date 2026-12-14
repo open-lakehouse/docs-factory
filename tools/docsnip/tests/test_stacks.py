@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import subprocess
 from pathlib import Path
@@ -85,3 +86,31 @@ def test_compose_supplies_a_fixed_minted_secret_unless_set(
     monkeypatch.setenv("KEK", "mine")
     stacks.compose_up(env_dir / "compose.yaml")
     assert [env["KEK"] for env in seen] == ["docs-factory-uc-mlflow", "mine"]
+
+
+def _plan(tmp_path: Path, env: str, *names: str) -> Path:
+    env_dir = tmp_path / env
+    env_dir.mkdir()
+    secrets = [{"name": n, "required": True, "minted": True} for n in names]
+    (env_dir / "plan.json").write_text(json.dumps({"secrets": secrets}))
+    return env_dir / "compose.yaml"
+
+
+def test_minted_uc_credential_key_is_a_stable_32_byte_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    name = "UC_SERVER_CREDENTIAL_ENCRYPTION_KEY"
+    monkeypatch.delenv(name, raising=False)
+    monkeypatch.delenv("MLFLOW_CRYPTO_KEK_PASSPHRASE", raising=False)
+    mlflow = _plan(tmp_path, "uc-mlflow", name, "MLFLOW_CRYPTO_KEK_PASSPHRASE")
+    local = _plan(tmp_path, "uc-local", name)
+
+    minted = stacks.minted_env(mlflow)
+    assert len(base64.b64decode(minted[name], validate=True)) == 32
+    assert stacks.minted_env(mlflow)[name] == minted[name]
+    assert stacks.minted_env(local)[name] != minted[name]
+    # Changing it would leave MLflow's sealed gateway keys unreadable.
+    assert minted["MLFLOW_CRYPTO_KEK_PASSPHRASE"] == "docs-factory-uc-mlflow"
+
+    monkeypatch.setenv(name, "mine")
+    assert name not in stacks.minted_env(mlflow)

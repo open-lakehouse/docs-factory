@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pyspark==4.1.0", "unitycatalog-client==0.7.0"]
+# dependencies = ["pyspark==4.1.0", "unitycatalog-client==0.8.0"]
 #
 # [tool.docs-factory]
 # compose = "../../../../../envs/unitycatalog/compose.yaml"
@@ -137,8 +137,8 @@ spark = (
     SparkSession.builder.appName("delta-api-semantics")
     .config(
         "spark.jars.packages",
-        "io.unitycatalog:unitycatalog-spark_4.1_2.13:0.7.0,"
-        "io.delta:delta-spark_4.1_2.13:4.3.1",
+        "io.unitycatalog:unitycatalog-spark_4.1_2.13:0.8.0,"
+        "io.delta:delta-spark_4.1_2.13:4.4.1",
     )
     .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension")
     .config(
@@ -373,30 +373,44 @@ recorded = _recorded("order_events")
 assert recorded["comment"] == "One row per order", recorded
 assert recorded["properties"]["sales.owner"] == "orders-team", recorded
 
+# A managed table's required properties are fixed: the server rejects an
+# update that changes one.
+current = load_table("orders")
+guarded = [
+    {"type": "assert-table-uuid", "uuid": current["table-uuid"]},
+    {"type": "assert-etag", "etag": current["etag"]},
+]
+status, error = call_error(
+    "POST",
+    f"{TABLES}/orders",
+    {
+        "requirements": guarded,
+        "updates": [
+            {
+                "action": "set-properties",
+                "updates": {"delta.enableDeletionVectors": "false"},
+            }
+        ],
+    },
+)
+assert status == 400, (status, error)
+assert "must be 'true'" in error["error"]["message"], error
+
 # Known gap: the server accepts a properties-only update to a managed table
 # with no Delta commit, so the catalog's record and the Delta log disagree.
 # The page tells client authors not to rely on this; the assert flags the fix.
 version_before = call("GET", f"{TABLES}/orders")["latest-table-version"]
-current = load_table("orders")
 update_table(
     "orders",
-    requirements=[
-        {"type": "assert-table-uuid", "uuid": current["table-uuid"]},
-        {"type": "assert-etag", "etag": current["etag"]},
-    ],
-    updates=[
-        {
-            "action": "set-properties",
-            "updates": {"delta.enableDeletionVectors": "false"},
-        }
-    ],
+    requirements=guarded,
+    updates=[{"action": "set-properties", "updates": {"sales.tier": "gold"}}],
 )
 loaded = call("GET", f"{TABLES}/orders")
 assert loaded["latest-table-version"] == version_before, loaded["latest-table-version"]
-assert loaded["metadata"]["properties"]["delta.enableDeletionVectors"] == "false"
+assert loaded["metadata"]["properties"]["sales.tier"] == "gold"
 spark.sql("REFRESH TABLE sales.orders")
 delta_log = dict(spark.sql("SHOW TBLPROPERTIES sales.orders").collect())
-assert delta_log["delta.enableDeletionVectors"] == "true", delta_log
+assert "sales.tier" not in delta_log, delta_log
 
 spark.sql("DROP TABLE sales.orders")
 spark.sql("DROP TABLE sales.order_events")

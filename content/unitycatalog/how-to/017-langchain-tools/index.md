@@ -52,7 +52,7 @@ Create the function client:
 :::tip
 Always pass this client to the toolkit as `client=`. Without it, the toolkit
 uses the default client set with `set_uc_function_client`. If none is set, it
-[tries a Databricks client](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/ai/core/src/unitycatalog/ai/core/base.py)
+[tries a Databricks client](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/ai/core/src/unitycatalog/ai/core/base.py)
 when Databricks Connect with serverless support is installed. Otherwise it
 raises `ValueError: No client provided, either set the client when creating a
 toolkit or set the default client using
@@ -122,7 +122,7 @@ Each tool's name is the function's full name with `__` in place of the dots:
 ```
 
 A name longer than 64 characters is
-[cut to its last 64](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/ai/core/src/unitycatalog/ai/core/utils/function_processing_utils.py).
+[cut to its last 64](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/ai/core/src/unitycatalog/ai/core/utils/function_processing_utils.py).
 
 To include every function in a schema, use `catalog.schema.*`:
 
@@ -273,10 +273,10 @@ run the agent:
 
 The toolkit fetches each function from the server when you build a tool, and
 the client fetches it again on every call
-([toolkit](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/ai/integrations/langchain/src/unitycatalog/ai/langchain/toolkit.py),
-[client](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/ai/core/src/unitycatalog/ai/core/client.py)).
+([toolkit](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/ai/integrations/langchain/src/unitycatalog/ai/langchain/toolkit.py),
+[client](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/ai/core/src/unitycatalog/ai/core/client.py)).
 With authorization enabled, the server returns a function to a caller who
-([`FunctionService.java`](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/server/src/main/java/io/unitycatalog/server/service/FunctionService.java)):
+([`FunctionService.java`](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/server/src/main/java/io/unitycatalog/server/service/FunctionService.java)):
 
 - owns the metastore or the function's catalog,
 - owns the function's schema and has `USE CATALOG` on its catalog, or

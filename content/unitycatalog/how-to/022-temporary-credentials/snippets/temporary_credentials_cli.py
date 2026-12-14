@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["docsnip", "unitycatalog-client==0.7.0", "obstore==0.11.1"]
+# dependencies = ["docsnip", "unitycatalog-client==0.8.0", "obstore==0.11.1"]
 #
 # [tool.uv.sources]
 # docsnip = { path = "../../../../../tools/docsnip", editable = true }

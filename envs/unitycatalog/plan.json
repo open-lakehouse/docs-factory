@@ -4,16 +4,16 @@
   "state": "planned",
   "generator": {
     "name": "trestle",
-    "version": "0.0.44",
-    "revision": "13b54d3b8c78b6ec8adbf966b68f6112c11625bb"
+    "version": "0.0.48",
+    "revision": "340989f1f7cab30e58b8f4afdf0f36a655dfd3ef"
   },
   "catalog": {
-    "baseline": "olai-stack-topology@0.0.30",
+    "baseline": "olai-stack-topology@0.0.34",
     "manifests": [],
-    "digest": "sha256:c49f57569e2bd4b491ce66aef9a2d9064e607209dd89dc11bd8c781e6534c13c"
+    "digest": "sha256:a562b0d1e540565cb74fff907a5c22205493acfad92342a97ecead72f2f34a8a"
   },
   "recipe": {
-    "digest": "sha256:354c298fa4e25c4c4177663fbcd7cce49c49974fa27754198b91ef1dfd7ebcff"
+    "digest": "sha256:c58b216a4725586f62edd72312bc881fdaa5cc493e4129cb1bbb0f799b37becb"
   },
   "context": {
     "env_name": "uc-docs",
@@ -50,7 +50,7 @@
         "model": "unityCatalogServer",
         "kind": "component",
         "display_name": "Unity Catalog (OSS)",
-        "summary": "Open-source Unity Catalog server; Databricks-shaped REST API.",
+        "summary": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API.",
         "category": "catalog",
         "role": "data_catalog",
         "placement": "container:unitycatalog",
@@ -77,6 +77,11 @@
       "name": "unitycatalog",
       "component": "unity-catalog-oss",
       "kind": "service"
+    },
+    {
+      "name": "unitycatalog-mounts",
+      "component": "unity-catalog-oss",
+      "kind": "init"
     }
   ],
   "services": {

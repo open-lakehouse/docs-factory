@@ -2,8 +2,8 @@
   "format": "docs-factory-trestle-context",
   "version": 1,
   "catalog": {
-    "baseline": "olai-stack-topology@0.0.30",
-    "digest": "sha256:c49f57569e2bd4b491ce66aef9a2d9064e607209dd89dc11bd8c781e6534c13c"
+    "baseline": "olai-stack-topology@0.0.34",
+    "digest": "sha256:a562b0d1e540565cb74fff907a5c22205493acfad92342a97ecead72f2f34a8a"
   },
   "modules": {
     "authelia": {
@@ -90,6 +90,11 @@
       "title": "MLflow",
       "role": "experiment_tracking",
       "model": "mlflow"
+    },
+    "neon-auth": {
+      "title": "Neon Auth",
+      "role": "auth",
+      "model": "neonAuth"
     },
     "neon-storage": {
       "title": "Neon Object Storage",
@@ -477,6 +482,14 @@
       ],
       "assets": [
         "lakehouse.mlModel"
+      ]
+    },
+    "neonAuth": {
+      "kind": "implementation",
+      "title": "Neon Auth",
+      "description": "The managed authentication of a Neon branch: it signs users in and issues the JWTs the branch's functions check.",
+      "links": [
+        "https://neon.com/docs/auth/overview"
       ]
     },
     "neonObjectStorage": {

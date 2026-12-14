@@ -190,9 +190,11 @@ class TutorialScriptItem(pytest.Item):
     def runtest(self):
         # The registry's client-env is what the page tells a reader to export;
         # the script's own env holds harness-only extras on top of it.
+        compose = self.script_meta.compose_path()
         env = {
             **os.environ,
-            **client_env(self.script_meta.compose_path(), _REPO_ROOT),
+            **(stacks.minted_env(compose) if compose else {}),
+            **client_env(compose, _REPO_ROOT),
             **self.script_meta.docs_factory.env,
             **_maven_mirror_env(),
         }

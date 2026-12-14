@@ -13,7 +13,7 @@ status: private
 
 Unity Catalog doesn't run queries, so you always reach it through a client or
 an engine. This page helps you pick one for your task, then lists each tool's
-API, its abilities, and the versions that go with server **0.7.0**.
+API, its abilities, and the versions that go with server **0.8.0**.
 
 ## Pick by task
 
@@ -21,13 +21,13 @@ API, its abilities, and the versions that go with server **0.7.0**.
 | --- | --- | --- |
 | Explore or administer the catalog from a shell | `uc` CLI | [Create your first catalog](../../tutorials/getting-started/index.md) |
 | Manage catalog objects from Python code | Python client (`unitycatalog-client`) | [Use the Python client](../../tutorials/python-client/index.md) |
-| Manage catalog objects from a JVM application | Java client | Upstream [Java client docs](https://github.com/unitycatalog/unitycatalog/tree/v0.7.0/clients/java) |
+| Manage catalog objects from a JVM application | Java client | Upstream [Java client docs](https://github.com/unitycatalog/unitycatalog/tree/v0.8.0/clients/java) |
 | Query and write tables with SQL or DataFrames | Apache Spark with the Unity Catalog connector | [Configure Spark to use Unity Catalog](../../how-to/configure-spark/index.md), then [Create and update a catalog-managed Delta table](../../tutorials/managed-delta-table/index.md) |
 | Define business metrics once and query them | Metric views, with Spark 4.2 and the connector | [Working with metric views](../../tutorials/first-metric-view/index.md), then [Manage metric views](../../how-to/metric-views/index.md) |
 | Query tables from a laptop or notebook | DuckDB, or Polars, Daft, or pandas | [Read and write Unity Catalog tables from DuckDB](../../how-to/duckdb/index.md), or [Query Unity Catalog tables from Python DataFrame libraries](../../how-to/python-dataframes/index.md) |
 | Create, write, and read Iceberg tables from an Iceberg engine | Iceberg REST API, with Spark, DuckDB, or PyIceberg | [Use Iceberg REST clients with Unity Catalog](../../how-to/iceberg-rest/index.md) |
-| Register and load ML models | MLflow, with Unity Catalog as the registry | [Manage registered models](../../how-to/manage-models/index.md), and the upstream [models guide](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/docs/usage/models.md) |
-| Give an AI agent catalog functions as tools | `unitycatalog-ai` and a framework integration | Upstream [AI quickstart](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/docs/ai/quickstart.md) |
+| Register and load ML models | MLflow, with Unity Catalog as the registry | [Manage registered models](../../how-to/manage-models/index.md), and the upstream [models guide](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/docs/usage/models.md) |
+| Give an AI agent catalog functions as tools | `unitycatalog-ai` and a framework integration | Upstream [AI quickstart](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/docs/ai/quickstart.md) |
 
 ## Verification labels
 
@@ -60,9 +60,9 @@ in CI. Modeled breadth alone is not a support claim.
 | pandas 2.3.3 with `deltalake` 1.6.6 | [delta-rs](model:deltaRs) | [Delta Lake](model:deltaSpec), [S3 API](model:s3Spec), [Unity Catalog](model:unityCatalogSpec) | [Table](model:lakehouse.table) | [Table: 3 journeys](../../how-to/python-dataframes/index.md#read-a-table) |
 | PyIceberg 0.12.0 | [PyIceberg](model:pyIceberg) | [Iceberg REST Catalog](model:icebergRestSpec), [Apache Iceberg](model:icebergSpec) | [Namespace](model:lakehouse.namespace), [Table](model:lakehouse.table) | [Namespace: 3 journeys](../../how-to/iceberg-rest/index.md#create-a-schema), [Table: 7 journeys](../../how-to/iceberg-rest/index.md#create-a-table) |
 | DataFusion · Rust 55.3 | [Apache DataFusion](model:datafusion) with [iceberg-rust](model:icebergRust) | [Iceberg REST Catalog](model:icebergRestSpec), [Apache Iceberg](model:icebergSpec), [S3 API](model:s3Spec) | [Namespace](model:lakehouse.namespace), [Table](model:lakehouse.table) | [Namespace: 3 journeys](../../how-to/iceberg-rest/index.md#create-a-schema), [Table: 5 journeys](../../how-to/iceberg-rest/index.md#create-a-table) |
-| uc CLI 0.7.0 | [Unity Catalog CLI](model:unityCatalogCli) | [Unity Catalog](model:unityCatalogSpec) | [Credential](model:lakehouse.credential), [External location](model:lakehouse.externalLocation), [Model](model:lakehouse.mlModel), [Namespace](model:lakehouse.namespace), [Table](model:lakehouse.table), [Volume](model:lakehouse.volume) | [Credential: 2 journeys](../../how-to/configure-aws-storage/index.md#create-a-storage-credential), [External location: 4 journeys](../../how-to/configure-aws-storage/index.md#create-an-external-location), [Model: 5 journeys](../../how-to/manage-models/index.md#view-models-and-versions), [Namespace: 9 journeys](../../how-to/manage-catalogs-and-schemas/index.md#create-a-catalog), [Table: 7 journeys](../../tutorials/getting-started/index.md#browse-the-sample-data), [Volume: 6 journeys](../../how-to/manage-volumes/index.md#create-an-external-volume) |
-| Python SDK 0.7.0 | [Unity Catalog Python SDK](model:unityCatalogPythonSdk) | [Unity Catalog](model:unityCatalogSpec) | [Credential](model:lakehouse.credential), [External location](model:lakehouse.externalLocation), [Metric view](model:lakehouse.metricView), [Model](model:lakehouse.mlModel), [Namespace](model:lakehouse.namespace), [Table](model:lakehouse.table), [Volume](model:lakehouse.volume) | [Credential: 6 journeys](../../how-to/configure-aws-storage/index.md#create-a-storage-credential), [External location: 4 journeys](../../how-to/configure-aws-storage/index.md#create-an-external-location), [Metric view: 4 journeys](../../how-to/metric-views/index.md#register-a-definition-through-the-rest-api), [Model: 5 journeys](../../how-to/manage-models/index.md#view-models-and-versions), [Namespace: 9 journeys](../../how-to/manage-catalogs-and-schemas/index.md#create-a-catalog), [Table: 5 journeys](../../how-to/register-external-table/index.md#register-the-table), [View: 4 journeys](../../how-to/sql-views/index.md#register-a-view-through-the-rest-api), [Volume: 8 journeys](../../how-to/manage-volumes/index.md#create-an-external-volume) |
-| Java SDK 0.7.0 | [Unity Catalog Java SDK](model:unityCatalogJavaSdk) | [Unity Catalog](model:unityCatalogSpec) | [Namespace](model:lakehouse.namespace), [Table](model:lakehouse.table) | [Namespace: 4 journeys](../../how-to/java-client/index.md#create-a-catalog-and-a-schema), [Table: 3 journeys](../../how-to/java-client/index.md#look-up-objects-by-name) |
+| uc CLI 0.8.0 | [Unity Catalog CLI](model:unityCatalogCli) | [Unity Catalog](model:unityCatalogSpec) | [Credential](model:lakehouse.credential), [External location](model:lakehouse.externalLocation), [Model](model:lakehouse.mlModel), [Namespace](model:lakehouse.namespace), [Table](model:lakehouse.table), [Volume](model:lakehouse.volume) | [Credential: 2 journeys](../../how-to/configure-aws-storage/index.md#create-a-storage-credential), [External location: 4 journeys](../../how-to/configure-aws-storage/index.md#create-an-external-location), [Model: 5 journeys](../../how-to/manage-models/index.md#view-models-and-versions), [Namespace: 9 journeys](../../how-to/manage-catalogs-and-schemas/index.md#create-a-catalog), [Table: 7 journeys](../../tutorials/getting-started/index.md#browse-the-sample-data), [Volume: 6 journeys](../../how-to/manage-volumes/index.md#create-an-external-volume) |
+| Python SDK 0.8.0 | [Unity Catalog Python SDK](model:unityCatalogPythonSdk) | [Unity Catalog](model:unityCatalogSpec) | [Credential](model:lakehouse.credential), [External location](model:lakehouse.externalLocation), [Metric view](model:lakehouse.metricView), [Model](model:lakehouse.mlModel), [Namespace](model:lakehouse.namespace), [Table](model:lakehouse.table), [Volume](model:lakehouse.volume) | [Credential: 6 journeys](../../how-to/configure-aws-storage/index.md#create-a-storage-credential), [External location: 4 journeys](../../how-to/configure-aws-storage/index.md#create-an-external-location), [Metric view: 4 journeys](../../how-to/metric-views/index.md#register-a-definition-through-the-rest-api), [Model: 5 journeys](../../how-to/manage-models/index.md#view-models-and-versions), [Namespace: 9 journeys](../../how-to/manage-catalogs-and-schemas/index.md#create-a-catalog), [Table: 5 journeys](../../how-to/register-external-table/index.md#register-the-table), [View: 4 journeys](../../how-to/sql-views/index.md#register-a-view-through-the-rest-api), [Volume: 8 journeys](../../how-to/manage-volumes/index.md#create-an-external-volume) |
+| Java SDK 0.8.0 | [Unity Catalog Java SDK](model:unityCatalogJavaSdk) | [Unity Catalog](model:unityCatalogSpec) | [Namespace](model:lakehouse.namespace), [Table](model:lakehouse.table) | [Namespace: 4 journeys](../../how-to/java-client/index.md#create-a-catalog-and-a-schema), [Table: 3 journeys](../../how-to/java-client/index.md#look-up-objects-by-name) |
 | MLflow 3.17.0 | [MLflow](model:mlflow) | [Unity Catalog](model:unityCatalogSpec) | [Model](model:lakehouse.mlModel) | [Model: 6 journeys](../../how-to/manage-models/index.md#register-a-model-version) |
 | unitycatalog-ai 0.4.0 | [unitycatalog-ai](model:unityCatalogAi) | [Unity Catalog](model:unityCatalogSpec) | [Function](model:lakehouse.function) | [Function: 8 journeys](../../how-to/manage-python-functions/index.md#register-a-function) |
 | unitycatalog-langchain 0.4.0 | [unitycatalog-langchain](model:unityCatalogLangChain) | [Unity Catalog](model:unityCatalogSpec) | [Function](model:lakehouse.function) | [Function: 2 journeys](../../how-to/langchain-tools/index.md#choose-which-functions-become-tools) |
@@ -75,13 +75,13 @@ in CI. Modeled breadth alone is not a support claim.
 These manage catalog metadata. They read and write data files only where noted.
 
 The upstream Java client
-(`io.unitycatalog:unitycatalog-client:0.7.0`) is generated for every UC REST
+(`io.unitycatalog:unitycatalog-client:0.8.0`) is generated for every UC REST
 endpoint, but these docs do not test it yet.
 
 ### Catalog objects by client
 
 <!-- compat:catalog-objects generated by `uv run docsnip compat --fix` from ../../compatibility.yml and script claims; edit those, not this table -->
-| Operation | [uc CLI 0.7](model:unityCatalogCli) | [Python SDK 0.7](model:unityCatalogPythonSdk) |
+| Operation | [uc CLI 0.8](model:unityCatalogCli) | [Python SDK 0.8](model:unityCatalogPythonSdk) |
 | --- | --- | --- |
 | Create a catalog (`catalog.create`) | [✓](../../how-to/manage-catalogs-and-schemas/index.md#create-a-catalog)[^catalog-objects-1] | [✓](../../how-to/manage-catalogs-and-schemas/index.md#create-a-catalog)[^catalog-objects-2] |
 | View catalogs (`catalog.list`) | [✓](../../how-to/manage-catalogs-and-schemas/index.md#view-catalogs)[^catalog-objects-3] | [✓](../../how-to/manage-catalogs-and-schemas/index.md#view-catalogs)[^catalog-objects-4] |
@@ -148,7 +148,7 @@ endpoint, but these docs do not test it yet.
 ### Storage and credentials by client
 
 <!-- compat:storage-and-access generated by `uv run docsnip compat --fix` from ../../compatibility.yml and script claims; edit those, not this table -->
-| Operation | [uc CLI 0.7](model:unityCatalogCli) | [Python SDK 0.7](model:unityCatalogPythonSdk) |
+| Operation | [uc CLI 0.8](model:unityCatalogCli) | [Python SDK 0.8](model:unityCatalogPythonSdk) |
 | --- | --- | --- |
 | Create a storage credential (`credential.create`) | [✓](../../how-to/configure-aws-storage/index.md#create-a-storage-credential)[^storage-and-access-1] | [✓](../../how-to/configure-aws-storage/index.md#create-a-storage-credential)[^storage-and-access-2] |
 | Update a storage credential (`credential.update`) | [✓](../../how-to/configure-aws-storage/index.md#update-a-credential-or-external-location)[^storage-and-access-3] | [✓](../../how-to/configure-aws-storage/index.md#update-a-credential-or-external-location)[^storage-and-access-4] |
@@ -375,7 +375,7 @@ server doesn't implement is ✗ for every client.
 Each row is an operation on a SQL view, a stored query over tables.
 
 <!-- compat:views generated by `uv run docsnip compat --fix` from ../../compatibility.yml and script claims; edit those, not this table -->
-| Operation | [Spark 4.2](model:apacheSpark) | [Spark 4.1](model:apacheSpark) | [Python SDK 0.7](model:unityCatalogPythonSdk) |
+| Operation | [Spark 4.2](model:apacheSpark) | [Spark 4.1](model:apacheSpark) | [Python SDK 0.8](model:unityCatalogPythonSdk) |
 | --- | --- | --- | --- |
 | Create a view (`view.create`) | [✓](../../how-to/sql-views/index.md#create-a-view)[^views-1] | [✗](../../how-to/sql-views/index.md#create-a-view) | [✓](../../how-to/sql-views/index.md#register-a-view-through-the-rest-api)[^views-2] |
 | List views (`view.list`) | [✓](../../how-to/sql-views/index.md#list-and-inspect-views)[^views-3] | — | [✓](../../how-to/sql-views/index.md#register-a-view-through-the-rest-api)[^views-4] |
@@ -402,7 +402,7 @@ Only Spark 4.2 computes measures. The REST API stores and returns a definition
 without parsing it.
 
 <!-- compat:metric-views generated by `uv run docsnip compat --fix` from ../../compatibility.yml and script claims; edit those, not this table -->
-| Operation | [Spark 4.2](model:apacheSpark) | [Python SDK 0.7](model:unityCatalogPythonSdk) |
+| Operation | [Spark 4.2](model:apacheSpark) | [Python SDK 0.8](model:unityCatalogPythonSdk) |
 | --- | --- | --- |
 | Create a metric view (`metricview.create`) | [✓](../../how-to/metric-views/index.md#create-the-metric-view)[^metric-views-1] | [✓](../../how-to/metric-views/index.md#register-a-definition-through-the-rest-api)[^metric-views-2] |
 | List metric views (`metricview.list`) | [✓](../../how-to/metric-views/index.md#list-and-inspect-metric-views)[^metric-views-3] | [✓](../../how-to/metric-views/index.md#register-a-definition-through-the-rest-api)[^metric-views-4] |
@@ -433,7 +433,7 @@ adapters remain upstream-only until this matrix gains journeys for them.
 ### Registered models by client
 
 <!-- compat:models generated by `uv run docsnip compat --fix` from ../../compatibility.yml and script claims; edit those, not this table -->
-| Operation | [MLflow 3.17](model:mlflow) | [Python SDK 0.7](model:unityCatalogPythonSdk) | [uc CLI 0.7](model:unityCatalogCli) |
+| Operation | [MLflow 3.17](model:mlflow) | [Python SDK 0.8](model:unityCatalogPythonSdk) | [uc CLI 0.8](model:unityCatalogCli) |
 | --- | --- | --- | --- |
 | Register a model version (`model.register`) | [✓](../../how-to/manage-models/index.md#register-a-model-version)[^models-1] | — | — |
 | View models and versions (`model.view`) | [✓](../../how-to/manage-models/index.md#view-models-and-versions)[^models-2] | [✓](../../how-to/manage-models/index.md#view-models-and-versions)[^models-3] | [✓](../../how-to/manage-models/index.md#view-models-and-versions)[^models-4] |
@@ -465,7 +465,7 @@ adapters remain upstream-only until this matrix gains journeys for them.
 ### Functions by client
 
 <!-- compat:functions generated by `uv run docsnip compat --fix` from ../../compatibility.yml and script claims; edit those, not this table -->
-| Operation | [uc CLI 0.7](model:unityCatalogCli) | [Python SDK 0.7](model:unityCatalogPythonSdk) | [unitycatalog-ai 0.4](model:unityCatalogAi) | [Spark 4.1](model:apacheSpark) | [Spark 4.2](model:apacheSpark) | [DuckDB](model:duckdb) |
+| Operation | [uc CLI 0.8](model:unityCatalogCli) | [Python SDK 0.8](model:unityCatalogPythonSdk) | [unitycatalog-ai 0.4](model:unityCatalogAi) | [Spark 4.1](model:apacheSpark) | [Spark 4.2](model:apacheSpark) | [DuckDB](model:duckdb) |
 | --- | --- | --- | --- | --- | --- | --- |
 | Register a Python function (`function.create`) | — | — | [✓](../../how-to/manage-python-functions/index.md#register-a-function)[^functions-1] | (✗)[^functions-2] | (✗)[^functions-2] | (✗)[^functions-3] |
 | Register a function with its helpers (`function.create-wrapped`) | — | — | [✓](../../how-to/manage-python-functions/index.md#register-a-function-that-calls-helpers)[^functions-4] | — | — | — |

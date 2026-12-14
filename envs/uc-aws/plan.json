@@ -4,16 +4,16 @@
   "state": "planned",
   "generator": {
     "name": "trestle",
-    "version": "0.0.44",
-    "revision": "13b54d3b8c78b6ec8adbf966b68f6112c11625bb"
+    "version": "0.0.48",
+    "revision": "340989f1f7cab30e58b8f4afdf0f36a655dfd3ef"
   },
   "catalog": {
-    "baseline": "olai-stack-topology@0.0.30",
+    "baseline": "olai-stack-topology@0.0.34",
     "manifests": [],
-    "digest": "sha256:c49f57569e2bd4b491ce66aef9a2d9064e607209dd89dc11bd8c781e6534c13c"
+    "digest": "sha256:a562b0d1e540565cb74fff907a5c22205493acfad92342a97ecead72f2f34a8a"
   },
   "recipe": {
-    "digest": "sha256:094b1660256f30338b60d9789f29e7517d1033ff9da2f274bb03ce8c6f26bd48"
+    "digest": "sha256:972b33a80c68a2d1a8da5e1470587b1e3a84e8ad3d9f7013d3f2765e0d8ae5c2"
   },
   "context": {
     "env_name": "uc-docs",
@@ -136,7 +136,7 @@
         "model": "rustfs",
         "kind": "component",
         "display_name": "RustFS",
-        "summary": "Self-hosted S3-compatible object store with STS; answers the AWS S3/STS hostnames in-network.",
+        "summary": "Self-hosted S3-compatible object store with STS; can also answer the AWS S3/STS hostnames in-network.",
         "category": "storage",
         "role": "object_store",
         "placement": "container:rustfs",
@@ -167,7 +167,7 @@
         "model": "unityCatalogServer",
         "kind": "component",
         "display_name": "Unity Catalog (OSS)",
-        "summary": "Open-source Unity Catalog server; Databricks-shaped REST API.",
+        "summary": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API.",
         "category": "catalog",
         "role": "data_catalog",
         "placement": "container:unitycatalog",
@@ -269,6 +269,16 @@
       "name": "unitycatalog",
       "component": "unity-catalog-oss",
       "kind": "service"
+    },
+    {
+      "name": "unitycatalog-schema",
+      "component": "unity-catalog-oss",
+      "kind": "init"
+    },
+    {
+      "name": "unitycatalog-mounts",
+      "component": "unity-catalog-oss",
+      "kind": "init"
     }
   ],
   "services": {
@@ -468,6 +478,14 @@
       "UNITY_CATALOG_URL": "http://envoy:10000/api/2.1/unity-catalog"
     }
   },
+  "secrets": [
+    {
+      "name": "UC_SERVER_CREDENTIAL_ENCRYPTION_KEY",
+      "required": true,
+      "minted": true,
+      "help": "Seals the storage credentials' secrets Unity Catalog stores, in its database. 32 random bytes, base64, generated once and kept: secrets sealed under one can't be read with another."
+    }
+  ],
   "files": [
     {
       "path": "compose.yaml",
@@ -554,12 +572,20 @@
     {
       "order": 1,
       "phase": "configure",
+      "module": "unity-catalog-oss",
+      "id": "credential-key",
+      "title": "Set Unity Catalog's credential encryption key",
+      "instructions": "Unity Catalog seals the secrets of the storage credentials it stores (an S3-compatible store's\nkeys) with a key read from `UC_SERVER_CREDENTIAL_ENCRYPTION_KEY` in the environment of the\nprocess that starts the stack. Compose passes it through to the server, and it is never written\ninto this directory. When the server registers an S3-compatible store, the stack doesn't start\nwithout it. The key is 32 random bytes, base64. Generate one once and keep it: secrets sealed\nunder one can't be read with another.\n\n```sh\nexport UC_SERVER_CREDENTIAL_ENCRYPTION_KEY=\"$(openssl rand -base64 32)\"\n```\n\n`trestle up` generates one the first time and keeps it in this machine's keychain. To set your\nown (`<target>` is the workspace or environment, as for any `trestle var set`):\n`openssl rand -base64 32 | trestle var set <target> --secret UC_SERVER_CREDENTIAL_ENCRYPTION_KEY`."
+    },
+    {
+      "order": 2,
+      "phase": "configure",
       "id": "local-credentials",
       "title": "Set the services' own credentials",
       "instructions": "The services the stack runs use these credentials. Unless `secrets.env` sets them, they are fixed development values, the same in every environment.\n\n| Credential | Name in `secrets.env` |\n| --- | --- |\n| Postgres superuser password | `LOCAL_POSTGRES_PASSWORD` |\n| RustFS root access key | `LOCAL_RUSTFS_ACCESS_KEY` |\n| RustFS root secret key | `LOCAL_RUSTFS_SECRET_KEY` |\n\nTo replace them with random ones, add them to `secrets.env` and render again. Rendering writes each value into every file that uses it (`.env`, `modules/*/.env/`, `modules/*/secrets/`):\n\n```bash\ncat >> secrets.env <<EOF\nLOCAL_POSTGRES_PASSWORD=$(openssl rand -hex 32)\nLOCAL_RUSTFS_ACCESS_KEY=$(openssl rand -hex 10)\nLOCAL_RUSTFS_SECRET_KEY=$(openssl rand -hex 20)\nEOF\ntrestle env render .\n```\n\nDo this before the first start. Services keep the credentials they first started with in their persisted data (under the data root, `.data/` by default), so a later change also needs that data removed, or the credential changed inside the service."
     },
     {
-      "order": 2,
+      "order": 3,
       "phase": "start",
       "id": "up",
       "title": "Start the stack",

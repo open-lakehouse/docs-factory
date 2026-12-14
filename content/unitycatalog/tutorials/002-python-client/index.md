@@ -29,7 +29,7 @@ Open a Python session with the
 client installed:
 
 ```bash
-uv run --with unitycatalog-client==0.7.0 python -m asyncio
+uv run --with unitycatalog-client==0.8.0 python -m asyncio
 ```
 
 Enter each of the following snippets in it, in order.

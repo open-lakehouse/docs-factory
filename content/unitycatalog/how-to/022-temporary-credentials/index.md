@@ -40,7 +40,7 @@ model `churn` with a finalized version 1.
 Start Python with the SDK and obstore:
 
 ```bash
-uv run --with unitycatalog-client==0.7.0 --with obstore==0.11.1 python -m asyncio
+uv run --with unitycatalog-client==0.8.0 --with obstore==0.11.1 python -m asyncio
 ```
 
 ```python file=./snippets/temporary_credentials.py start=start:connect end=end:connect
@@ -86,7 +86,7 @@ the table's files, and S3 rejects its writes.
 **Required privileges:** `USE CATALOG` and `USE SCHEMA` on the parents, plus
 `SELECT` on the table to read, or `SELECT` and `MODIFY` to write. Ownership
 covers each of them
-([source](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/server/src/main/java/io/unitycatalog/server/auth/AuthorizeExpressions.java#L205-L213)).
+([source](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/server/src/main/java/io/unitycatalog/server/auth/AuthorizeExpressions.java#L205-L213)).
 
 ## Get credentials for a volume
 
@@ -107,7 +107,7 @@ chose it under the schema's or catalog's storage root.
 
 **Required privileges:** `USE CATALOG` and `USE SCHEMA` on the parents, plus
 `READ VOLUME` to read. Writing needs ownership of the volume
-([source](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/server/src/main/java/io/unitycatalog/server/service/TemporaryVolumeCredentialsService.java#L36-L43)).
+([source](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/server/src/main/java/io/unitycatalog/server/service/TemporaryVolumeCredentialsService.java#L36-L43)).
 
 ## Get credentials for a model version
 
@@ -134,7 +134,7 @@ it registers and loads a model (see
 **Required privileges:** `USE CATALOG` and `USE SCHEMA` on the parents, plus
 `EXECUTE` on the registered model to read. Writing needs ownership of the
 model
-([source](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/server/src/main/java/io/unitycatalog/server/service/TemporaryModelVersionCredentialsService.java#L40-L47)).
+([source](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/server/src/main/java/io/unitycatalog/server/service/TemporaryModelVersionCredentialsService.java#L40-L47)).
 
 ## Get credentials for a path
 
@@ -163,7 +163,7 @@ FILES` and `WRITE FILES` for `PATH_READ_WRITE`. `PATH_CREATE_TABLE` needs
 `CREATE EXTERNAL TABLE` on the external location, and the server refuses it
 for a path that overlaps an existing table, volume, or model. Ownership of the
 location covers each of them
-([source](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/server/src/main/java/io/unitycatalog/server/service/TemporaryPathCredentialsService.java#L58-L101)).
+([source](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/server/src/main/java/io/unitycatalog/server/service/TemporaryPathCredentialsService.java#L58-L101)).
 
 ## Open storage with the credentials
 

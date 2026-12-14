@@ -134,7 +134,11 @@ adds the tables and columns it needs to the database, and nothing reverses
 that change. To roll back, restore the backup and start the old release.
 
 The backup holds metadata only. Table and volume data stays in its storage
-locations.
+locations. The secrets of `s3_compatible_access_key` and
+`gcp_service_account_key` credentials are in the backup encrypted, so a
+restore can use them only with the same credential encryption key: keep the
+key with the backup. See
+[Set and rotate the credential encryption key](../credential-encryption-key/index.md).
 
 To move from the default H2 database, recreate your catalogs and their
 contents through the API, or register existing external tables again. There's

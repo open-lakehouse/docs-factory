@@ -131,7 +131,11 @@ outside R01 joins the list in the same change.
 | --- | --- | --- |
 | unitycatalog | R01 `reference/001-features-and-limitations` | Every section: support state, known issues, *Not in Unity Catalog OSS*. |
 | unitycatalog | R10 `reference/002-clients-and-engines` | The client and engine matrix. |
-| unitycatalog | E03 `explanation/003-uc-basics` | Securable types, the `TableType` note, the privilege model, principals (no groups or service principals), and the Databricks note. |
+| unitycatalog | E03 `explanation/003-uc-basics` | Securable types, the `TableType` note, the privilege model (where each privilege can be granted, `MANAGE`, `BROWSE`, `READ METADATA`), principals (no groups or service principals), and the Databricks note. |
+| unitycatalog | E05 `explanation/002-credential-vending` | The privileges each credential endpoint needs. |
+| unitycatalog | H04 `how-to/015-change-table-schema`, H05 `how-to/016-replace-and-overwrite-tables` | Which managed-table properties the server and Delta protect, and the errors a replacement gets. |
+| unitycatalog | H25 `how-to/002-configure-backend-db`, H23 `how-to/026-run-server-with-java` | The schema commands (`--upgrade-schema`, `--check-schema`), the files the server writes in `etc/conf`, and the main classes JBang names. |
+| unitycatalog | H17 `how-to/007-configure-spark` | The connector-by-release table: one row per release. |
 | unitycatalog | H07 `how-to/013-metric-views`, T08 `tutorials/008-first-metric-view` | Spark's metric-view limits (YAML version, replace, rename). |
 | unitycatalog | H47 `how-to/012-iceberg-rest` | Which tables the Iceberg endpoint serves; UniForm. |
 | unitycatalog | H12 `how-to/020-run-functions` | On a `unitycatalog-ai` bump: the one-client `gather` deadlock, the process-wide `nest_asyncio` patch (uvloop), `close()` not closing the connection, `async def` registration, `EXECUTOR_DISALLOWED_MODULES` parsing, the sandbox's blocked imports, limits, and kill signals, local-mode result caching, the list-argument remedy, and the Python 3.12 advice. |

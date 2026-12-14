@@ -91,8 +91,8 @@ on its parents, or ownership of them.
 | Endpoint | Operations | Privileges required |
 | --- | --- | --- |
 | `/temporary-table-credentials` | `READ`, `READ_WRITE` | `SELECT` to read; `SELECT` and `MODIFY` to write; or ownership |
-| `/temporary-volume-credentials` | `READ_VOLUME`, `WRITE_VOLUME` | `READ VOLUME` to read; ownership to write |
-| `/temporary-model-version-credentials` | `READ_MODEL_VERSION`, `READ_WRITE_MODEL_VERSION` | `EXECUTE` on the registered model to read; ownership to write |
+| `/temporary-volume-credentials` | `READ_VOLUME`, `WRITE_VOLUME` | `READ VOLUME` to read; `READ VOLUME` and `WRITE VOLUME` to write; or ownership |
+| `/temporary-model-version-credentials` | `READ_MODEL_VERSION`, `READ_WRITE_MODEL_VERSION` | `EXECUTE` on the registered model to read; `CREATE MODEL VERSION` on it to write; or ownership |
 | `/temporary-path-credentials` | `PATH_READ`, `PATH_READ_WRITE`, `PATH_CREATE_TABLE` | The privileges of the object that owns the path. For a path no object owns: `READ FILES` on the external location to read, `READ FILES` and `WRITE FILES` to write, `CREATE EXTERNAL TABLE` to create a table, or ownership |
 
 A path request can't get around a table's grants. If the path falls inside a

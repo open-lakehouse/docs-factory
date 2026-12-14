@@ -210,9 +210,11 @@ two views diverge anyway, the Delta log wins for snapshots: engines rebuild
 the table from its commits, and the catalog's record serves discovery.
 
 :::warning
-The server accepts a log-represented change with no commit. A `set-properties`
-that turns `delta.enableDeletionVectors` off on a managed table succeeds
-without a new version, and the Delta log keeps the old value. The
+The server accepts a log-represented change with no commit. It rejects a
+change to a property it requires, such as `delta.enableDeletionVectors`, but a
+`set-properties` that sets any other property, such as `sales.tier`, on a
+managed table succeeds without a new version, and the Delta log doesn't get
+the property. The
 specification calls such a request a client error. Don't rely on the server to
 catch it: send log-represented changes only with the `add-commit` that writes
 them.

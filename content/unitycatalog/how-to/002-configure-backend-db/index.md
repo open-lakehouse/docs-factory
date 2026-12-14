@@ -49,8 +49,11 @@ that names your database:
 
 The file replaces the image's own `hibernate.properties`, so write all of
 these keys, not only the ones you change. With Docker, bind-mount it read-only
-over the path above. On Kubernetes, mount it from a Secret, because it holds
-the password.
+over the path above. On Kubernetes, mount it from a Secret while it holds the
+password. To keep the password out of the file, set it in the
+`UC_HIBERNATE_CONNECTION_PASSWORD` environment variable instead, which takes
+precedence. A password in the file works, but the server logs a deprecation
+warning for it.
 
 The server doesn't create or change its tables when it starts: it refuses a
 database that isn't at its release's schema. With the file in place, run
@@ -129,9 +132,23 @@ Back up the database with the usual PostgreSQL tools. On the local stack:
 ```bash file=./snippets/backend_db.sh start=start:backup end=end:backup
 ```
 
-Take a backup before you upgrade the server. On its first start, a new release
-adds the tables and columns it needs to the database, and nothing reverses
-that change. To roll back, restore the backup and start the old release.
+Take a backup before you upgrade the server. A new release refuses to start
+until `bin/start-uc-server --upgrade-schema` brings the database to its
+schema. The upgrade adds the tables and columns the release needs, and
+nothing reverses it. To roll back, restore the backup and start the old
+release.
+
+To see what an upgrade would do first, run the new release's
+`bin/start-uc-server --check-schema` against the database. It lists the
+steps `--upgrade-schema` would apply, or why it would refuse, and changes
+nothing, so you can run it while the old servers still run. On the local
+stack:
+
+```bash file=./snippets/backend_db.sh start=start:check-schema end=end:check-schema
+```
+
+An up-to-date database answers `Pending steps: none.` Both commands exit with
+1 and their reasons when they refuse.
 
 The backup holds metadata only. Table and volume data stays in its storage
 locations.

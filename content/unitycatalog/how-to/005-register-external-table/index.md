@@ -76,7 +76,11 @@ provides all three:
 The CLI takes the columns as one `"name TYPE, ..."` string and builds the column
 metadata itself. Supported types: `BOOLEAN`, `BYTE`, `SHORT`, `INT`, `LONG`,
 `FLOAT`, `DOUBLE`, `DATE`, `TIMESTAMP`, `TIMESTAMP_NTZ`, `STRING`, `BINARY`,
-and `DECIMAL`.
+`DECIMAL(p,s)` (a bare `DECIMAL` is `DECIMAL(10,0)`), `GEOMETRY`, and
+`GEOGRAPHY`. The spatial types take an optional coordinate reference system,
+and `GEOGRAPHY` an edge algorithm, such as
+`location GEOMETRY(OGC:CRS84), area GEOGRAPHY(OGC:CRS84, spherical)`; without
+them they default to `OGC:CRS84` and `spherical`.
 :::
 
 ## Register the table
@@ -128,7 +132,7 @@ location, or ownership of it.
 ```
 :::
 
-**Required privileges:** `SELECT`, `MODIFY`, or ownership on the table, plus
+**Required privileges:** `SELECT` or ownership on the table, plus
 `USE_SCHEMA` and `USE_CATALOG`. Owners of the schema (with `USE_CATALOG`), the
 catalog, or the metastore can also view it.
 

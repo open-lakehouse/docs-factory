@@ -12,6 +12,12 @@ jbang --main io.unitycatalog.server.UnityCatalogServer \
 curl -s http://localhost:8080/api/2.1/unity-catalog/catalogs
 # --8<-- [end:check]
 
+# --8<-- [start:token]
+cd uc-server
+jbang --main io.unitycatalog.server.security.AdminTokenCommand \
+  io.unitycatalog:unitycatalog-server:0.8.0
+# --8<-- [end:token]
+
 # --8<-- [start:create]
 curl -s -X POST http://localhost:8080/api/2.1/unity-catalog/catalogs \
   -H 'Content-Type: application/json' -d '{"name": "retail"}'

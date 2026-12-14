@@ -200,14 +200,13 @@ The server requires these values when it creates a managed table, as the guide
 - `delta.checkpoint.writeStatsAsStruct = true`
 - `delta.checkpoint.writeStatsAsJson = true`
 
-After the create, only the in-commit timestamp property is protected: Delta rejects a
-change to it with
+They stay fixed after the create. Delta rejects a change to the in-commit
+timestamp property with
 `[DELTA_CANNOT_MODIFY_CATALOG_MANAGED_DEPENDENCIES] Cannot override or unset in-commit timestamp table properties because this table is catalog-managed.`
-Spark commits a change to any of the other four, and the catalog records it.
-Leave all five as they are.
+The server rejects a commit that changes any of the other four, for example
+`MANAGED table required property 'delta.enableDeletionVectors' must be 'true'`,
+and the table keeps its value.
 :::
-
-<!-- TODO(open question): What does a managed table lose when deletion vectors, the v2 checkpoint policy, or checkpoint stats are turned off after create? No script checks a read, write, or checkpoint afterwards. -->
 
 ## Check what the catalog records
 

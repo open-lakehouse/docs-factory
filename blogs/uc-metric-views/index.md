@@ -14,7 +14,7 @@ target: unitycatalog
   define and govern metrics and KPIs for your business.
 - Metric views are specifically designed to also be consumed by agents.
 - Metric views are new in open source Unity Catalog. Try them today with
-  Unity Catalog `0.7` and Apache Spark `4.2`:
+  Unity Catalog `0.8` and Apache Spark `4.2`:
   [define and query your first metric view](../../content/unitycatalog/tutorials/008-first-metric-view/index.md).
 :::
 
@@ -216,6 +216,6 @@ analogy :D) across your organization and within your agent sessions.
 As an aside, the process of writing the metric view definitions themselves can be a great catalyst
 for internal alignment on what your actual KPIs should be.
 
-And you can get started today with Unity Catalog 0.7 and Apache Spark 4.2:
+And you can get started today with Unity Catalog 0.8 and Apache Spark 4.2:
 [Working with metric views](../../content/unitycatalog/tutorials/008-first-metric-view/index.md) walks through a first one, and
 [Manage metric views](../../content/unitycatalog/how-to/013-metric-views/index.md) covers the rest.

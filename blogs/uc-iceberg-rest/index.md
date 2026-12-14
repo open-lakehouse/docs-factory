@@ -16,7 +16,7 @@ your Delta tables, with storage the catalog allocates and credentials it vends
 per table.
 
 :::tldr
-- Unity Catalog 0.7 serves the Iceberg REST catalog API at
+- Since 0.7, Unity Catalog serves the Iceberg REST catalog API at
   `/api/2.1/unity-catalog/iceberg`, and native Iceberg tables are on by default.
 - The warehouse is a Unity Catalog catalog and a namespace is a schema. New
   tables are managed tables, and clients get table-scoped S3 credentials, not
@@ -36,7 +36,7 @@ good trade. The format is a property of a table and of the engines that write
 it. The catalog's job is to know where the table lives, who may touch it, and
 which commit is the current one.
 
-With 0.7 Unity Catalog does that job for both. Delta tables go through the
+Since 0.7 Unity Catalog does that job for both. Delta tables go through the
 Unity Catalog connector and the Delta API, as before. Iceberg tables go through
 the Iceberg REST protocol, which nearly every Iceberg engine already speaks.
 Both kinds sit in the same schemas, under the same grants. You pick the engine
@@ -58,9 +58,10 @@ the catalog's managed storage root and records it as a managed table with
 format `ICEBERG`. When a client loads that table, the response carries
 short-lived S3 credentials scoped to the table's prefix, plus an endpoint to
 renew them
-([`IcebergRestCatalogService.java` at v0.7.0](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/server/src/main/java/io/unitycatalog/server/service/IcebergRestCatalogService.java)).
+([`IcebergRestCatalogService.java` at v0.8.0](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/server/src/main/java/io/unitycatalog/server/service/IcebergRestCatalogService.java)).
 Read-write credentials go to the table's owner or to someone with `SELECT` and
-`MODIFY`, and everyone else gets read-only ones. No engine in this post is
+`MODIFY`, and anyone else who may read the table gets read-only ones. A caller
+who may only see the table's metadata gets it without credentials. No engine in this post is
 configured with a bucket key.
 
 ## Passing one table between four engines
@@ -68,7 +69,7 @@ configured with a bucket key.
 To see it hold up, I had four engines take turns on one table. Spark creates
 it, DuckDB changes it, PyIceberg reads it back, and Spark joins it with a Delta
 table. Everything runs against the Unity Catalog docs' local environment,
-which runs the 0.7.0 server next to a simulated S3. Each step is its own script
+which runs the 0.8.0 server next to a simulated S3. Each step is its own script
 in this post's `snippets/` folder, run in order.
 
 ::::journey
@@ -104,7 +105,7 @@ schema, `retail.sales`.
 
 :::note[One catalog, two Spark entries]
 Spark needs the two entries because the Unity Catalog connector doesn't hand
-Iceberg tables over to Iceberg. With connector 0.7.0, the connector finds
+Iceberg tables over to Iceberg. With connector 0.8.0, the connector finds
 `retail.sales.orders`, but reading it fails with `iceberg is not a valid Spark
 SQL Data Source`. Iceberg REST lists only `orders`, not the Delta table. So
 you name each table through the Spark catalog for its format. The
@@ -198,12 +199,13 @@ None of these blocked the round trip, but you will meet them:
   DuckDB and PyIceberg don't, so against the local environment they need their
   own endpoint settings, which you can see in the scripts. On AWS none of them
   need any.
-- UniForm from Spark isn't there yet. Unity Catalog also serves Delta tables that carry
-  UniForm Iceberg metadata through the same API. With Spark 4.1 and Delta Spark
-  4.3.1, though, I couldn't create one Iceberg clients can read. The catalog
-  requires deletion vectors on managed Delta tables, and UniForm's IcebergCompatV2
-  requires them off. For now, if Iceberg engines need the data, write it as
-  Iceberg.
+- UniForm needs IcebergCompatV3. Unity Catalog also serves Delta tables that
+  carry UniForm Iceberg metadata through the same API. The catalog requires
+  deletion vectors on managed Delta tables, and UniForm's IcebergCompatV2
+  requires them off, so with Spark 4.1 and Delta Spark 4.4.1 a V2 table can't
+  be created. With `'delta.enableIcebergCompatV3' = 'true'` and the
+  `delta-iceberg` jar, it can, and PyIceberg reads it. I tried that by hand,
+  not in this post's scripts.
 
 ## What we learned
 
@@ -219,4 +221,4 @@ know who wrote the table last.
 If you want to go further than the round trip,
 [Use Iceberg REST clients with Unity Catalog](../../content/unitycatalog/how-to/012-iceberg-rest/index.md)
 walks through every operation (schemas, tables, updates, renames, drops) for
-Spark, DuckDB, and PyIceberg, each one tested against the 0.7.0 server.
+Spark, DuckDB, and PyIceberg, each one tested against the 0.8.0 server.

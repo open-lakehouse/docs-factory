@@ -88,6 +88,17 @@ def test_toolchain_flags_follow_the_lane_and_the_shards_runners(tmp_path) -> Non
     assert not any(plan["services"][k] for k in ("scala", "jbang", "rust"))
 
 
+def test_a_jvm_lane_verifier_alone_gets_both_jvm_tools(tmp_path) -> None:
+    verifier = _script(
+        tmp_path,
+        "unitycatalog/how-to/026-server/snippets/run_server_cli.py",
+        '# lane = "jvm"\n# verifies = "run_server.sh"\n',
+    )
+    [shard] = ciplan.plan([verifier], tmp_path, None)
+    assert shard["lane"] == "jvm"
+    assert shard["java"] and shard["jbang"] and shard["scala"]
+
+
 def test_shards_balance_by_duration() -> None:
     durations = {"a": 200, "b": 100, "c": 90, "d": 20}
     assert ciplan.shard(list(durations), durations, max_shards=2) == [

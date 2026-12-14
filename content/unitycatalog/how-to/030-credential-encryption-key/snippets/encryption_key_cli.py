@@ -35,7 +35,6 @@ WARNING = "Cannot read the stored secret of storage credential 'lake-storage'"
 HIBERNATE = """\
 hibernate.connection.driver_class=org.h2.Driver
 hibernate.connection.url=jdbc:h2:file:./etc/db/h2db;DB_CLOSE_DELAY=-1
-hibernate.hbm2ddl.auto=update
 """
 LOG4J = """\
 appenders = file
@@ -138,6 +137,23 @@ if __name__ == "__main__":
     conf.mkdir(parents=True)
     (conf / "hibernate.properties").write_text(HIBERNATE)
     (conf / "server.log4j2.properties").write_text(LOG4J)
+    # The prerequisite's folder, set up as Run the server with Java's persist
+    # step does: --upgrade-schema creates the H2 file's tables, and reads
+    # etc/conf/server.properties, even an empty one.
+    (conf / "server.properties").touch()
+    subprocess.run(
+        [
+            "jbang",
+            "--main",
+            "io.unitycatalog.server.UnityCatalogServer",
+            "io.unitycatalog:unitycatalog-server:0.8.0",
+            "--upgrade-schema",
+        ],
+        cwd=workdir / "uc-server",
+        check=True,
+        capture_output=True,
+        timeout=STARTUP_S,
+    )
     server = None
     try:
         run(SCRIPT, "generate", cwd=workdir)

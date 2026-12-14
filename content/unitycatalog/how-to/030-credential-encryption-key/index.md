@@ -39,8 +39,7 @@ with the key that encrypted them.
 
 ## Start the server with the key
 
-S3-compatible storage credentials are experimental and off by default. Turn
-them on and pass the key in `UC_SERVER_CREDENTIAL_ENCRYPTION_KEY`:
+Pass the key in `UC_SERVER_CREDENTIAL_ENCRYPTION_KEY`:
 
 ```bash file=./snippets/encryption_key.sh start=start:start end=end:start
 ```
@@ -51,9 +50,7 @@ starts, but can't create or use these credentials.
 
 In the Helm chart, put the key in a Kubernetes Secret and name it in
 `server.credentialEncryptionKeySecret.name`; the chart reads the `encryptionKey`
-entry unless you set `server.credentialEncryptionKeySecret.key`. Set
-`server.s3-compatible-storage.enabled=true` under
-`server.config.extraProperties`.
+entry unless you set `server.credentialEncryptionKeySecret.key`.
 
 ## Store a credential
 

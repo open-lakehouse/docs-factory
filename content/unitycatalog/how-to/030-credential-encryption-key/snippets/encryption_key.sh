@@ -8,10 +8,10 @@ chmod 600 credential-key
 # --8<-- [end:generate]
 
 # --8<-- [start:start]
-export UC_SERVER_S3_COMPATIBLE_STORAGE_ENABLED=true
 export UC_SERVER_CREDENTIAL_ENCRYPTION_KEY="$(cat credential-key)"
 cd uc-server
-jbang io.unitycatalog:unitycatalog-server:0.7.0 --port 8080
+jbang --main io.unitycatalog.server.UnityCatalogServer \
+  io.unitycatalog:unitycatalog-server:0.8.0 --port 8080
 # --8<-- [end:start]
 
 # --8<-- [start:create]

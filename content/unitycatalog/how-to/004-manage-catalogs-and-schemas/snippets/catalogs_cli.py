@@ -23,13 +23,57 @@
 # ///
 """Run catalogs.sh task by task and check what each command changed."""
 
+import json
 import os
+import subprocess
+import urllib.request
 from pathlib import Path
 
 from docsnip.shellregions import get, run
 
 SCRIPT = Path(__file__).with_name("catalogs.sh")
 BASE_URL = os.environ.get("UC_BASE_URL", "http://localhost:8080/api/2.1/unity-catalog")
+
+
+def _uc_json(*args: str) -> list:
+    out = subprocess.run(
+        ["docker", "exec", "unitycatalog", "bin/uc", *args, "--output", "json"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    return json.loads(out)
+
+
+def _call(method: str, path: str, body: dict | None = None) -> None:
+    data = json.dumps(body).encode() if body is not None else None
+    request = urllib.request.Request(
+        f"{BASE_URL}/{path}",
+        data=data,
+        method=method,
+        headers={"Content-Type": "application/json"},
+    )
+    urllib.request.urlopen(request).close()
+
+
+def _check_list_pages() -> None:
+    """The page states list commands return every result and --max_results caps them.
+
+    The server returns at most 100 catalogs per page, so 101 more than fill one.
+    """
+    names = [f"page_check_{i:03}" for i in range(101)]
+    try:
+        for name in names:
+            _call("POST", "catalogs", {"name": name})
+        listed = {c["name"] for c in _uc_json("catalog", "list")}
+        assert set(names) <= listed, len(listed)
+        assert len(_uc_json("catalog", "list", "--max_results", "1")) == 1
+        assert len(_uc_json("catalog", "list", "--max_results", "0")) == len(listed)
+    finally:
+        for name in names:
+            if get(BASE_URL, f"catalogs/{name}"):
+                _call("DELETE", f"catalogs/{name}?force=true")
+
 
 if __name__ == "__main__":
     if get(BASE_URL, "catalogs/retail"):
@@ -67,3 +111,5 @@ if __name__ == "__main__":
     run(SCRIPT, "create-schema")
     run(SCRIPT, "delete-force")
     assert get(BASE_URL, "catalogs/retail") is None
+
+    _check_list_pages()

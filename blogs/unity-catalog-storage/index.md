@@ -154,6 +154,9 @@ It takes the same two primitives:
   The secret is write-only, and the server encrypts it at rest. Add a `role_arn` and
   the server calls the store's Security Token Service (STS) for every vend, handing
   clients short-lived keys scoped to the path they asked for, never the stored pair.
+  For a store without STS, leave the role out: by default the server then vends only
+  the endpoint, and engines bring their own keys
+  ([vend without STS](../../content/unitycatalog/how-to/031-s3-compatible-storage/index.md#vend-without-sts)).
 - An **external location** names the store's `endpoint` next to the bucket URL, and
   whether requests put the bucket in the path (`path_style_access`), as most local
   stores expect. Because the endpoint lives on the location, one credential can serve
@@ -163,6 +166,10 @@ When a client asks for access, the vend carries the endpoint, region, and addres
 style along with the keys, so engines like Spark and the Unity Catalog CLI configure
 themselves per bucket. Amazon S3 and a store in your basement can sit side by side in
 the same catalog.
+
+Google Cloud Storage gains the same handrail in 0.8: a storage credential can hold a
+service-account key, and the server vends downscoped GCS tokens from it. Keyless
+credentials, where the server uses its own Google identity, aren't in 0.8.
 
 ## Try this at home
 
@@ -177,25 +184,23 @@ Clients on the host reach Unity Catalog on port 8080 and RustFS on port 9000; Un
 ```
 
 Download the environment and start it (you need Docker and
-[uv](https://docs.astral.sh/uv/)):
+[uv](https://docs.astral.sh/uv/)). Unity Catalog encrypts the secrets of the
+credentials it stores, so give the server a
+[credential encryption key](../../content/unitycatalog/how-to/030-credential-encryption-key/index.md) first:
 
 ```bash
 curl -fsSL https://unitycatalog.io/docs/env/uc-local.tar.gz | tar -xz
 cd uc-docs-env/uc-local
+export UC_SERVER_CREDENTIAL_ENCRYPTION_KEY="$(openssl rand -base64 32)"
 docker compose up -d --wait
 ```
-
-<!-- TODO(verify): uc-local runs Unity Catalog 0.7.0 today and fakes AWS for
-storage (aws_iam_role, internal Envoy, sts-shim). Re-run snippets/try_storage.sh once
-it runs 0.8 with RustFS's own STS and an s3_compatible credential (docs-factory #439),
-and fill its Verified: line. Open: should the post explain path_style_access, or should
-the environment hide it (brief.md, 0.8 refresh)? -->
 
 ::::journey
 ### Point the CLI at the server
 
-The Unity Catalog CLI ships in the server image, so run it there. Inside the stack,
-RustFS answers at `http://rustfs:9000`.
+The Unity Catalog CLI ships in the server image, so run it there. RustFS answers at
+`http://s3.uc-local.localhost:9000`, a name that resolves inside the stack and on your
+host alike.
 
 ```bash file=./snippets/try_storage.sh start=start:cli end=end:cli
 ```
@@ -218,8 +223,10 @@ ever get short-lived keys scoped to a path.
 
 ### Register the external location
 
-Point a location at the bucket, with the endpoint and path-style addressing a local
-store needs.
+Point a location at the bucket and its endpoint. A local store answers on a single
+host name, so `--path_style_access true` puts the bucket in the request path instead of
+the default virtual-hosted style, which puts it in the host name
+([why and when](../../content/unitycatalog/how-to/031-s3-compatible-storage/index.md#create-an-external-location)).
 
 ```bash file=./snippets/try_storage.sh start=start:location end=end:location
 ```
@@ -241,6 +248,10 @@ to the table's path.
 ```bash file=./snippets/try_storage.sh start=start:table end=end:table
 ```
 ::::
+
+`uc table read` prints the rows back. To do the same from Python, run a store without
+STS, or see every option a location takes, read
+[Configure S3-compatible storage](../../content/unitycatalog/how-to/031-s3-compatible-storage/index.md).
 
 ## Summary: make the safe path the default
 

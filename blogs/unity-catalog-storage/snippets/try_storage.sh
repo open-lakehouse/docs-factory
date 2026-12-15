@@ -1,22 +1,24 @@
 #!/usr/bin/env bash
 # try_storage.sh — register an S3-compatible bucket with Unity Catalog and read
 # and write a table through credentials the catalog vends.
-# Run:      from uc-docs-env/uc-local, after `docker compose up -d --wait`:
+# Run:      from uc-docs-env/uc-local, once the stack is up (`docker compose up -d --wait`
+#           with UC_SERVER_CREDENTIAL_ENCRYPTION_KEY exported):
 #           bash try_storage.sh
 # Needs:    the uc-local environment running (Unity Catalog, PostgreSQL, RustFS),
 #           uv (for a one-off AWS CLI that creates the bucket).
-# Verified: TODO — written against unitycatalog #2289 at 279e4214; re-run once
-#           uc-local runs Unity Catalog 0.8 with an s3_compatible credential.
+# Verified: 2026-12-15 on uc-local (Unity Catalog 0.8.0, RustFS 1.0.6), from a
+#           fresh start.
 set -euo pipefail
 
 # --8<-- [start:cli]
-# The CLI ships in the server image; inside the stack, RustFS is http://rustfs:9000.
+# The CLI ships in the server image. RustFS answers at http://s3.uc-local.localhost:9000
+# both inside the stack and on the host.
 uc() { docker compose exec -T unitycatalog bin/uc "$@"; }
 # --8<-- [end:cli]
 
 # --8<-- [start:bucket]
 AWS_ACCESS_KEY_ID=rustfs-root AWS_SECRET_ACCESS_KEY=rustfs-root-secret \
-  uvx --from awscli aws --endpoint-url http://localhost:9000 --region us-east-1 \
+  uvx --from awscli aws --endpoint-url http://s3.uc-local.localhost:9000 --region us-east-1 \
   s3 mb s3://lakehouse
 # --8<-- [end:bucket]
 
@@ -33,7 +35,7 @@ uc external_location create \
   --name lakehouse \
   --url s3://lakehouse \
   --credential_name lakehouse_storage \
-  --endpoint http://rustfs:9000 \
+  --endpoint http://s3.uc-local.localhost:9000 \
   --path_style_access true
 # --8<-- [end:location]
 

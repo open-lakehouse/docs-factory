@@ -36,17 +36,20 @@ section overrides them where they conflict.
   *Drafted 2026-12-02 (review threads 01a2374c/01a2374f):* both sections are in
   `index.md`. "Try this at home" runs on `envs/uc-local` (Compose, PostgreSQL,
   RustFS, no gateway) and uses only the UC CLI, in `snippets/try_storage.sh`.
-  The Spark/OAuth sample is dropped. The CLI flags come from #2289 at
-  `279e4214`. Not run yet: uc-local is still on 0.7.0 and needs #439.
-- **§6 sources.** Re-pin from `v0.5.0` to `v0.8.0`; until it's tagged, use
-  `f59e83d3`. The original pointers are now three releases stale.
+  The Spark/OAuth sample is dropped. *Verified 2026-12-15:* the flags match
+  `v0.8.0` (`9b024ca1`), and the script runs end to end on a fresh `uc-local`
+  (UC 0.8.0, RustFS 1.0.6, Trestle 0.0.49; #479), with an STS session vended for
+  the table. It uses the endpoint `http://s3.uc-local.localhost:9000`, as the
+  how-to `content/unitycatalog/how-to/031-s3-compatible-storage` (#480) does.
+  The post shows the short path and links the how-to for the rest.
+- **§6 sources.** Re-pinned to `v0.8.0` (2026-12-15).
 - **§9 verification.** The 0.5-era CLI and Spark notes need redoing against
   0.8 (Spark 4.3 connector, Delta 4.4.1).
 
-**0.8 facts.** The merged stack is read at unitycatalog `f59e83d3`. The final
-API shape is read from #2289 at its head `e3673bf6` (2026-12-01): the PR is
-open, out of draft, and has one approval, and we assume it lands for 0.8.
-Nothing here was run on that head.
+**0.8 facts.** Pinned to `v0.8.0` (`9b024ca1`, released 2026-12-10). They were
+first read at `f59e83d3` and at #2289's head `e3673bf6` (2026-12-01). #2289
+landed in the tag in the shape recorded below, and the CLI path was run on it
+(see §5 above).
 
 - **The merged stack:** #2170 `dfc1e454` (spec), #2171 `76801b61`
   (credential), #2172 `cdc1006b` (vending), #2173 `466cf326` (Hadoop/CLI),
@@ -111,26 +114,26 @@ Nothing here was run on that head.
   Garage without (`server/src/test/.../teststorage`). A scope test checks that
   a vended session can't reach a sibling path, a prefix twin, or the bucket
   root. These suites run manually, not in CI (#2174).
-- **Verified on our 0.8 preview image** (built from #2289's earlier head
-  `096cd9cc`, see #452): RustFS 1.0.1's own STS vends path-scoped keys with no
-  sts-shim. Re-check on an image built from the final head.
-
-  Write API and CLI samples against #2289's final shape above. Re-verify them
-  when it merges. Related open PRs: #2264 (non-host bucket names), #2267
-  (shared region lookup), #2265 (draft, Iceberg loads without an ETag).
+- **Verified on `v0.8.0`** (`uc-local`, 2026-12-15): RustFS 1.0.6's own STS
+  vends path-scoped keys with no sts-shim, and the vend carries
+  `external_location_settings.s3_compatible`. #2264 (non-host bucket names)
+  and #2267 (shared region lookup) are in the tag. #2265 (Iceberg loads
+  without an ETag) is not.
 - **Related merged storage work:**
   - Server-side cache for vended credentials: #1958 `a9b66f6a`, #2007, with
     hit/miss metrics in #1991.
   - GCS downscoped tokens stop at the path boundary (#2094).
   - External-location delete and validation fixes (#1989, #2163, #2240).
   - Local FileIO doesn't follow symlinks (#1972).
-- **GCS credentials (open; assume they land for 0.8):** #2273 (vend from
-  storage credentials), #2260 (service-account key), #2379 (keyless
-  `gcp_server_identity`). All three are out of draft and were updated on
-  2026-11-30. Azure stays "Beyond 0.8" (roadmap #2327).
+- **GCS credentials (settled at `v0.8.0`):** vending from storage credentials
+  (#2273) and service-account-key credentials (#2260) are in the tag
+  (backported as #2463/#2461). Keyless `gcp_server_identity` (#2379) is not.
+  The post gives this one paragraph. Azure stays "Beyond 0.8" (roadmap #2327).
 
-**Runnable path and our environments.** Today `envs/uc-aws` (and `uc-local`,
-`uc-mlflow`) fake AWS:
+**Runnable path and our environments.** *Done in #476/#479:* `uc-local` and
+`uc-mlflow` now run RustFS as itself, with its own STS and no shim; only
+`uc-aws` emulates AWS. The plan as written: `envs/uc-aws` (and `uc-local`,
+`uc-mlflow`) faked AWS:
 - an Envoy that answers for `s3.amazonaws.com` and `sts.*`;
 - an `sts-shim` in front of RustFS that drops the `kms:` statement RustFS
   rejects and re-signs. Its wildcard expansion has been inert since 0.7.0
@@ -147,14 +150,17 @@ Keep `uc-aws` for the real-AWS `aws_iam_role` path. UC's harness pins RustFS
 1.0.4; ours is 1.0.1.
 
 **New open questions:**
-- Does a single vended endpoint resolve from the host, from in-network clients
-  and from the server? Today the AWS-hostname trick hides this. #2289 stores
-  the endpoint on the location and vends it to every reader as is.
+- ~~Does a single vended endpoint resolve from the host, from in-network clients
+  and from the server?~~ Settled by #479: `uc-local` gives RustFS one endpoint,
+  `s3.uc-local.localhost:9000`, a network alias that the host resolves too
+  (`*.localhost` is loopback).
 - ~~Is "experimental" a word the post should lead with?~~ Settled by #2289:
   the labels are gone, so don't call it experimental unless the release notes
   do.
-- Virtual-hosted is the default style. Should the post's local example explain
-  `path_style_access: true`, or let the Trestle environment hide it?
+- ~~Should the post's local example explain `path_style_access: true`, or let
+  the Trestle environment hide it?~~ Explain it in one sentence in the location
+  step, and link the how-to's "Create an external location" section for the
+  details (virtual-hosted default, bucket-name rules).
 
 ## 1. Hook / thesis
 
@@ -223,26 +229,32 @@ Mark code-carrying sections `[code]`.
 
 ## 6. Source material
 
-*Code (cross-repo) — pin to the `v0.5.0` release tag, NOT the CI branch the local
-checkout happened to be on (`ci/ghcr-manual-publish` @ `17ff8d46`):*
+*Code (cross-repo) — pinned to the `v0.8.0` release tag (`9b024ca1`), re-checked
+2026-12-15 (first pinned to `v0.5.0`, not the CI branch the local checkout was on):*
 
-- `unitycatalog · api/all.yaml · v0.5.0` — `SecurableType` enum (metastore, catalog,
-  schema, table, function, volume, registered_model, external_location, credential)
-  and the `Privilege` enum. The authoritative list of securables (cite `all.yaml`,
-  not the generated `api/Models/SecurableType.md` stub, which has no enum body).
-- `unitycatalog · examples/cli/src/main/java/io/unitycatalog/cli/utils/CliParams.java · v0.5.0`
+- `unitycatalog · api/all.yaml · v0.8.0` — `SecurableType` enum (metastore, catalog,
+  schema, table, function, volume, registered_model, external_location, credential;
+  unchanged since 0.5) and the `Privilege` enum. The authoritative list of securables
+  (cite `all.yaml`, not the generated `api/Models/SecurableType.md` stub, which has no
+  enum body).
+- `unitycatalog · examples/cli/src/main/java/io/unitycatalog/cli/utils/CliParams.java · v0.8.0`
   — exact CLI flags: `--name`, `--url`, `--credential_name`, `--aws_iam_role_arn`,
-  `--storage_root` (underscores, not hyphens).
-- `unitycatalog · examples/cli/src/main/java/io/unitycatalog/cli/{CredentialCli,ExternalLocationCli}.java · v0.5.0`
-  — the `credential create` / `external-location create` command dispatch.
-- `unitycatalog · connectors/spark/src/main/scala/io/unitycatalog/spark/UCSingleCatalog.scala · v0.5.0`
-  — the Spark catalog class the "try this at home" Spark config references.
-- `unitycatalog · build.sbt · v0.5.0` — artifact id `unitycatalog-spark`,
-  `hadoopVersion` default `3.4.2`, Scala `2.13.17`; note the Spark-version-qualified
-  module name (`unitycatalog-spark_<spark>_2.13`). `version.sbt` = `0.5.0-SNAPSHOT`.
-- `unitycatalog · compose.yaml`, `docs/docker_compose.md` · v0.5.0 — the documented
-  local-run path is `docker compose up -d` (server `:8080`, UI `:3000`); the
-  `unitycatalog/unitycatalog:latest` tag is real, `:all-in-one` is not (see §9).
+  `--storage_root`, and for S3-compatible storage `--s3_access_key_id`,
+  `--s3_secret_access_key`, `--s3_role_arn`, `--endpoint`, `--path_style_access`
+  (underscores, not hyphens).
+- `unitycatalog · examples/cli/src/main/java/io/unitycatalog/cli/{CredentialCli,ExternalLocationCli}.java · v0.8.0`
+  — the `credential create` / `external_location create` command dispatch.
+- `unitycatalog · examples/cli/src/main/java/io/unitycatalog/cli/delta/DeltaKernelUtils.java · v0.8.0`
+  — `uc table write/read` configure S3A per bucket from the vend's
+  `external_location_settings.s3_compatible` (endpoint, region, path style).
+- `unitycatalog · connectors/spark/src/main/scala/io/unitycatalog/spark/UCSingleCatalog.scala · v0.8.0`
+  — the Spark catalog class (the post no longer has a Spark sample).
+- `unitycatalog · build.sbt · v0.8.0` — `hadoopVersion` default `3.4.3`, Scala
+  `2.13.18`; the Spark connector publishes under a Spark-version-qualified coordinate
+  (`unitycatalog-spark_<spark>_2.13`). `version.sbt` = `0.8.0`.
+- `unitycatalog · compose.yaml`, `docs/docker_compose.md` · v0.8.0 — the upstream
+  local-run path is still `docker compose up -d` (server `:8080`, UI `:3000`). The post
+  runs the docs' `uc-local` environment instead.
 
 *Prior art / related:*
 

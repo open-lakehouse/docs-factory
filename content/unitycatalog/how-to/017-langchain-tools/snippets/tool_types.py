@@ -11,17 +11,12 @@
 # compose = "../../../../../envs/uc-mlflow/compose.yaml"
 # services = ["unitycatalog", "mlflow"]
 # base-url-env = "UC_BASE_URL"
-# env = { EXECUTOR_MAX_MEMORY_LIMIT = "4096" }
 # ///
 """Which parameter and return types survive each way an agent calls a tool.
 
-Two paths, each with its own function client:
-
-- ``invoke``: the toolkit's tool as built, ``tool.invoke(args)``. Its function
-  serializes the arguments to JSON (``default=str``) before the client sees them.
-- ``adapter``: the page's async adapter, ``tool.coroutine`` calling
-  ``execute_function_async``, run with ``await tool.ainvoke(args)`` as an agent
-  does. The arguments arrive as the tool schema parsed them.
+Two paths, each with its own function client: ``tool.invoke(args)`` and
+``await tool.ainvoke(args)``, the toolkit's tool as built, the way a sync and an
+async agent call it.
 
 Every function echoes its argument's Python type and value. ``CASES`` records
 the outcome each path gives for each input; the run fails when any differs, so
@@ -193,20 +188,12 @@ STRUCT = {
 }
 
 
-# (label, how to register, [(args, {"invoke": outcome, "adapter": outcome})]).
-# An outcome is ("value", <tool result value>), ("error", <last line of the
+# (label, how to register, [(args, outcome)]). Both paths give the same
+# outcome: ("value", <tool result value>), ("error", <last line of the
 # function's traceback>), or ("raises", "<ExceptionType>: <message substring>").
-# Calls run in order on one client per path, so a later call sees the earlier
-# call's cache.
 def _cases():
     d = datetime.date(2026, 1, 2)
     ts = datetime.datetime(2026, 1, 2, 3, 4, 5)
-
-    def same(outcome):
-        return {"invoke": outcome, "adapter": outcome}
-
-    def paths(invoke, adapter):
-        return {"invoke": invoke, "adapter": adapter}
 
     def value(v):
         return ("value", v)
@@ -214,49 +201,38 @@ def _cases():
     def bad(type_name, python_type, got):
         return ("raises", "ValueError: " + wrong_type(type_name, python_type, got))
 
-    unhashable_list = ("error", "TypeError: unhashable type: 'list'")
-    unhashable_dict = ("error", "TypeError: unhashable type: 'dict'")
-    struct_model = (
-        "<class 'unitycatalog.ai.core.utils.function_processing_utils.Struct_"
-    )
+    interval_as_text = bad("INTERVAL", "<class 'datetime.timedelta'>", "<class 'str'>")
     return [
-        ("STRING", echo_string, [({"x": "hi"}, same(value("str:'hi'")))]),
-        (
-            "BIGINT",
-            echo_long,
-            [({"x": 7}, same(value("int:7"))), ({"x": 7}, same(value("int:7")))],
-        ),
+        ("STRING", echo_string, [({"x": "hi"}, value("str:'hi'"))]),
+        ("BIGINT", echo_long, [({"x": 7}, value("int:7")), ({"x": 7}, value("int:7"))]),
         (
             "INT",
             ("echo_int", _param("INT", "INT", "integer")),
-            [({"x": 7}, same(value("int:7"))), ({"x": 8}, same(value("int:8")))],
+            [({"x": 7}, value("int:7")), ({"x": 8}, value("int:8"))],
         ),
-        # An int for a DOUBLE is converted by the tool schema on both paths.
+        # An int for a DOUBLE is converted by the tool schema.
         (
             "DOUBLE",
             echo_double,
-            [
-                ({"x": 2.5}, same(value("float:2.5"))),
-                ({"x": 3}, same(value("float:3.0"))),
-            ],
+            [({"x": 2.5}, value("float:2.5")), ({"x": 3}, value("float:3.0"))],
         ),
-        ("BOOLEAN", echo_boolean, [({"x": True}, same(value("bool:True")))]),
+        ("BOOLEAN", echo_boolean, [({"x": True}, value("bool:True"))]),
         # A BOOLEAN default registers as its Python spelling, as text ("False",
-        # "True"); omitting the argument fails either way.
+        # "True"); omitting the argument fails.
         (
             "BOOLEAN default False",
             echo_flag,
             [
-                ({}, same(bad("BOOLEAN", "<class 'bool'>", "<class 'str'>"))),
-                ({"x": True}, same(value("bool:True"))),
+                ({}, bad("BOOLEAN", "<class 'bool'>", "<class 'str'>")),
+                ({"x": True}, value("bool:True")),
             ],
         ),
         (
             "BOOLEAN default True",
             echo_flag_true,
             [
-                ({}, same(bad("BOOLEAN", "<class 'bool'>", "<class 'str'>"))),
-                ({"x": False}, same(value("bool:False"))),
+                ({}, bad("BOOLEAN", "<class 'bool'>", "<class 'str'>")),
+                ({"x": False}, value("bool:False")),
             ],
         ),
         # A model sends JSON, so the string forms are what an agent passes.
@@ -264,61 +240,43 @@ def _cases():
             "DATE",
             echo_date,
             [
-                (
-                    {"x": d},
-                    paths(
-                        bad("DATE", "<class 'datetime.date'>", "<class 'str'>"),
-                        value("date:datetime.date(2026, 1, 2)"),
-                    ),
-                ),
-                (
-                    {"x": "2026-01-02"},
-                    same(bad("DATE", "<class 'datetime.date'>", "<class 'str'>")),
-                ),
+                ({"x": d}, value("date:datetime.date(2026, 1, 2)")),
+                ({"x": "2026-01-02"}, value("date:datetime.date(2026, 1, 2)")),
             ],
         ),
         (
             "TIMESTAMP",
             echo_timestamp,
             [
-                (
-                    {"x": ts},
-                    paths(
-                        value("str:'2026-01-02 03:04:05'"),
-                        value("datetime:datetime.datetime(2026, 1, 2, 3, 4, 5)"),
-                    ),
-                ),
+                ({"x": ts}, value("datetime:datetime.datetime(2026, 1, 2, 3, 4, 5)")),
                 (
                     {"x": "2026-01-02T03:04:05"},
-                    same(value("str:'2026-01-02T03:04:05'")),
+                    value("datetime:datetime.datetime(2026, 1, 2, 3, 4, 5)"),
                 ),
             ],
         ),
-        # Through the adapter a string becomes its UTF-8 bytes, not base64-decoded.
+        # A string is base64-decoded.
         (
             "BINARY",
             echo_binary,
             [
-                (
-                    {"x": b"ab"},
-                    paths(
-                        bad("BINARY", "<class 'bytes'>", "<class 'str'>"),
-                        value("bytes:b'ab'"),
-                    ),
-                ),
-                (
-                    {"x": "YWI="},
-                    paths(
-                        bad("BINARY", "<class 'bytes'>", "<class 'str'>"),
-                        value("bytes:b'YWI='"),
-                    ),
-                ),
+                ({"x": b"ab"}, value("bytes:b'ab'")),
+                ({"x": "YWI="}, value("bytes:b'ab'")),
             ],
         ),
         (
-            "DECIMAL",
+            "DECIMAL (hint)",
+            echo_decimal,
+            [
+                ({"x": decimal.Decimal("1.25")}, value("Decimal:Decimal('1.25')")),
+                ({"x": 1.25}, value("Decimal:Decimal('1.25')")),
+                ({"x": "1.25"}, value("Decimal:Decimal('1.25')")),
+            ],
+        ),
+        (
+            "DECIMAL(10,2)",
             (
-                "echo_decimal",
+                "echo_decimal_10_2",
                 _param(
                     "DECIMAL",
                     "DECIMAL(10,2)",
@@ -328,87 +286,25 @@ def _cases():
                 ),
             ),
             [
-                (
-                    {"x": decimal.Decimal("1.25")},
-                    paths(
-                        bad("DECIMAL", "<class 'decimal.Decimal'>", "<class 'str'>"),
-                        value("Decimal:Decimal('1.25')"),
-                    ),
-                ),
-                (
-                    {"x": 1.25},
-                    same(
-                        bad("DECIMAL", "<class 'decimal.Decimal'>", "<class 'float'>")
-                    ),
-                ),
-                (
-                    {"x": "1.25"},
-                    paths(
-                        bad("DECIMAL", "<class 'decimal.Decimal'>", "<class 'str'>"),
-                        value("Decimal:Decimal('1.25')"),
-                    ),
-                ),
+                ({"x": decimal.Decimal("1.25")}, value("Decimal:Decimal('1.25')")),
+                ({"x": "1.25"}, value("Decimal:Decimal('1.25')")),
             ],
         ),
+        # The tool sends an interval as text, which the client's check rejects.
         (
-            "INTERVAL",
-            (
-                "echo_interval",
-                _param("INTERVAL", "INTERVAL DAY TO SECOND", "interval day to second"),
-            ),
+            "INTERVAL (hint)",
+            echo_interval,
             [
-                (
-                    {"x": datetime.timedelta(days=1)},
-                    paths(
-                        bad(
-                            "INTERVAL", "<class 'datetime.timedelta'>", "<class 'str'>"
-                        ),
-                        (
-                            "raises",
-                            "ValueError: Invalid interval type text: INTERVAL DAY TO SECOND, expecting 'interval day to second'",
-                        ),
-                    ),
-                ),
-                (
-                    {"x": "P1D"},
-                    same(
-                        bad("INTERVAL", "<class 'datetime.timedelta'>", "<class 'str'>")
-                    ),
-                ),
+                ({"x": datetime.timedelta(days=1)}, interval_as_text),
+                ({"x": "P1D"}, interval_as_text),
             ],
         ),
-        (
-            "INTERVAL (lowercase type text)",
-            (
-                "echo_interval_lower",
-                _param("INTERVAL", "interval day to second", "interval day to second"),
-            ),
-            [
-                (
-                    {"x": datetime.timedelta(days=1)},
-                    paths(
-                        bad(
-                            "INTERVAL", "<class 'datetime.timedelta'>", "<class 'str'>"
-                        ),
-                        value("timedelta:datetime.timedelta(days=1)"),
-                    ),
-                ),
-                (
-                    {"x": "P1D"},
-                    same(
-                        bad("INTERVAL", "<class 'datetime.timedelta'>", "<class 'str'>")
-                    ),
-                ),
-            ],
-        ),
-        # The first call works; every later call on the same client hits its lru_cache.
         (
             "ARRAY (hint)",
             echo_array,
             [
-                ({"x": [1, 2]}, same(value("list:[1, 2]"))),
-                ({"x": [3]}, same(unhashable_list)),
-                ({"x": [4, 5]}, same(unhashable_list)),
+                ({"x": [1, 2]}, value("list:[1, 2]")),
+                ({"x": [3]}, value("list:[3]")),
             ],
         ),
         (
@@ -421,37 +317,20 @@ def _cases():
                     {"type": "array", "elementType": "long", "containsNull": True},
                 ),
             ),
-            [
-                ({"x": [1, 2]}, same(value("list:[1, 2]"))),
-                ({"x": [3]}, same(unhashable_list)),
-                ({"x": [4, 5]}, same(unhashable_list)),
-            ],
+            [({"x": [1, 2]}, value("list:[1, 2]")), ({"x": [3]}, value("list:[3]"))],
         ),
         (
             "MAP (hint)",
             echo_map,
             [
-                ({"x": {"a": 1}}, same(value("dict:{'a': 1}"))),
-                ({"x": {"b": 2}}, same(unhashable_dict)),
-                ({"x": {"c": 3}}, same(unhashable_dict)),
+                ({"x": {"a": 1}}, value("dict:{'a': 1}")),
+                ({"x": {"b": 2}}, value("dict:{'b': 2}")),
             ],
         ),
         (
             "STRUCT",
             ("echo_struct", _param("STRUCT", "STRUCT<a: STRING, b: BIGINT>", STRUCT)),
-            [
-                (
-                    {"x": {"a": "z", "b": 2}},
-                    paths(
-                        bad("STRUCT", "<class 'dict'>", "<class 'str'>"),
-                        (
-                            "raises",
-                            "ValueError: "
-                            + wrong_type("STRUCT", "<class 'dict'>", struct_model),
-                        ),
-                    ),
-                ),
-            ],
+            [({"x": {"a": "z", "b": 2}}, value("dict:{'a': 'z', 'b': 2}"))],
         ),
     ]
 
@@ -473,19 +352,6 @@ RETURNS = [
     ("ARRAY", "return []"),
     ("MAP", "return {}"),
 ]
-
-
-def _adapt(tool, client):
-    """The page's async adapter (region `async-tools` in tools.py)."""
-
-    async def run(**arguments):
-        result = await client.execute_function_async(
-            tool.uc_function_name, parameters=arguments
-        )
-        return result.to_json()
-
-    tool.coroutine = run
-    return tool
 
 
 async def _outcome(tool, args, path):
@@ -526,13 +392,13 @@ async def main() -> None:
     api = ApiClient(config)
     clients = {
         "invoke": UnitycatalogFunctionClient(api_client=api),
-        "adapter": UnitycatalogFunctionClient(api_client=api),
+        "ainvoke": UnitycatalogFunctionClient(api_client=api),
     }
     admin = clients["invoke"]
 
     def tool_for(name, path):
         tool = UCFunctionToolkit(function_names=[name], client=clients[path]).tools[0]
-        return tool if path == "invoke" else _adapt(tool, clients[path])
+        return tool
 
     failures, matrix = [], []
     try:
@@ -543,21 +409,6 @@ async def main() -> None:
         uc = UnitycatalogClient(api_client=api)
         await uc.create_catalog_async(name=CATALOG)
         await uc.create_schema_async(name=SCHEMA, catalog_name=CATALOG)
-
-        # DECIMAL and INTERVAL type hints can't be registered at all.
-        for func in (echo_decimal, echo_interval):
-            try:
-                await admin.create_python_function_async(
-                    func=func, catalog=CATALOG, schema=SCHEMA
-                )
-            except (
-                Exception
-            ) as exc:  # pydantic ValidationError on FunctionParameterInfo
-                assert "type_name" in str(exc) and "Input should be 'BOOLEAN'" in str(
-                    exc
-                ), exc
-            else:
-                raise AssertionError(f"{func.__name__} should fail to register")
 
         for label, how, calls in CASES:
             if callable(how):
@@ -581,10 +432,8 @@ async def main() -> None:
                 for path, tool in tools.items():
                     observed = await _outcome(tool, args, path)
                     row[path] = observed
-                    if expected is None or not _matches(observed, expected[path]):
-                        failures.append(
-                            (label, args, path, observed, expected and expected[path])
-                        )
+                    if not _matches(observed, expected):
+                        failures.append((label, args, path, observed, expected))
                 matrix.append(row)
 
         for i, (data_type, body) in enumerate(RETURNS):
@@ -601,9 +450,9 @@ async def main() -> None:
             for path in clients:
                 row[path] = await _outcome(tool_for(name, path), {}, path)
             matrix.append(row)
-            expected = RETURN_EXPECTED[i] if RETURN_EXPECTED else None
+            expected = RETURN_EXPECTED[i]
             for path in clients:
-                if expected is None or not _matches(row[path], expected):
+                if not _matches(row[path], expected):
                     failures.append(
                         (row["type"], row["args"], path, row[path], expected)
                     )
@@ -628,15 +477,11 @@ def _schema_checks(tool_for) -> None:
     assert x("echo_double")["type"] == "number"
     assert x("echo_boolean")["type"] == "boolean"
     assert x("echo_date")["anyOf"][0] == {"format": "date", "type": "string"}
-    # Registered from a hint, an array or map loses its element type.
-    assert x("echo_array") == {**x("echo_array"), "type": "array", "items": {}}
-    assert (
-        x("echo_map")["type"] == "object"
-        and x("echo_map")["additionalProperties"] is True
-    )
-    assert x("echo_typed_array")["items"] == {
-        "anyOf": [{"type": "integer"}, {"type": "null"}]
-    }
+    # Registered from a hint, an array or map keeps its element type.
+    element = {"anyOf": [{"type": "integer"}, {"type": "null"}]}
+    assert x("echo_array")["items"] == element, x("echo_array")
+    assert x("echo_map")["additionalProperties"] == element, x("echo_map")
+    assert x("echo_typed_array")["items"] == element
     # A BOOLEAN default registers as text: "False", "True".
     assert x("echo_flag")["default"] == "False"
     assert x("echo_flag_true")["default"] == "True"
@@ -656,7 +501,6 @@ def _return_expected():
             f"TypeError: Object of type {type_name} is not JSON serializable",
         )
 
-    no_output = ("value", NO_OUTPUT + "...")
     # Same outcome on both paths: both serialize the result with `to_json()`.
     return [
         not_json("date"),
@@ -668,7 +512,12 @@ def _return_expected():
         ("value", {"a": "z", "b": 2}),
         ("value", True),
         ("value", 0.5),
-        *[no_output] * 6,  # 0, False, "", None, [], {}
+        ("value", 0),
+        ("value", False),
+        ("value", ""),
+        ("value", NO_OUTPUT + "..."),  # only None becomes the notice
+        ("value", []),
+        ("value", {}),
     ]
 
 

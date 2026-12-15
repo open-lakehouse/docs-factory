@@ -139,6 +139,7 @@ def thread_id(tag: str) -> int:
     return threading.get_ident()
 
 
+# --8<-- [start:allocate]
 def allocate(megabytes: int) -> int:
     """Allocate a buffer and return its size.
 
@@ -146,6 +147,9 @@ def allocate(megabytes: int) -> int:
         megabytes: The buffer's size in MB.
     """
     return len(bytearray(megabytes * 1024 * 1024))
+
+
+# --8<-- [end:allocate]
 
 
 async def quote_async(seconds: float) -> float:

@@ -664,7 +664,7 @@
       "integrations": [],
       "rollup": [],
       "projects": {
-        "unitycatalog": "0.4.0"
+        "unitycatalog": "0.8.0"
       }
     },
     "unitycatalog-langchain": {
@@ -675,7 +675,7 @@
       "integrations": [],
       "rollup": [],
       "projects": {
-        "unitycatalog": "0.4.0"
+        "unitycatalog": "0.8.0"
       }
     },
     "unitycatalog-openai": {
@@ -686,7 +686,7 @@
       "integrations": [],
       "rollup": [],
       "projects": {
-        "unitycatalog": "0.4.0"
+        "unitycatalog": "0.8.0"
       }
     },
     "unitycatalog-anthropic": {

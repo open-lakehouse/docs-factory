@@ -29,12 +29,10 @@ functions, to register, view, replace, and delete them.
 In the folder that holds your functions, start Python with `unitycatalog-ai`:
 
 ```bash
-EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-ai==0.8.0 python -m asyncio
+uv run --python 3.12 --with unitycatalog-ai==0.8.0 python -m asyncio
 ```
 
-Use Python 3.12, the version this page's scripts run on. The command raises
-the function sandbox's memory cap (`EXECUTOR_MAX_MEMORY_LIMIT`, in megabytes)
-to 4096, the value the scripts use.
+Use Python 3.12, the version this page's scripts run on.
 
 Create the function client:
 
@@ -78,7 +76,9 @@ one as SQL type text:
 | `list` | `ARRAY` |
 | `dict` | `MAP` |
 | `list[str]` (return value) | `ARRAY<STRING>` |
-| `Optional[int]` | `LONG` |
+| `decimal.Decimal` | `DECIMAL(38, 18)` |
+| `datetime.timedelta` | `INTERVAL DAY TO SECOND` |
+| `Optional[int]`, `int \| None` | `LONG` |
 
 A plain `list` or `dict` is accepted, but `typing.List` with no element type
 isn't. A parameter gets a stored default only from a Python default: `= None`
@@ -87,12 +87,9 @@ is stored as `NULL`, and `= 7` as `7`.
 The client rejects these hints with a `ValueError` before it sends a request:
 
 - `Union[...]`, `Any`, and `typing.List` with no element type.
-- `int | None`. Write `Optional[int]` instead.
 - `*args` and `**kwargs`.
 - A parameter with no hint (`Missing type hint for parameter: x.`) or a return
   value with no hint.
-
-A `decimal.Decimal` hint fails too, with a pydantic `ValidationError`.
 
 ### Docstrings
 
@@ -212,7 +209,7 @@ Then reload the module and register the function again with `replace=True`:
 ```
 
 A replace deletes the function and creates it again. The new function has a
-new `function_id`, and the client that replaced it runs the new body.
+new `function_id`, and every client runs the new body from its next call.
 
 :::warning
 A replace isn't atomic. If the create fails after the delete, no function is
@@ -222,15 +219,6 @@ left under the name. For example, the server stores a comment of at most
 so a replace with a 70,000-character docstring fails with HTTP 500 and the
 original is gone. Register the function again to
 restore it.
-:::
-
-:::warning
-Other clients keep running the old body. A client caches each function the
-first time it runs it, and a replace from another client doesn't clear that
-cache. In each application that already ran the function, clear the cache:
-
-```python file=./snippets/caching.py start=start:clear-cache end=end:clear-cache
-```
 :::
 
 **Required privileges:** those for viewing, deleting, and registering a

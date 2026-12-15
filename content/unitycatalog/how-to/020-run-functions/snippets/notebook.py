@@ -6,9 +6,6 @@
 # compose = "../../../../../envs/unitycatalog/compose.yaml"
 # services = ["unitycatalog"]
 # base-url-env = "UC_BASE_URL"
-# # The sandbox caps the child's address space at EXECUTOR_MAX_MEMORY_LIMIT MB
-# # (default 100), which Linux enforces; see T05's first_function.py.
-# env = { EXECUTOR_MAX_MEMORY_LIMIT = "4096" }
 # ///
 """Call a catalog function from notebook cells: a marimo notebook.
 
@@ -83,7 +80,15 @@ async def _(client, result, sync_result):
     # --8<-- [start:nb-close]
     await client.close_async()
     # --8<-- [end:nb-close]
-    closed = client.uc.api_client.rest_client.pool_manager.closed
+    try:
+        await client.execute_function_async(
+            "tools.pricing.order_total",
+            parameters={"quantity": 3, "unit_price": 19.99, "discount_pct": 10.0},
+        )
+    except RuntimeError as exc:
+        closed = str(exc) == "Session is closed"
+    else:
+        closed = False
     return (closed,)
 
 

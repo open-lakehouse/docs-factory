@@ -6,7 +6,6 @@
 # compose = "../../../../../envs/unitycatalog/compose.yaml"
 # services = ["unitycatalog"]
 # base-url-env = "UC_BASE_URL"
-# env = { EXECUTOR_MAX_MEMORY_LIMIT = "4096" }
 # ///
 # The old typing forms (Optional, Union, List) are under test; keep them.
 # ruff: noqa: UP006, UP007, UP035, UP045
@@ -228,6 +227,15 @@ def uses_decimal(x: decimal.Decimal) -> int:
     return 1
 
 
+def uses_timedelta(x: datetime.timedelta) -> datetime.timedelta:
+    """Timedelta.
+
+    Args:
+        x: x
+    """
+    return x
+
+
 def mismatched_docstring(quantity: int) -> int:
     """Docstring names a parameter the signature doesn't have.
 
@@ -332,24 +340,30 @@ async def main() -> None:
             else:
                 raise AssertionError(f"{func.__name__} should be rejected")
 
-        # `X | None` is rejected too (unlike Optional[X]).
-        try:
-            await register(uses_pipe_none)
-        except ValueError as exc:
-            assert "type int | None is not supported" in str(exc), exc
-        else:
-            raise AssertionError("int | None should be rejected")
+        # `X | None` is stored like Optional[X].
+        info = await register(uses_pipe_none)
+        stored = [
+            (p.name, p.type_text, p.parameter_default)
+            for p in info.input_params.parameters
+        ]
+        assert stored == [("x", "LONG", "NULL")], stored
 
-        # Decimal maps to DECIMAL(38, 18), which the client's own parameter
-        # model then refuses: it fails, though not with a ValueError message.
-        from pydantic import ValidationError
+        info = await register(uses_decimal)
+        assert info.input_params.parameters[0].type_text == "DECIMAL(38, 18)"
+        result = await client.execute_function_async(
+            f"{CATALOG}.{SCHEMA}.uses_decimal",
+            parameters={"x": decimal.Decimal("19.99")},
+        )
+        assert result.error is None and result.value == 1, result
 
-        try:
-            await register(uses_decimal)
-        except ValidationError as exc:
-            assert "DECIMAL(38, 18)" in str(exc), exc
-        else:
-            raise AssertionError("Decimal should fail")
+        info = await register(uses_timedelta)
+        assert info.input_params.parameters[0].type_text == "INTERVAL DAY TO SECOND"
+        assert info.full_data_type == "INTERVAL DAY TO SECOND"
+        one_day = datetime.timedelta(days=1)
+        result = await client.execute_function_async(
+            f"{CATALOG}.{SCHEMA}.uses_timedelta", parameters={"x": one_day}
+        )
+        assert result.error is None and result.value == one_day, result
 
         # A docstring that disagrees with the signature only warns.
         with warnings.catch_warnings(record=True) as caught:

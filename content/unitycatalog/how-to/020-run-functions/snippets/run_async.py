@@ -11,9 +11,6 @@
 # compose = "../../../../../envs/unitycatalog/compose.yaml"
 # services = ["unitycatalog"]
 # base-url-env = "UC_BASE_URL"
-# # The sandbox caps the child's address space at EXECUTOR_MAX_MEMORY_LIMIT MB
-# # (default 100), which Linux enforces; see T05's first_function.py.
-# env = { EXECUTOR_MAX_MEMORY_LIMIT = "4096" }
 # ///
 """Call catalog functions from async code: one call, concurrent calls, and
 what fails across threads and event loops.
@@ -159,75 +156,40 @@ def _one_client_gather_deadlocks(host: str) -> None:
 
 
 async def _other_threads(client, host: str) -> None:
-    """The client belongs to the loop that opened its connection.
-
-    Calls from worker threads (a ThreadPoolExecutor here, as LangGraph's tool
-    threads in H13) fail, async or sync. A client created in the worker's
-    own loop works.
-    """
+    """The client sends every request from an event loop of its own, so calls
+    from worker threads work, async or sync, as LangGraph's tool threads in
+    H13 make them."""
 
     def async_in_worker():
         return asyncio.run(
             client.execute_function_async("tools.pricing.order_total", parameters=CALL)
         )
 
-    def sync_in_worker():
-        return client.execute_function("tools.pricing.order_total", parameters=CALL)
-
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-        try:
-            pool.submit(async_in_worker).result(timeout=60)
-        except RuntimeError as exc:
-            assert "attached to a different loop" in str(exc), exc
-        else:
-            raise AssertionError("a worker thread's loop should fail")
-        try:
-            pool.submit(sync_in_worker).result(timeout=60)
-        except RuntimeError as exc:
-            # Which of the two depends on whether the worker already has a
-            # loop of its own (nest_asyncio's asyncio.run leaves it open).
-            assert "attached to a different loop" in str(exc) or str(exc) == (
-                "Timeout context manager should be used inside a task"
-            ), exc
-        else:
-            raise AssertionError("a sync call from a worker thread should fail")
+        r = pool.submit(async_in_worker).result(timeout=60)
+        assert r.error is None and r.value == 53.97, r
 
     # The region's literal host is the one the harness serves on.
     assert host.rstrip("/") == "http://localhost:8080/api/2.1/unity-catalog", host
-    results = _worker_clients()
+    results = await asyncio.to_thread(_worker_calls, client)
     assert [r.value for r in results] == [53.97, 53.97], results
     assert all(r.error is None for r in results), results
 
-    # The loop's own client still works afterwards.
+    # The loop's own call still works afterwards.
     result = await client.execute_function_async(
         "tools.pricing.order_total", parameters=CALL
     )
     assert result.value == 53.97, result
 
 
-def _worker_clients():
-    """One client per worker thread, each on the worker's own loop."""
-    from unitycatalog.ai.core.client import UnitycatalogFunctionClient
-    from unitycatalog.client import ApiClient, Configuration
-
-    # isort: split
+def _worker_calls(client):
     # --8<-- [start:worker-client]
-    import asyncio
     from concurrent.futures import ThreadPoolExecutor
 
     def call_in_worker(parameters):
-        async def call():
-            config = Configuration(host="http://localhost:8080/api/2.1/unity-catalog")
-            api = ApiClient(config)
-            try:
-                worker_client = UnitycatalogFunctionClient(api_client=api)
-                return await worker_client.execute_function_async(
-                    "tools.pricing.order_total", parameters=parameters
-                )
-            finally:
-                await api.close()
-
-        return asyncio.run(call())
+        return client.execute_function(
+            "tools.pricing.order_total", parameters=parameters
+        )
 
     orders = [
         {"quantity": 3, "unit_price": 19.99, "discount_pct": 10.0},

@@ -6,9 +6,6 @@
 # compose = "../../../../../envs/unitycatalog/compose.yaml"
 # services = ["unitycatalog"]
 # base-url-env = "UC_BASE_URL"
-# # The sandbox caps its child's address space at EXECUTOR_MAX_MEMORY_LIMIT MB
-# # (default 100), which Linux enforces; see T05's first_function.py.
-# env = { EXECUTOR_MAX_MEMORY_LIMIT = "4096" }
 # claims."unitycatalog-ai" = [
 #   { journey = "function.create", region = "register", api = "create_python_function_async" },
 #   { journey = "function.create-wrapped", region = "wrap-helpers", api = "create_wrapped_function_async" },

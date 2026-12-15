@@ -6,9 +6,6 @@
 # compose = "../../../../../envs/unitycatalog/compose.yaml"
 # services = ["unitycatalog"]
 # base-url-env = "UC_BASE_URL"
-# # The sandbox caps the child's address space at EXECUTOR_MAX_MEMORY_LIMIT MB
-# # (default 100), which Linux enforces; see T05's first_function.py.
-# env = { EXECUTOR_MAX_MEMORY_LIMIT = "4096" }
 # ///
 """The sandbox's wall-clock, CPU-time, and memory limits, read from
 environment variables on every call.
@@ -40,6 +37,7 @@ HOST = "http://localhost:8080/api/2.1/unity-catalog"
 async def main() -> None:
     from unitycatalog.ai.core.client import UnitycatalogFunctionClient
     from unitycatalog.ai.core.executor.common import (
+        SANDBOX_MEMORY_LIMIT_SCOPE,
         TERMINATED_MESSAGE_TEMPLATE,
         TIMEOUT_ERROR_MESSAGE,
     )
@@ -51,7 +49,11 @@ async def main() -> None:
 
     try:
         await seed.register_all(api)
-        for var in ("EXECUTOR_TIMEOUT", "EXECUTOR_MAX_CPU_TIME_LIMIT"):
+        for var in (
+            "EXECUTOR_TIMEOUT",
+            "EXECUTOR_MAX_CPU_TIME_LIMIT",
+            "EXECUTOR_MAX_MEMORY_LIMIT",
+        ):
             assert var not in os.environ, var
 
         # Defaults: a 12-second wait fits the 20-second wall clock.
@@ -96,7 +98,7 @@ async def main() -> None:
         # macOS sends SIGXCPU (24).
         expected = signal.SIGKILL if sys.platform == "linux" else signal.SIGXCPU
         assert result.error == TERMINATED_MESSAGE_TEMPLATE.format(
-            signal_num=int(expected)
+            signal_num=int(expected), memory_limit_scope=SANDBOX_MEMORY_LIMIT_SCOPE
         ), result
         assert result.error.startswith(
             "The function execution has been terminated with a signal "
@@ -139,32 +141,39 @@ async def _wall_clock(client):
 
 
 async def _memory(client) -> None:
-    """EXECUTOR_MAX_MEMORY_LIMIT caps the child's address space; only Linux
-    enforces it (macOS ignores RLIMIT_AS)."""
-    assert os.environ["EXECUTOR_MAX_MEMORY_LIMIT"] == "4096"
+    """EXECUTOR_MAX_MEMORY_LIMIT is the memory, in MB, a call can allocate on
+    top of the address space the forked child inherits. Only Linux enforces
+    it (macOS ignores RLIMIT_AS)."""
+    linux = sys.platform == "linux"
     try:
-        os.environ["EXECUTOR_MAX_MEMORY_LIMIT"] = "256"
-        os.environ["EXECUTOR_TIMEOUT"] = "10"
+        # At the 100 MB default, a call allocates 64 MB however much memory
+        # this process already holds.
         r = await client.execute_function_async(
+            "tools.pricing.allocate", parameters={"megabytes": 64}
+        )
+        assert r.error is None and r.value == 64 * 1024 * 1024, r
+        # 512 MB is over the default, and over a raised limit of 256.
+        os.environ["EXECUTOR_TIMEOUT"] = "10"
+        for limit in (None, "256"):
+            if limit:
+                os.environ["EXECUTOR_MAX_MEMORY_LIMIT"] = limit
+            r = await client.execute_function_async(
+                "tools.pricing.allocate", parameters={"megabytes": 512}
+            )
+            if linux:
+                assert r.value is None and r.error, r
+            else:
+                assert r.error is None and r.value == 512 * 1024 * 1024, r
+        # --8<-- [start:memory]
+        os.environ["EXECUTOR_MAX_MEMORY_LIMIT"] = "1024"  # MB on top of this process
+        result = await client.execute_function_async(
             "tools.pricing.allocate", parameters={"megabytes": 512}
         )
-        if sys.platform == "linux":
-            assert r.value is None and r.error, r
-        else:
-            assert r.error is None and r.value == 512 * 1024 * 1024, r
-        # At the 100 MB default, Linux refuses even a small call: the forked
-        # child already holds more address space than that.
-        os.environ["EXECUTOR_MAX_MEMORY_LIMIT"] = "100"
-        r = await client.execute_function_async(
-            "tools.pricing.order_total",
-            parameters={"quantity": 3, "unit_price": 19.99, "discount_pct": 10.0},
-        )
-        if sys.platform == "linux":
-            assert r.value is None and r.error, r
-        else:
-            assert r.error is None and r.value == 53.97, r
+        print(result.value)  # 536870912
+        # --8<-- [end:memory]
+        assert result.error is None and result.value == 512 * 1024 * 1024, result
     finally:
-        os.environ["EXECUTOR_MAX_MEMORY_LIMIT"] = "4096"
+        os.environ.pop("EXECUTOR_MAX_MEMORY_LIMIT", None)
         os.environ.pop("EXECUTOR_TIMEOUT", None)
 
 

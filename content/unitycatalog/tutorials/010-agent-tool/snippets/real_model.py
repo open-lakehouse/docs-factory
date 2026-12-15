@@ -7,7 +7,7 @@ async adapter as in agent_tool.py.
 
 With Unity Catalog started and OPENAI_API_KEY set, run from this folder:
 
-    EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 \
+    uv run --python 3.12 \
       --with unitycatalog-langchain==0.8.0 --with langgraph-prebuilt==1.0.8 \
       --with langchain-openai==1.7.2 python real_model.py
 """
@@ -52,18 +52,6 @@ async def main() -> list:
             client=client,
         ).tools
 
-        def run_on_this_loop(tool):
-            async def run(**arguments):
-                result = await client.execute_function_async(
-                    tool.uc_function_name, parameters=arguments
-                )
-                return result.to_json()
-
-            tool.coroutine = run
-            return tool
-
-        agent_tools = [run_on_this_loop(tool) for tool in tools]
-
         # gpt-4o-mini is a provider model OpenAI can retire; check it's still
         # served on a release bump. real_model_local_check.py asserts this name
         # is what ChatOpenAI sends.
@@ -73,7 +61,7 @@ async def main() -> list:
         model = ChatOpenAI(model="gpt-4o-mini")
         # --8<-- [end:real-model]
 
-        agent = create_agent(model, tools=agent_tools)
+        agent = create_agent(model, tools=tools)
         result = await agent.ainvoke(
             {"messages": [{"role": "user", "content": QUESTION}]}
         )

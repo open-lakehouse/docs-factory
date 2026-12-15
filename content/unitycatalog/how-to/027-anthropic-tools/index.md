@@ -30,18 +30,16 @@ signature, descriptions, and source code. Claude only asks for a call.
 Start Python with the Anthropic integration and the Anthropic SDK:
 
 ```bash
-EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-ai==0.8.0 --with unitycatalog-anthropic==0.2.0 --with anthropic==1.17.0 python -m asyncio
+uv run --python 3.12 --with unitycatalog-ai==0.8.0 --with unitycatalog-anthropic==0.2.0 --with anthropic==1.17.0 python -m asyncio
 ```
+
+`unitycatalog-anthropic` has no release that matches `unitycatalog-ai` 0.8.0.
+The command pins its newest, 0.2.0, which runs on the newer `unitycatalog-ai`.
 
 :::note
 Use Python 3.12, or 3.13.3 or later. On 3.13.0 to 3.13.2, a function that
-raises loses its traceback, and the call returns the generic "no output was
-produced" notice instead.
-:::
-
-:::note
-`EXECUTOR_MAX_MEMORY_LIMIT` raises the function sandbox's memory cap, which
-applies only on Linux, from 100 MB by default to 4096 MB.
+raises loses its traceback, and the error holds only the sandbox's exit code
+instead.
 :::
 
 Create the function client:
@@ -110,10 +108,10 @@ Each definition has a `name`, a `description`, and an `input_schema`:
   `Args:` description. A default is added to the description, as in `(Default:
   0.0)`.
 
-The schema's `required` list is always empty, and an argument without a
-default gets `"default": null`. So Claude can leave out an argument the
-function needs. That call fails with `Parameter quantity is required but not
-provided.`, which your loop returns to Claude as an error (see
+The schema's `required` list names every argument without a default, so
+Claude knows which ones it must send. A call that leaves one out still fails,
+with `Parameter quantity is required but not provided.`, which your loop
+returns to Claude as an error (see
 [Return function errors to the model](#return-function-errors-to-the-model)).
 
 To include every function in a schema, use `catalog.schema.*`:
@@ -211,16 +209,11 @@ Claude knows the call failed. A successful result leaves `is_error` out.
   function doesn't declare gives `Extra parameters provided that are not defined
   in the function's input parameters …`.
 
-Arguments reach the client as the JSON Claude sent, without type conversion.
-An integer for a `DOUBLE` parameter, such as `20` for `unit_price`, fails with
-`Parameter unit_price should be of type ColumnTypeName.DOUBLE …`, followed by
-`but got <class 'int'>`. Return the error so Claude can retry with a float, or
-convert integers to floats for `DOUBLE` parameters before you call the function.
-
-A function that returns a falsy value, such as `0`, isn't an error. The result
-is a notice that begins `The function execution has completed, but no output
-was produced.` When Claude needs to see a zero or an empty result, return a
-value that isn't falsy, such as a string.
+Arguments reach the client as the JSON Claude sent. An integer for a `DOUBLE`
+parameter is accepted, but a value of another type, such as the string `"3"`
+for `quantity`, fails with
+`Parameter quantity should be of type ColumnTypeName.LONG …`, followed by
+`but got <class 'str'>`. Return the error so Claude can retry.
 
 ## Continue a conversation over several rounds
 

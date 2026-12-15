@@ -10,7 +10,6 @@
 # compose = "../../../../../envs/unitycatalog/compose.yaml"
 # services = ["unitycatalog"]
 # base-url-env = "UC_BASE_URL"
-# env = { EXECUTOR_MAX_MEMORY_LIMIT = "4096" }
 # ///
 """What the OpenAI toolkit does to a function's schema and name, beyond the
 page's walkthrough: the `strict` flag, how UC types reach the function, how
@@ -121,16 +120,11 @@ def _definition(client, name):
 
 
 async def _strict(client) -> None:
-    """`strict` comes from the last parameter only.
-
-    DATE isn't a JSON Schema type, so a function with a DATE parameter should
-    not be strict. The flag is read from the last parameter alone, so the
-    parameter order decides it (ai-v0.4.0 function_processing_utils.py
-    generate_function_input_params_schema; fixed upstream by #2012).
-    """
+    """DATE isn't a JSON Schema type, so a function with a DATE parameter isn't
+    strict, wherever the parameter is."""
     first = _definition(client, "tag_day")["function"]
     last = _definition(client, "label_day")["function"]
-    assert first["strict"] is True, first
+    assert first["strict"] is False, first
     assert last["strict"] is False, last
     # Same parameters, same schema for the DATE parameter either way.
     assert (
@@ -153,22 +147,13 @@ async def _strict(client) -> None:
 
 
 async def _types(client) -> None:
-    """Tool-call arguments are JSON; the client checks Python types.
-
-    A DATE argument arrives as an ISO string and fails the type check, so a
-    DATE parameter can't be called from a tool call. A direct call with a
-    `datetime.date` works.
-    """
+    """Tool-call arguments are JSON: a DATE argument arrives as an ISO string,
+    which the client converts, as it does a `datetime.date`."""
     name = f"{CATALOG}.days.tag_day"
-    try:
-        await client.execute_function_async(
-            name, parameters={"day": "2026-10-28", "label": "x"}
-        )
-    except ValueError as exc:
-        assert "Parameter day should be of type ColumnTypeName.DATE" in str(exc), exc
-        assert "but got <class 'str'>" in str(exc), exc
-    else:
-        raise AssertionError("an ISO date string should fail the DATE type check")
+    iso = await client.execute_function_async(
+        name, parameters={"day": "2026-10-28", "label": "x"}
+    )
+    assert iso.error is None and iso.value == "x: 2026-10-28", iso
     ok = await client.execute_function_async(
         name, parameters={"day": datetime.date(2026, 10, 28), "label": "x"}
     )
@@ -261,10 +246,8 @@ async def _event_loop(client) -> None:
     other tasks run while a function runs. The sync `execute_function`, which
     `generate_tool_call_messages` calls, re-enters the running loop through
     `nest_asyncio` (`syncify_method`, `run_in_sandbox`), so calling the helper
-    directly from a coroutine doesn't stall other tasks either. In a worker
-    thread (`asyncio.to_thread`) it fails: the client's aiohttp session can't
-    run outside a task on its own loop (ai-v0.4.0 client.py syncify_method,
-    executor/local.py run_in_sandbox).
+    directly from a coroutine doesn't stall other tasks either. A worker
+    thread (`asyncio.to_thread`) works as well.
     """
     from openai.types.chat import ChatCompletion
     from unitycatalog.ai.openai.utils import generate_tool_call_messages
@@ -313,24 +296,16 @@ async def _event_loop(client) -> None:
     assert json.loads(messages[1]["content"]) == {"content": 42}, messages
     assert ticks >= 20, ticks
 
-    for label, call in (
-        (
-            "helper",
-            lambda: generate_tool_call_messages(response=response, client=client),
-        ),
-        ("execute_function", lambda: client.execute_function(name, {"value": 21})),
-    ):
-        try:
-            await asyncio.to_thread(call)
-        except RuntimeError as exc:
-            assert str(exc) == "Timeout context manager should be used inside a task", (
-                label,
-                exc,
-            )
-        else:
-            raise AssertionError(f"{label} in a worker thread should fail")
+    # In a worker thread both work too: the client sends its requests from a
+    # loop of its own.
+    messages = await asyncio.to_thread(
+        generate_tool_call_messages, response=response, client=client
+    )
+    assert json.loads(messages[1]["content"]) == {"content": 42}, messages
+    direct = await asyncio.to_thread(client.execute_function, name, {"value": 21})
+    assert direct.value == 42, direct
 
-    # The client still works on the loop after the failed thread calls.
+    # The client still works on the loop after the thread calls.
     after = await client.execute_function_async(name, parameters={"value": 1})
     assert after.value == 2, after
 

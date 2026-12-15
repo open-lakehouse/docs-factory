@@ -6,9 +6,6 @@
 # compose = "../../../../../envs/unitycatalog/compose.yaml"
 # services = ["unitycatalog"]
 # base-url-env = "UC_BASE_URL"
-# # The sandbox caps the child's address space at EXECUTOR_MAX_MEMORY_LIMIT MB
-# # (default 100), which Linux enforces; see T05's first_function.py.
-# env = { EXECUTOR_MAX_MEMORY_LIMIT = "4096" }
 # ///
 """Sandbox and local execution modes: where a call runs, what each refuses,
 how errors read, and which imports a sandboxed function can make.
@@ -76,7 +73,7 @@ async def main() -> None:
         await _refusals(sandboxed, local)
         await _transitive_imports(api)
         _disallowed_modules_env(sandboxed)
-        await _local_results_are_cached(local)
+        await _local_runs_every_call(local)
         await _async_functions(api)
 
         await seed.drop_all(api)
@@ -201,57 +198,33 @@ def _disallowed_modules_env(sandboxed) -> None:
     assert "The import of module 'sys' is restricted." in r.error, r
 
 
-async def _local_results_are_cached(local) -> None:
-    """Local mode keeps the rebuilt function behind an lru_cache, so a repeat
-    call with the same arguments returns the stored result without running
-    the body. (The first call runs the uncached function; the cache starts
-    with the second.)"""
-    timings = []
+async def _local_runs_every_call(local) -> None:
+    """Local mode runs the body on every call, with no stored results."""
     for _ in range(3):
         start = time.monotonic()
         r = await _call(local, "slow_quote", seconds=1.0)
-        timings.append(time.monotonic() - start)
-        assert r.value == 10.0, r
-    assert timings[0] >= 1.0 and timings[1] >= 1.0, timings
-    assert timings[2] < 0.5, timings
-    # Clearing the function cache makes the next call run the body again.
-    local.clear_function_cache()
-    start = time.monotonic()
-    r = await _call(local, "slow_quote", seconds=1.0)
-    assert r.value == 10.0 and time.monotonic() - start >= 1.0, r
-    # So does a new client: its calls run the body.
-    from unitycatalog.ai.core.client import UnitycatalogFunctionClient
-
-    fresh = UnitycatalogFunctionClient(
-        api_client=local.uc.api_client, execution_mode="local"
-    )
-    start = time.monotonic()
-    r = await _call(fresh, "slow_quote", seconds=1.0)
-    assert r.value == 10.0 and time.monotonic() - start >= 1.0, r
+        assert r.value == 10.0 and time.monotonic() - start >= 1.0, r
 
 
 async def _async_functions(api) -> None:
-    """create_python_function on an `async def` stores a `def` with no body,
-    so every call fails before either mode runs it."""
+    """An `async def` function is refused before any request."""
     import pricing
     from unitycatalog.ai.core.client import UnitycatalogFunctionClient
 
     client = UnitycatalogFunctionClient(api_client=api)
-    info = await client.create_python_function_async(
-        func=pricing.quote_async, catalog="tools", schema="pricing"
-    )
-    assert info.routine_definition == "", info.routine_definition
-    source = client.get_function_source("tools.pricing.quote_async")
-    assert source.startswith("def quote_async(seconds: float) -> float:"), source
-    assert "await" not in source, source
-    for mode in ("sandbox", "local"):
-        c = UnitycatalogFunctionClient(api_client=api, execution_mode=mode)
-        try:
-            await _call(c, "quote_async", seconds=0.1)
-        except IndentationError as exc:
-            assert "expected an indented block" in str(exc), exc
-        else:
-            raise AssertionError(f"an async function ran in {mode} mode")
+    try:
+        await client.create_python_function_async(
+            func=pricing.quote_async, catalog="tools", schema="pricing"
+        )
+    except ValueError as exc:
+        assert str(exc) == (
+            "Function 'quote_async' is an async function. Async functions are not "
+            "supported in Unity Catalog. Define it with a regular 'def' instead of "
+            "'async def'."
+        ), exc
+    else:
+        raise AssertionError("an async function should be refused")
+    assert await client.get_function_async("tools.pricing.quote_async") is None
 
 
 if __name__ == "__main__":

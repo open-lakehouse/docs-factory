@@ -2,8 +2,8 @@
 # # Evidence for a known issue, not for a page step. On 3.13.0 through 3.13.2,
 # # `linecache.updatecache` imports `sys` inside the function, and the sandbox's
 # # `__import__` hook (EXECUTOR_DISALLOWED_MODULES includes `sys`) rejects it.
-# # `traceback.format_exc()` then raises in the forked child, nothing reaches
-# # the queue, and the client falls back to its no-output notice. CPython
+# # `traceback.format_exc()` then raises in the forked child, which exits
+# # without a result, and the client reports only its exit code. CPython
 # # 3.13.3 (commit 0980e2e370, gh-117174) wraps that import in
 # # `try/except ImportError`, so from 3.13.3 on the traceback survives, as it
 # # does on 3.12, where linecache imports `sys` at module level. Platform-
@@ -19,7 +19,6 @@
 # compose = "../../../../../envs/uc-mlflow/compose.yaml"
 # services = ["unitycatalog", "mlflow"]
 # base-url-env = "UC_BASE_URL"
-# env = { EXECUTOR_MAX_MEMORY_LIMIT = "4096" }
 # ///
 """On Python 3.13.0-3.13.2, an error a catalog function raises is lost through the tool.
 
@@ -34,7 +33,9 @@ import sys
 from unitycatalog.client.exceptions import NotFoundException
 
 CATALOG, SCHEMA = "py313", "errors"
-NO_OUTPUT = "The function execution has completed, but no output was produced."
+EXITED = (
+    "The function execution process exited with code 1 before it could report a result."
+)
 
 
 def always_fails(x: int) -> int:
@@ -78,10 +79,9 @@ async def main() -> None:
         print(output)
         # On 3.12 and 3.13.3+ this is {"error": "Traceback ... ValueError: no
         # good: 1"}. On 3.13.0-3.13.2 the key is the same but the traceback is
-        # gone: the sandboxed child raises formatting it, and the client falls
-        # back to its notice.
+        # gone: the sandboxed child raises formatting it and exits.
         assert set(output) == {"error"}, output
-        assert output["error"].startswith(NO_OUTPUT), output
+        assert output["error"].startswith(EXITED), output
         assert "ValueError" not in output["error"], output
         assert "no good" not in output["error"], output
 

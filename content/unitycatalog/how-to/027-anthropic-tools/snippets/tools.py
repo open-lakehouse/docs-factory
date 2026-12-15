@@ -1,7 +1,7 @@
 # /// script
 # # 3.12, matching the page's session command. On 3.13.0-3.13.2 the function
 # # sandbox can't format a traceback, so every error a function raises comes
-# # back as the generic no-output notice (see H13's error_py313.py).
+# # back as only the sandbox's exit code (see H13's error_py313.py).
 # requires-python = "==3.12.*"
 # dependencies = [
 #   "unitycatalog-ai==0.8.0",
@@ -13,9 +13,6 @@
 # compose = "../../../../../envs/unitycatalog/compose.yaml"
 # services = ["unitycatalog"]
 # base-url-env = "UC_BASE_URL"
-# # The sandbox caps the child process's address space at
-# # EXECUTOR_MAX_MEMORY_LIMIT MB (default 100); see T05's first_function.py.
-# env = { EXECUTOR_MAX_MEMORY_LIMIT = "4096" }
 # claims."unitycatalog-anthropic" = [
 #   { journey = "function.tool", region = "toolkit", api = "UCFunctionToolkit" },
 #   { journey = "function.tool-call", region = "multi-round", api = "messages.create", note = "with your own tool loop; `generate_tool_call_messages` runs any function and drops errors" },
@@ -628,7 +625,6 @@ def _assert_definitions(tools) -> None:
     assert schema["type"] == "object"
     assert list(schema["properties"]) == ["quantity", "unit_price", "discount_pct"]
     assert schema["properties"]["quantity"] == {
-        "default": None,
         "description": "Number of units ordered.",
         "title": "Quantity",
         "type": "integer",
@@ -638,9 +634,9 @@ def _assert_definitions(tools) -> None:
     assert schema["properties"]["discount_pct"]["description"] == (
         "Discount in percent, from 0 to 100. (Default: 0.0)"
     )
-    # No parameter is marked required, not even the ones without a default.
-    assert schema["required"] == [], schema
-    assert shipping["input_schema"]["required"] == [], shipping
+    # The parameters without a default are required.
+    assert schema["required"] == ["quantity", "unit_price"], schema
+    assert shipping["input_schema"]["required"] == ["weight_kg", "express"], shipping
     assert shipping["input_schema"]["properties"]["express"]["type"] == "boolean"
 
 
@@ -655,8 +651,8 @@ async def _assert_errors(run_tool_calls) -> None:
                 _tool_use("e1", SHIPPING, {"weight_kg": -1.0, "express": False}),
                 # Registered in the schema, not in the toolkit.
                 _tool_use("e2", "tools__pricing__gift_wrap_fee", {"items": 2}),
-                # An integer for a DOUBLE parameter.
-                _tool_use("e3", ORDER, {"quantity": 3, "unit_price": 20}),
+                # A string for a LONG parameter.
+                _tool_use("e3", ORDER, {"quantity": "3", "unit_price": 20}),
                 # A parameter without a default left out.
                 _tool_use("e4", ORDER, {"unit_price": 19.99}),
                 # An argument the function doesn't declare.
@@ -669,9 +665,9 @@ async def _assert_errors(run_tool_calls) -> None:
             "tool_use",
         )
     )
-    raised, unknown, int_double, missing, extra, falsy = await run_tool_calls(response)
+    raised, unknown, wrong_type, missing, extra, falsy = await run_tool_calls(response)
     assert [
-        r["tool_use_id"] for r in (raised, unknown, int_double, missing, extra, falsy)
+        r["tool_use_id"] for r in (raised, unknown, wrong_type, missing, extra, falsy)
     ] == [
         "e1",
         "e2",
@@ -693,12 +689,12 @@ async def _assert_errors(run_tool_calls) -> None:
         "is_error": True,
         "content": "Unknown tool: tools__pricing__gift_wrap_fee",
     }, unknown
-    assert int_double["is_error"] is True, int_double
+    assert wrong_type["is_error"] is True, wrong_type
     assert (
-        "Parameter unit_price should be of type ColumnTypeName.DOUBLE"
-        in int_double["content"]
-    ), int_double
-    assert "but got <class 'int'>" in int_double["content"], int_double
+        "Parameter quantity should be of type ColumnTypeName.LONG"
+        in wrong_type["content"]
+    ), wrong_type
+    assert "but got <class 'str'>" in wrong_type["content"], wrong_type
     assert missing["is_error"] is True, missing
     assert missing["content"] == "Parameter quantity is required but not provided.", (
         missing
@@ -708,9 +704,7 @@ async def _assert_errors(run_tool_calls) -> None:
         "Extra parameters provided that are not defined in the function's input parameters"
     ), extra
     assert "is_error" not in falsy, falsy
-    assert falsy["content"].startswith(
-        "The function execution has completed, but no output was produced."
-    ), falsy
+    assert falsy["content"] == "0.0", falsy
 
 
 async def _assert_helper(client, toolkit, claude, stub, run_tool_calls) -> None:
@@ -750,7 +744,7 @@ async def _assert_helper(client, toolkit, claude, stub, run_tool_calls) -> None:
         _message(
             [
                 _tool_use("h3", SHIPPING, {"weight_kg": 2.0, "express": True}),
-                _tool_use("h4", ORDER, {"quantity": 3, "unit_price": 20}),
+                _tool_use("h4", ORDER, {"quantity": "3", "unit_price": 19.99}),
             ],
             "tool_use",
         )
@@ -760,11 +754,11 @@ async def _assert_helper(client, toolkit, claude, stub, run_tool_calls) -> None:
             response=bad, conversation_history=history, client=client
         )
     except ValueError as exc:
-        assert "Parameter unit_price should be of type ColumnTypeName.DOUBLE" in str(
+        assert "Parameter quantity should be of type ColumnTypeName.LONG" in str(exc), (
             exc
-        ), exc
+        )
     else:
-        raise AssertionError("an int for a DOUBLE should raise out of the helper")
+        raise AssertionError("a str for a LONG should raise out of the helper")
 
     # Its output can't be passed back in on the next round: the tool_result
     # user message fails its own history validation.

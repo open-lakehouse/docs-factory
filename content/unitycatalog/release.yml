@@ -16,8 +16,10 @@ pins:
   # The OpenAI SDK the OpenAI tools page runs on. unitycatalog-openai 0.8.0
   # requires only `openai>=1.46.1`.
   openai: 3.66.0
-  # Versions independently of the other AI packages: 0.2.0 is the newest on
-  # PyPI. Its wheel requires any unitycatalog-ai and doesn't cap anthropic.
+  # The 0.8.0 release didn't publish unitycatalog-anthropic: PyPI has no
+  # 0.8.0 (checked 2026-12-15), so 0.2.0 is the newest. Its wheel requires any
+  # unitycatalog-ai and doesn't cap anthropic, so it runs on the
+  # unitycatalog-ai pin above.
   unitycatalog-anthropic: 0.2.0
   # The Anthropic SDK the Anthropic tools page runs on.
   anthropic: 1.17.0

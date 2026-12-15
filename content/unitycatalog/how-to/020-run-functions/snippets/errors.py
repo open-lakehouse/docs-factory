@@ -6,9 +6,6 @@
 # compose = "../../../../../envs/unitycatalog/compose.yaml"
 # services = ["unitycatalog"]
 # base-url-env = "UC_BASE_URL"
-# # The sandbox caps the child's address space at EXECUTOR_MAX_MEMORY_LIMIT MB
-# # (default 100), which Linux enforces; see T05's first_function.py.
-# env = { EXECUTOR_MAX_MEMORY_LIMIT = "4096" }
 # ///
 """The two ways a call fails: an exception raised before the function runs,
 and an error string returned in the result.
@@ -121,26 +118,30 @@ async def main() -> None:
         )
         assert ok.error is None and ok.value == 39.98, ok
 
-        # A falsy return value comes back as a notice in value, not an error.
+        # A falsy return value comes back as itself; only None becomes the
+        # notice in value.
         zero = await client.execute_function_async(
             "tools.pricing.order_total", parameters={"quantity": 0, "unit_price": 19.99}
         )
-        assert zero.error is None and zero.value == NO_OUTPUT_MESSAGE, zero
+        assert zero.error is None and zero.value == 0.0, zero
+        await client.create_python_function_async(
+            func=_returns_none, catalog="tools", schema="pricing"
+        )
+        none = await client.execute_function_async(
+            "tools.pricing._returns_none", parameters={"x": 1}
+        )
+        assert none.error is None and none.value == NO_OUTPUT_MESSAGE, none
 
-        # A list argument works once per client, then hits the lru_cache.
+        # A list argument works on every call, in both execution modes.
+        from unitycatalog.ai.core.client import UnitycatalogFunctionClient
+
         params = {"items": ["a", "b"]}
-        first = await client.execute_function_async(
-            "tools.pricing.count_items", parameters=params
-        )
-        assert first.error is None and first.value == 2, first
-        second = await client.execute_function_async(
-            "tools.pricing.count_items", parameters=params
-        )
-        assert second.value is None, second
-        assert second.error.splitlines()[-1] == "TypeError: unhashable type: 'list'", (
-            second
-        )
-        await _list_argument_remedies(client, api, params)
+        local = UnitycatalogFunctionClient(api_client=api, execution_mode="local")
+        for c in (client, client, local, local):
+            r = await c.execute_function_async(
+                "tools.pricing.count_items", parameters=params
+            )
+            assert r.error is None and r.value == 2, r
 
         # The result has exactly these fields.
         import dataclasses
@@ -160,40 +161,13 @@ async def main() -> None:
         await api.close()
 
 
-async def _list_argument_remedies(client, api, params) -> None:
-    """Both remedies fix only the next call: the first call after a rebuild
-    runs the plain function, and the client wraps it in lru_cache after."""
-    from unitycatalog.ai.core.client import UnitycatalogFunctionClient
+def _returns_none(x: int) -> str:
+    """Return nothing.
 
-    unhashable = "TypeError: unhashable type: 'list'"
-
-    def call(c):
-        return c.execute_function_async("tools.pricing.count_items", parameters=params)
-
-    # clear_function_cache() before the call: works, the next one fails again.
-    client.clear_function_cache()
-    r = await call(client)
-    assert r.error is None and r.value == 2, r
-    r = await call(client)
-    assert r.error.splitlines()[-1] == unhashable, r
-    # Clearing before every call keeps it working.
-    for _ in range(3):
-        client.clear_function_cache()
-        r = await call(client)
-        assert r.error is None and r.value == 2, r
-
-    # A new client: its first call works, its second fails.
-    fresh = UnitycatalogFunctionClient(api_client=api)
-    r = await call(fresh)
-    assert r.error is None and r.value == 2, r
-    r = await call(fresh)
-    assert r.error.splitlines()[-1] == unhashable, r
-
-    # Local mode too, with only the message as the error.
-    local = UnitycatalogFunctionClient(api_client=api, execution_mode="local")
-    assert (await call(local)).value == 2
-    r = await call(local)
-    assert r.error == "unhashable type: 'list'", r
+    Args:
+        x: Ignored.
+    """
+    return None
 
 
 async def _raises(client, parameters, kind, message) -> None:

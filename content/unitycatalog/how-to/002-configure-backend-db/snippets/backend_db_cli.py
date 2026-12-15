@@ -91,6 +91,9 @@ if __name__ == "__main__":
     finally:
         (ENV / "uc-metadata.sql").unlink(missing_ok=True)
 
+    # The stack's schema step already ran, so the check finds nothing to apply.
+    assert "Pending steps: none." in run(SCRIPT, "check-schema", cwd=ENV)
+
     check_production_config()
 
     run(SCRIPT, "reset", cwd=ENV)

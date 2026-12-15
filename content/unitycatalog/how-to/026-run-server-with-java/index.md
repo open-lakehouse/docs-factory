@@ -10,9 +10,9 @@ status: ready
 ---
 
 The [Unity Catalog](model:unityCatalogServer) server is published to Maven
-Central as a runnable jar, `io.unitycatalog:unitycatalog-server:0.8.0`.
+Central as `io.unitycatalog:unitycatalog-server:0.8.0`.
 [JBang](https://www.jbang.dev) downloads it with its dependencies and starts
-it, so you can run the server on any machine with a JDK, without Docker or a
+its main class, so you can run the server on any machine with a JDK, without Docker or a
 source checkout. To run it in a container instead, see
 [Run a local Unity Catalog server](../run-local-server/index.md).
 
@@ -35,14 +35,15 @@ Ctrl+C. To use another port, change `--port`.
 
 The server reads its configuration from `etc/conf/` under the folder it
 starts in, so always start it from the same folder. On first start it creates
-the folder and writes:
+the folder and writes `private_key.der` and `public_key.der`, the key pair the
+server signs its tokens with.
 
-- `private_key.der`, `public_key.der`, and `key_id.txt`: the key pair the
-  server signs its tokens with.
-- `token.txt`: a token for the `admin` user, written again on every start.
-  Clients use it when authorization is enabled. See
-  [Core concepts](../../explanation/uc-basics/index.md).
-- `certs.json`: the public key, for verifying the server's tokens.
+Clients need a token for the `admin` user when authorization is enabled (see
+[Core concepts](../../explanation/uc-basics/index.md)). To print one, signed
+with that key, run this from the folder above the server's:
+
+```bash file=./snippets/run_server.sh start=start:token end=end:token
+```
 
 ## Check that it's running
 

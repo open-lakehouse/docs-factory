@@ -190,7 +190,7 @@ async def _check_scoped(vended) -> None:
 async def _check_force_delete_dangles(
     credentials: CredentialsApi, locations: ExternalLocationsApi
 ) -> None:
-    """A force delete leaves the location behind, as the page's danger callout says.
+    """A force delete leaves the location behind, as the page's warning says.
 
     When this starts failing, the server has stopped leaving it; update the
     callout.

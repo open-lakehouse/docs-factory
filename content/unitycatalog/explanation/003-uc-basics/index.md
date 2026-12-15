@@ -160,12 +160,21 @@ The server checks privileges only when authorization is enabled
 request is allowed.
 
 Every securable has an owner. The principal that creates an object becomes its
-owner. `OWNER` is the only privilege that implies the others: the owner can
-read, modify, drop, and grant privileges on the object. The server has no
-`ALL PRIVILEGES`, `MANAGE`, or `BROWSE`. The server's checks honor ownership
-on the way down: the owner of a catalog can manage every schema and asset in
-it, and the owner of a schema can manage every asset in that schema. The
+owner. The owner can read, modify, drop, and grant privileges on the object.
+The server's checks honor ownership on the way down: the owner of a catalog can
+manage every schema and asset in it, and the owner of a schema can manage every
+asset in that schema. Managing isn't reading data, though: credentials for a
+table's files need `SELECT` on the table, or ownership of the table itself. The
 metastore owner is the server's administrator.
+
+Two privileges stand in for parts of ownership. `MANAGE` lets a principal
+inspect and change an object's metadata and grants, delete it, and transfer
+its ownership, so a manager can grant itself any other privilege. `READ
+METADATA` lets a principal read an object's metadata without access to its
+data. `BROWSE` on a catalog lets a principal discover the catalog and the
+objects in it without `USE` grants: a get or list call that asks for browse
+results (`include_browse`) returns them marked `browse_only`, without storage
+details, properties, or definitions.
 
 Other principals need privileges. The server checks each privilege on a specific
 object type:
@@ -173,17 +182,24 @@ object type:
 | Checked on | Privileges |
 | --- | --- |
 | Metastore | `CREATE CATALOG`, `CREATE EXTERNAL LOCATION`, `CREATE STORAGE CREDENTIAL` |
-| Catalog | `USE CATALOG`, `CREATE SCHEMA` |
+| Catalog | `USE CATALOG`, `CREATE SCHEMA`, `BROWSE` |
 | Schema | `USE SCHEMA`, `CREATE TABLE`, `CREATE VOLUME`, `CREATE FUNCTION`, `CREATE MODEL` |
 | Table | `SELECT`, `MODIFY` |
-| Volume | `READ VOLUME` |
-| Function, registered model | `EXECUTE` |
-| Storage credential | `CREATE EXTERNAL LOCATION` |
-| External location | `CREATE EXTERNAL TABLE`, `CREATE EXTERNAL VOLUME`, `CREATE MANAGED STORAGE`, `READ FILES`, `WRITE FILES` |
+| Volume | `READ VOLUME`, `WRITE VOLUME` |
+| Function | `EXECUTE` |
+| Registered model | `EXECUTE`, `CREATE MODEL VERSION` |
+| Storage credential | `CREATE EXTERNAL LOCATION`, `READ FILES`, `WRITE FILES`, `CREATE EXTERNAL TABLE` |
+| External location | `CREATE EXTERNAL TABLE`, `CREATE EXTERNAL VOLUME`, `CREATE MANAGED STORAGE`, `READ FILES`, `WRITE FILES`, `BROWSE` |
+| Every securable but the metastore | `MANAGE`, and `READ METADATA`, which the metastore also takes |
+
+The server rejects a grant on any other object type with `INVALID_ARGUMENT`,
+and a request with one invalid grant saves none of its changes.
 
 Access to an asset also needs access to its parents. Reading a table takes
 `SELECT` on the table, `USE SCHEMA` on its schema, and `USE CATALOG` on its
-catalog. Writing to it takes both `SELECT` and `MODIFY`. `USE CATALOG` and
+catalog. Writing to it takes both `SELECT` and `MODIFY`, and `MODIFY` alone
+doesn't let a principal see the table's metadata. Writing files to a volume
+takes both `READ VOLUME` and `WRITE VOLUME`. `USE CATALOG` and
 `USE SCHEMA` don't grant access to anything inside on their own. They let a
 principal reach the objects it holds other privileges on. Creating an object
 works the same way: a `CREATE …` privilege on the parent, plus `USE` on every
@@ -191,8 +207,9 @@ level above it.
 
 Privileges other than `OWNER` are inherited. A privilege granted on a catalog
 or schema also applies to every object below it, so `SELECT` on a schema covers
-every table in it, including tables created later. `OWNER` applies only to the
-object it's held on.
+every table in it, including tables created later. That's why a catalog or
+schema takes the privileges of its children, such as `SELECT` or `READ VOLUME`.
+`OWNER` applies only to the object it's held on.
 
 Grants are read and changed through the permissions API, which addresses an
 object by its securable type and full name
@@ -223,8 +240,8 @@ server. Registration and grants are two separate steps: a new user can sign in
 but reaches nothing until someone grants them privileges.
 
 On first start with authorization enabled, the server creates an `admin` user,
-makes it the metastore owner, and writes a token for it to `etc/conf/token.txt`.
-That account is the bootstrap: use it to register the first real users and grant
+and makes it the metastore owner. `bin/uc-admin-token`, run from the folder
+the server starts in, prints a token for it. That account is the bootstrap: use it to register the first real users and grant
 them access.
 
 :::note

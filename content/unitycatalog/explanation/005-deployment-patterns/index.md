@@ -171,19 +171,17 @@ the bootstrap administrator in
 [Principals and users](../uc-basics/index.md#principals-and-users), and the
 server's `server.allowed-issuers` and `server.audiences` settings.
 
-The server still keeps no catalog state of its own, but it does keep files
-that every replica needs. On start it creates its token-signing keys
-(`public_key.der`, `private_key.der`, `key_id.txt`) in `etc/conf` unless they
-exist
+The server still keeps no catalog state of its own, but every replica has to
+sign and check tokens with the same key. Set
+`server.token-signing-private-key-file` to one RSA private key on every
+replica, for example a read-only mount of a Kubernetes Secret
+([Configuration](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/docs/server/configuration.md#configuration)).
+Without it, each server generates `private_key.der` and `public_key.der` in
+`etc/conf` on first start
 ([`SecurityConfiguration.java`](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/server/src/main/java/io/unitycatalog/server/security/SecurityConfiguration.java)),
-and writes `certs.json` and the service token `token.txt` there
-([`SecurityContext.java`](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/server/src/main/java/io/unitycatalog/server/security/SecurityContext.java)).
-Every replica has to sign and check tokens with the same keys, and sharing the
-folder isn't enough: a server checks for each key file without coordinating
-with other replicas and writes the three separately, so replicas that start
-together on an empty folder can create mismatched keys. Create one complete
-set of keys before any replica starts, persist it, and give every replica the
-same copy. Each replica also holds its authorization policy in
+so replicas that start together on an empty folder can create mismatched
+keys. Create the key before any replica starts, persist it, and give every
+replica the same copy. Each replica also holds its authorization policy in
 memory and doesn't reload grants made on another replica unless
 `server.authorization.policy-refresh=true` is set
 ([Multiple server instances](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/docs/server/auth.md#multiple-server-instances)).

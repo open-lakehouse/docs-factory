@@ -7106,71 +7106,7 @@
           ]
         }
       },
-      "cells": {
-        "spark": {
-          "status": "fails",
-          "draft": false,
-          "proofs": [],
-          "evidence": [
-            {
-              "outcome": "fails",
-              "page": {
-                "project": "unitycatalog",
-                "bucket": "reference",
-                "slug": "features-and-limitations"
-              },
-              "why": "A managed UniForm table can't be created and an external one isn't served through Iceberg REST.",
-              "source": "unitycatalog:reference/features-and-limitations#clients-and-engines",
-              "api": null,
-              "verified": "4.1.0",
-              "note": null,
-              "implementation": null
-            }
-          ]
-        },
-        "duckdb": {
-          "status": "fails",
-          "draft": false,
-          "proofs": [],
-          "evidence": [
-            {
-              "outcome": "fails",
-              "page": {
-                "project": "unitycatalog",
-                "bucket": "reference",
-                "slug": "features-and-limitations"
-              },
-              "why": "A managed UniForm table can't be created and an external one isn't served through Iceberg REST.",
-              "source": "unitycatalog:reference/features-and-limitations#clients-and-engines",
-              "api": null,
-              "verified": null,
-              "note": null,
-              "implementation": null
-            }
-          ]
-        },
-        "pyiceberg": {
-          "status": "fails",
-          "draft": false,
-          "proofs": [],
-          "evidence": [
-            {
-              "outcome": "fails",
-              "page": {
-                "project": "unitycatalog",
-                "bucket": "reference",
-                "slug": "features-and-limitations"
-              },
-              "why": "A managed UniForm table can't be created and an external one isn't served through Iceberg REST.",
-              "source": "unitycatalog:reference/features-and-limitations#clients-and-engines",
-              "api": null,
-              "verified": null,
-              "note": null,
-              "implementation": null
-            }
-          ]
-        }
-      }
+      "cells": {}
     },
     {
       "id": "iceberg.schema-evolve",

@@ -31,6 +31,10 @@ docker compose exec db \
   pg_dump -U postgres unitycatalog > uc-metadata.sql
 # --8<-- [end:backup]
 
+# --8<-- [start:check-schema]
+docker compose run --rm unitycatalog-schema ./bin/start-uc-server --check-schema
+# --8<-- [end:check-schema]
+
 # --8<-- [start:reset]
 docker compose down -v
 # --8<-- [end:reset]

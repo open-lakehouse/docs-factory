@@ -74,6 +74,10 @@ if __name__ == "__main__":
         assert _catalogs(workdir) == []
         for name in ("private_key.der", "public_key.der"):
             assert (home / "etc/conf" / name).is_file(), name
+        # The admin token is printed, not written to etc/conf.
+        token = run(SCRIPT, "token", cwd=workdir).strip().splitlines()[-1]
+        assert token.startswith("eyJ") and token.count(".") == 2, token[:80]
+        assert not (home / "etc/conf/token.txt").exists()
         run(SCRIPT, "create", cwd=workdir)
         assert _catalogs(workdir) == ["retail"]
 

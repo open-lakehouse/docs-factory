@@ -173,6 +173,10 @@ def plan(
         bins = shard(paths, durations, _MAX_SHARDS[lane])
         for i, b in enumerate(bins, start=1):
             runners = {runner[p] for p in b}
+            # A Python verifier in the jvm lane (`lane = "jvm"`) drives a shell
+            # script, and the plan can't see whether it calls scala-cli or
+            # JBang, so its shard installs both.
+            jvm_verifier = lane == "jvm" and bool(runners - {"scala", "java"})
             out.append(
                 {
                     "id": f"{lane}-{i}",
@@ -180,8 +184,8 @@ def plan(
                     "shard": f"{i}/{len(bins)}",
                     "scripts": b,
                     "java": lane in _JAVA_LANES,
-                    "scala": "scala" in runners,
-                    "jbang": "java" in runners,
+                    "scala": "scala" in runners or jvm_verifier,
+                    "jbang": "java" in runners or jvm_verifier,
                     "rust": "rust" in runners,
                 }
             )

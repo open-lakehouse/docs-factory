@@ -177,7 +177,6 @@ What each client can do with a table, as tested in CI:
 | Move an Iceberg table to another schema | ✗ | ✗ | ✗ | ✗ | — | ✗ | — | — | — |
 | Drop an Iceberg table | [✓](../../how-to/iceberg-rest/index.md#rename-and-drop-a-table) | [✓](../../how-to/iceberg-rest/index.md#rename-and-drop-a-table) | — | — | — | [✓](../../how-to/iceberg-rest/index.md#rename-and-drop-a-table) | [✓](../../how-to/iceberg-rest/index.md#rename-and-drop-a-table) | — | — |
 | Join Delta and Iceberg tables | [✓](../../how-to/iceberg-rest/index.md#join-delta-and-iceberg-tables-in-spark)[^asset-lakehouse-table-4] | — | — | — | — | — | — | — | — |
-| Read a Delta table as Iceberg | ✗ | ✗ | — | — | — | ✗ | — | — | — |
 | Register an existing Iceberg table | ✗ | ✗ | ✗ | ✗ | — | ✗ | ✗ | — | — |
 | Commit to several tables at once | ✗ | ✗ | ✗ | ✗ | — | ✗ | ✗ | — | — |
 | Create and query Iceberg views | ✗ | ✗ | ✗ | ✗ | — | ✗ | ✗ | — | — |

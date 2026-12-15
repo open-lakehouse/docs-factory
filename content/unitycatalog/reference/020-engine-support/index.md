@@ -76,7 +76,7 @@ Verified here: 39 of 93 journeys.
 | Journeys | Verified here | Doesn't work | Upstream docs only | Not verified here |
 | --- | --- | --- | --- | --- |
 | Table operations | 17 of 23 | 2 | — | 4 |
-| Iceberg tables through Iceberg REST | 12 of 17 | 2 | — | 3 |
+| Iceberg tables through Iceberg REST | 12 of 17 | 1 | — | 4 |
 | Evolve and maintain Iceberg tables | 0 of 13 | — | — | 13 |
 | Iceberg format version 3 | 0 of 8 | — | — | 8 |
 | Iceberg REST catalog capabilities | 0 of 9 | 5 | — | 4 |
@@ -91,8 +91,8 @@ Verified here: 39 of 93 journeys.
 
 - **Iceberg tables through Iceberg REST**
   - Verified here: [List schemas through Iceberg REST](../../how-to/iceberg-rest/index.md#create-a-schema), [Create a schema through Iceberg REST](../../how-to/iceberg-rest/index.md#create-a-schema), [Drop a schema through Iceberg REST](../../how-to/iceberg-rest/index.md#rename-and-drop-a-table), [Create a managed Iceberg table](../../how-to/iceberg-rest/index.md#create-a-table), [Append to an Iceberg table](../../how-to/iceberg-rest/index.md#write-and-read-rows), [Read an Iceberg table](../../how-to/iceberg-rest/index.md#write-and-read-rows), [Update rows in an Iceberg table](../../how-to/iceberg-rest/index.md#update-and-delete-rows), [Delete rows from an Iceberg table](../../how-to/iceberg-rest/index.md#update-and-delete-rows), [Merge into an Iceberg table](../../how-to/iceberg-rest/index.md#update-and-delete-rows), [Rename an Iceberg table](../../how-to/iceberg-rest/index.md#rename-and-drop-a-table), [Drop an Iceberg table](../../how-to/iceberg-rest/index.md#rename-and-drop-a-table), [Join Delta and Iceberg tables](../../how-to/iceberg-rest/index.md#join-delta-and-iceberg-tables-in-spark) (UC connector and Iceberg REST catalogs in one session)
-  - Doesn't work: Move an Iceberg table to another schema, Read a Delta table as Iceberg
-  - Not verified here: Set schema properties through Iceberg REST, List Iceberg tables, Overwrite an Iceberg table
+  - Doesn't work: Move an Iceberg table to another schema
+  - Not verified here: Set schema properties through Iceberg REST, List Iceberg tables, Overwrite an Iceberg table, Read a Delta table as Iceberg
 
 - **Evolve and maintain Iceberg tables**
   - Not verified here: Evolve an Iceberg table's schema, Widen an Iceberg column type, Partition an Iceberg table by a transform, Change an Iceberg table's partitioning, Set an Iceberg table's sort order, Read an earlier Iceberg snapshot, Branch and tag an Iceberg table, Query an Iceberg table's metadata, Change rows with delete files, Change rows by rewriting files, Write equality deletes, Use Iceberg column statistics, Maintain an Iceberg table
@@ -132,7 +132,7 @@ Verified here: 16 of 79 journeys.
 | Journeys | Verified here | Doesn't work | Upstream docs only | Not verified here |
 | --- | --- | --- | --- | --- |
 | Table operations | 6 of 23 | 7 | — | 10 |
-| Iceberg tables through Iceberg REST | 10 of 17 | 2 | — | 5 |
+| Iceberg tables through Iceberg REST | 10 of 17 | 1 | — | 6 |
 | Evolve and maintain Iceberg tables | 0 of 13 | — | — | 13 |
 | Iceberg format version 3 | 0 of 8 | — | — | 8 |
 | Iceberg REST catalog capabilities | 0 of 9 | 5 | — | 4 |
@@ -145,8 +145,8 @@ Verified here: 16 of 79 journeys.
 
 - **Iceberg tables through Iceberg REST**
   - Verified here: [List schemas through Iceberg REST](../../how-to/iceberg-rest/index.md#create-a-schema), [Create a schema through Iceberg REST](../../how-to/iceberg-rest/index.md#create-a-schema), [Drop a schema through Iceberg REST](../../how-to/iceberg-rest/index.md#rename-and-drop-a-table), [Create a managed Iceberg table](../../how-to/iceberg-rest/index.md#create-a-table), [Append to an Iceberg table](../../how-to/iceberg-rest/index.md#write-and-read-rows), [Read an Iceberg table](../../how-to/iceberg-rest/index.md#write-and-read-rows), [Update rows in an Iceberg table](../../how-to/iceberg-rest/index.md#update-and-delete-rows), [Delete rows from an Iceberg table](../../how-to/iceberg-rest/index.md#update-and-delete-rows), [Rename an Iceberg table](../../how-to/iceberg-rest/index.md#rename-and-drop-a-table), [Drop an Iceberg table](../../how-to/iceberg-rest/index.md#rename-and-drop-a-table)
-  - Doesn't work: Move an Iceberg table to another schema, Read a Delta table as Iceberg
-  - Not verified here: Set schema properties through Iceberg REST, List Iceberg tables, Overwrite an Iceberg table, Merge into an Iceberg table, Join Delta and Iceberg tables
+  - Doesn't work: Move an Iceberg table to another schema
+  - Not verified here: Set schema properties through Iceberg REST, List Iceberg tables, Overwrite an Iceberg table, Merge into an Iceberg table, Join Delta and Iceberg tables, Read a Delta table as Iceberg
 
 - **Evolve and maintain Iceberg tables**
   - Not verified here: Evolve an Iceberg table's schema, Widen an Iceberg column type, Partition an Iceberg table by a transform, Change an Iceberg table's partitioning, Set an Iceberg table's sort order, Read an earlier Iceberg snapshot, Branch and tag an Iceberg table, Query an Iceberg table's metadata, Change rows with delete files, Change rows by rewriting files, Write equality deletes, Use Iceberg column statistics, Maintain an Iceberg table
@@ -280,15 +280,15 @@ Verified here: 10 of 47 journeys.
 
 | Journeys | Verified here | Doesn't work | Upstream docs only | Not verified here |
 | --- | --- | --- | --- | --- |
-| Iceberg tables through Iceberg REST | 10 of 17 | 2 | — | 5 |
+| Iceberg tables through Iceberg REST | 10 of 17 | 1 | — | 6 |
 | Evolve and maintain Iceberg tables | 0 of 13 | — | — | 13 |
 | Iceberg format version 3 | 0 of 8 | — | — | 8 |
 | Iceberg REST catalog capabilities | 0 of 9 | 5 | — | 4 |
 
 - **Iceberg tables through Iceberg REST**
   - Verified here: [List schemas through Iceberg REST](../../how-to/iceberg-rest/index.md#create-a-schema), [Create a schema through Iceberg REST](../../how-to/iceberg-rest/index.md#create-a-schema), [Drop a schema through Iceberg REST](../../how-to/iceberg-rest/index.md#rename-and-drop-a-table), [Create a managed Iceberg table](../../how-to/iceberg-rest/index.md#create-a-table), [Append to an Iceberg table](../../how-to/iceberg-rest/index.md#write-and-read-rows), [Read an Iceberg table](../../how-to/iceberg-rest/index.md#write-and-read-rows), [Update rows in an Iceberg table](../../how-to/iceberg-rest/index.md#update-and-delete-rows), [Delete rows from an Iceberg table](../../how-to/iceberg-rest/index.md#update-and-delete-rows), [Rename an Iceberg table](../../how-to/iceberg-rest/index.md#rename-and-drop-a-table), [Drop an Iceberg table](../../how-to/iceberg-rest/index.md#rename-and-drop-a-table)
-  - Doesn't work: Move an Iceberg table to another schema, Read a Delta table as Iceberg
-  - Not verified here: Set schema properties through Iceberg REST, List Iceberg tables, Overwrite an Iceberg table, Merge into an Iceberg table, Join Delta and Iceberg tables
+  - Doesn't work: Move an Iceberg table to another schema
+  - Not verified here: Set schema properties through Iceberg REST, List Iceberg tables, Overwrite an Iceberg table, Merge into an Iceberg table, Join Delta and Iceberg tables, Read a Delta table as Iceberg
 
 - **Evolve and maintain Iceberg tables**
   - Not verified here: Evolve an Iceberg table's schema, Widen an Iceberg column type, Partition an Iceberg table by a transform, Change an Iceberg table's partitioning, Set an Iceberg table's sort order, Read an earlier Iceberg snapshot, Branch and tag an Iceberg table, Query an Iceberg table's metadata, Change rows with delete files, Change rows by rewriting files, Write equality deletes, Use Iceberg column statistics, Maintain an Iceberg table

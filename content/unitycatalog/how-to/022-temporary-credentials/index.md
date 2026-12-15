@@ -106,8 +106,9 @@ The `url` is the volume's storage location. For a managed volume, the server
 chose it under the schema's or catalog's storage root.
 
 **Required privileges:** `USE CATALOG` and `USE SCHEMA` on the parents, plus
-`READ VOLUME` to read. Writing needs ownership of the volume
-([source](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/server/src/main/java/io/unitycatalog/server/service/TemporaryVolumeCredentialsService.java#L36-L43)).
+`READ VOLUME` to read, and `READ VOLUME` and `WRITE VOLUME` to write, or
+ownership of the volume
+([source](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/server/src/main/java/io/unitycatalog/server/auth/AuthorizeExpressions.java#L286-L297)).
 
 ## Get credentials for a model version
 
@@ -132,8 +133,8 @@ it registers and loads a model (see
 [Manage models](../manage-models/index.md)).
 
 **Required privileges:** `USE CATALOG` and `USE SCHEMA` on the parents, plus
-`EXECUTE` on the registered model to read. Writing needs ownership of the
-model
+`EXECUTE` on the registered model to read, and `CREATE MODEL VERSION` on it to
+write, or ownership of the model
 ([source](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/server/src/main/java/io/unitycatalog/server/service/TemporaryModelVersionCredentialsService.java#L40-L47)).
 
 ## Get credentials for a path

@@ -78,10 +78,6 @@ Read the schema from one of the files and register each folder:
 :::tab[CLI]
 ```bash file=./snippets/file_formats.sh start=start:register end=end:register
 ```
-
-Whatever the format, the CLI also writes a Delta transaction log,
-`_delta_log/`, into the location. It lists no data files, and the readers
-below skip it.
 :::
 
 :::warning

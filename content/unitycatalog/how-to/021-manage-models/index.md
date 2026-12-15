@@ -136,13 +136,11 @@ if it already exists, so every call needs all of these:
 - To create the model, even when it exists: `USE_CATALOG` or ownership on the
   catalog, and on the schema either ownership, or `USE_SCHEMA` plus
   `CREATE_MODEL` (or `CREATE_FUNCTION`). Whoever creates the model owns it.
-- To add and finalize the version: ownership of the catalog; or `USE_CATALOG`
-  and ownership of the schema; or `USE_CATALOG`, `USE_SCHEMA`, and ownership of
-  the model.
-- To [write the version's files](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/server/src/main/java/io/unitycatalog/server/service/TemporaryModelVersionCredentialsService.java#L40-L47): ownership of the
-  model, plus `USE_SCHEMA` or ownership on the schema and `USE_CATALOG` or
-  ownership on the catalog. Owning the catalog doesn't replace owning the
-  model.
+- To add and finalize the version, and to
+  [write the version's files](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/server/src/main/java/io/unitycatalog/server/auth/AuthorizeExpressions.java#L323-L332):
+  `CREATE_MODEL_VERSION` or ownership on the model, plus `USE_SCHEMA` or
+  ownership on the schema and `USE_CATALOG` or ownership on the catalog.
+  Owning the catalog doesn't replace owning the model.
 
 ## View models and versions
 

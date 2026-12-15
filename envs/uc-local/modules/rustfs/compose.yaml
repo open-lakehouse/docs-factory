@@ -14,9 +14,14 @@ services:
       # <bucket>.localhost:<port> from host-side clients on the store's dedicated listener. As
       # itself: its one endpoint, `s3.<label>.localhost:<port>` (RustFS refuses overlapping
       # domains, so not `localhost:<port>` too).
-      RUSTFS_SERVER_DOMAINS: localhost:9000
+      RUSTFS_SERVER_DOMAINS: s3.uc-local.localhost:9000
     expose:
       - "9000"
+    networks:
+      default:
+        # The store's one endpoint, which the host resolves too (`*.localhost` is loopback).
+        aliases:
+          - s3.uc-local.localhost
     ports:
       - "9000:9000"
     volumes:

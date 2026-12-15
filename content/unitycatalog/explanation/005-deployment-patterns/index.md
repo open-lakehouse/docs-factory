@@ -41,10 +41,10 @@ file count to read the configuration it runs with.
 The server, PostgreSQL, and RustFS, an S3-compatible object store, run as
 containers on one machine under Docker Compose. There is no client-facing
 gateway: each service publishes its own port, Unity Catalog's REST API on
-`8080` and the S3 API on `9000`, and clients call them directly. Inside the
-stack, an Envoy proxy imitates AWS so that the server's credential vending
-works against RustFS. It's internal AWS emulation, not a client-facing
-gateway, and it publishes no port.
+`8080` and the S3 API on `9000`, and clients call them directly. RustFS
+answers as `s3.uc-local.localhost`, a name that resolves to your own machine
+on the host and to the RustFS container inside the stack, so the endpoint the
+server vends works from both.
 
 ```trestle uc-local
 Clients on the host reach Unity Catalog on port 8080 and RustFS on port 9000; Unity Catalog keeps its metadata in PostgreSQL and its files in RustFS
@@ -55,8 +55,9 @@ into the environment's `.data/postgres` folder, a bind mount, so the catalog
 survives `docker compose down`, a new server container, and even
 `docker compose down -v`. RustFS keeps the files in the `rustfs-data` Docker
 volume, which `down -v` deletes. On start, the stack registers the bucket with
-the server as a storage credential and an external location, so the server can
-vend credentials for it like it would for Amazon S3 (see
+the server as an S3-compatible storage credential and an external location
+with the store's endpoint. The server then vends credentials for it from
+RustFS's own STS, scoped to a path like on Amazon S3 (see
 [Credential vending](../credential-vending/index.md)).
 
 :::warning
@@ -108,8 +109,8 @@ storage with an STS-style role-assumption API, where the server calls
 `AssumeRole` on a storage role and hands clients a credential scoped to one
 table or volume that expires after an hour (see
 [Credential vending](../credential-vending/index.md)). Amazon S3 is one such
-store; the local pattern's RustFS is another, reached through the AWS
-hostnames its stack imitates. Then the database credentials are the only
+store; the local pattern's RustFS, registered as S3-compatible storage, is
+another. Then the database credentials are the only
 secret the participants share:
 
 - **There is no access control between participants.** Each server runs with

@@ -487,6 +487,19 @@ def test_without_a_gateway_a_service_clients_reach_has_its_own_url():
     assert urls["postgres"] is None
 
 
+def test_a_store_with_a_shared_host_is_reached_by_that_name():
+    plan = copy.deepcopy(_PLAN)
+    plan["gateway"] = {"listeners": []}
+    plan["graph"]["edges"] = [
+        {"kind": "access", "from": "@clients", "to": "postgres", "host_port": 9000}
+    ]
+    plan["services"]["postgres"][0]["endpoints"] = [
+        {"scheme": "http", "host_port": 9000, "shared_host": "s3.uc-local.localhost"}
+    ]
+    urls = {s["node"]: s["url"] for s in envgen.services(plan)}
+    assert urls["postgres"] == "http://s3.uc-local.localhost:9000"
+
+
 def test_a_hosted_environment_ships_its_recipe_but_no_sensitive_file(tmp_path):
     plan = copy.deepcopy(_PLAN)
     plan["graph"]["nodes"][2]["kind"] = "external"

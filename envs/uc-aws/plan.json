@@ -4,13 +4,13 @@
   "state": "planned",
   "generator": {
     "name": "trestle",
-    "version": "0.0.48",
-    "revision": "340989f1f7cab30e58b8f4afdf0f36a655dfd3ef"
+    "version": "0.0.49",
+    "revision": "393784d0ebf2a2437b05da3c319c180ea2f596cf"
   },
   "catalog": {
-    "baseline": "olai-stack-topology@0.0.34",
+    "baseline": "olai-stack-topology@0.0.35",
     "manifests": [],
-    "digest": "sha256:a562b0d1e540565cb74fff907a5c22205493acfad92342a97ecead72f2f34a8a"
+    "digest": "sha256:d6b644f7fb3a9bb3669185f1b2256cb97e1e38db96d2255de63b3eadda8ed2ef"
   },
   "recipe": {
     "digest": "sha256:972b33a80c68a2d1a8da5e1470587b1e3a84e8ad3d9f7013d3f2765e0d8ae5c2"
@@ -344,7 +344,12 @@
             "intent": {
               "kind": "gatewayed"
             },
-            "rewrite": "inherit"
+            "rewrite": "inherit",
+            "route": {
+              "response_headers": {
+                "x-amz-bucket-region": "us-east-1"
+              }
+            }
           }
         ],
         "depends_on": []

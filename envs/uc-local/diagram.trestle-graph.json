@@ -152,7 +152,6 @@
     "modules/postgres/secrets/postgres_password",
     "modules/rustfs/compose.yaml",
     "modules/rustfs/.env/rustfs.env",
-    "modules/rustfs/sts_shim.py",
     "modules/unity-catalog-oss/compose.yaml",
     "modules/unity-catalog-oss/secrets/server.properties",
     "modules/unity-catalog-oss/secrets/hibernate.properties",

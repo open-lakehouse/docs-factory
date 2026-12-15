@@ -241,11 +241,20 @@ def runtime_files(root: Path, name: str, plan: dict) -> list[str]:
 def services(plan: dict) -> list[dict[str, object]]:
     """Each graph node a reader runs, with its model element and its host URL:
     the gateway's first route to it, else, for a service clients reach directly,
-    its first endpoint on that port."""
+    its first endpoint on that port. The host is the endpoint's `shared_host`
+    when Trestle names one (an S3 store vended as `s3.<label>.localhost`), so
+    the URL matches what the server vends and `client/host.env` says."""
     module_of = {
         str(svc["name"]): module
         for module, instances in (plan.get("services") or {}).items()
         for svc in instances
+    }
+    shared = {
+        module: str(ep["shared_host"])
+        for module, instances in (plan.get("services") or {}).items()
+        for svc in instances
+        for ep in svc.get("endpoints") or []
+        if ep.get("shared_host")
     }
     urls: dict[str, str] = {}
     for listener in plan["gateway"].get("listeners") or []:
@@ -255,7 +264,8 @@ def services(plan: dict) -> list[dict[str, object]]:
             module = module_of.get(str(route.get("cluster")))
             if module and module not in urls:
                 prefix = str(route.get("prefix") or "").rstrip("/")
-                urls[module] = f"http://localhost:{listener['host_port']}{prefix}"
+                host = shared.get(module, "localhost")
+                urls[module] = f"http://{host}:{listener['host_port']}{prefix}"
     gateways = {n["id"] for n in plan["graph"]["nodes"] if n.get("role") == "gateway"}
     for edge in plan["graph"]["edges"]:
         module = edge.get("to")
@@ -269,9 +279,8 @@ def services(plan: dict) -> list[dict[str, object]]:
         ]
         if reached:
             path = str(reached[0].get("path") or "").rstrip("/")
-            urls[module] = (
-                f"{reached[0]['scheme']}://localhost:{edge['host_port']}{path}"
-            )
+            host = reached[0].get("shared_host") or "localhost"
+            urls[module] = f"{reached[0]['scheme']}://{host}:{edge['host_port']}{path}"
     return [
         {
             "node": node["id"],

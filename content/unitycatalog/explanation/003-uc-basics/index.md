@@ -167,6 +167,12 @@ asset in that schema. Managing isn't reading data, though: credentials for a
 table's files need `SELECT` on the table, or ownership of the table itself. The
 metastore owner is the server's administrator.
 
+Ownership moves with the object's update request: setting `owner` to a
+registered user transfers the object, and its children keep their own owners.
+A view, function, or registered model can go to another user only through the
+metastore owner. Anyone else who may transfer one can take it over
+themselves.
+
 Two privileges stand in for parts of ownership. `MANAGE` lets a principal
 inspect and change an object's metadata and grants, delete it, and transfer
 its ownership, so a manager can grant itself any other privilege. `READ

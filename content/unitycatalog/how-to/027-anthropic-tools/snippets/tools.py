@@ -4,7 +4,7 @@
 # # back as the generic no-output notice (see H13's error_py313.py).
 # requires-python = "==3.12.*"
 # dependencies = [
-#   "unitycatalog-ai==0.4.0",
+#   "unitycatalog-ai==0.8.0",
 #   "unitycatalog-anthropic==0.2.0",
 #   "anthropic==1.17.0",
 # ]

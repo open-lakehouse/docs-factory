@@ -3,7 +3,7 @@
 # # nest_asyncio crashes asyncio.run at exit (see R01).
 # requires-python = "==3.12.*"
 # # numpy: DuckDB's create_function needs it.
-# dependencies = ["duckdb==2.0.0", "unitycatalog-ai==0.4.0", "numpy>=2"]
+# dependencies = ["duckdb==2.0.0", "unitycatalog-ai==0.8.0", "numpy>=2"]
 #
 # [tool.docs-factory]
 # compose = "../../../../../envs/unitycatalog/compose.yaml"

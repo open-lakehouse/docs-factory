@@ -1,7 +1,7 @@
 # /// script
 # requires-python = "==3.12.*"
 # dependencies = [
-#   "unitycatalog-ai==0.4.0",
+#   "unitycatalog-ai==0.8.0",
 #   # Only for the asserts on what importing the client does to an app that
 #   # runs on uvloop (as uvicorn does when uvloop is installed).
 #   "uvloop==0.23.0",

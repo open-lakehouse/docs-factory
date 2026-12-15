@@ -2,7 +2,7 @@
 # # 3.12, matching the page's session command: on 3.13.0-3.13.2 the sandbox
 # # loses tracebacks (see H13's error_py313.py).
 # requires-python = "==3.12.*"
-# dependencies = ["unitycatalog-ai==0.4.0"]
+# dependencies = ["unitycatalog-ai==0.8.0"]
 #
 # [tool.docs-factory]
 # compose = "../../../../../envs/unitycatalog/compose.yaml"

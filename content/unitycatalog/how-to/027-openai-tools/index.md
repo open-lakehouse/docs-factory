@@ -30,7 +30,7 @@ other catalog objects, see
 Start Python with the OpenAI integration and the OpenAI SDK:
 
 ```bash
-EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-openai==0.4.0 --with openai==2.24.0 python -m asyncio
+EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-openai==0.8.0 --with openai==3.66.0 python -m asyncio
 ```
 
 The integration needs `openai` 2.24.0 or earlier. If your app needs a newer

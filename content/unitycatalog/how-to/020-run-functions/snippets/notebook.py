@@ -1,6 +1,6 @@
 # /// script
 # requires-python = "==3.12.*"
-# dependencies = ["unitycatalog-ai==0.4.0", "marimo==0.25.1"]
+# dependencies = ["unitycatalog-ai==0.8.0", "marimo==0.25.1"]
 #
 # [tool.docs-factory]
 # compose = "../../../../../envs/unitycatalog/compose.yaml"

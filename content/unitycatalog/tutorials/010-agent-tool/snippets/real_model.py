@@ -8,7 +8,7 @@ async adapter as in agent_tool.py.
 With Unity Catalog started and OPENAI_API_KEY set, run from this folder:
 
     EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 \
-      --with unitycatalog-langchain==0.4.0 --with langgraph-prebuilt==1.0.8 \
+      --with unitycatalog-langchain==0.8.0 --with langgraph-prebuilt==1.0.8 \
       --with langchain-openai==1.7.2 python real_model.py
 """
 

@@ -1,7 +1,7 @@
 # /// script
 # # 3.14 fails at exit; see asyncio_py314.py beside this script.
 # requires-python = "==3.12.*"
-# dependencies = ["unitycatalog-ai==0.4.0"]
+# dependencies = ["unitycatalog-ai==0.8.0"]
 #
 # [tool.docs-factory]
 # compose = "../../../../../envs/unitycatalog/compose.yaml"

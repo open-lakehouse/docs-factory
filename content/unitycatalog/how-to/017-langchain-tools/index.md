@@ -32,7 +32,7 @@ Start Python with the LangChain integration, LangGraph, MLflow, and the
 MLflow chat model for LangChain:
 
 ```bash
-EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-langchain==0.4.0 --with langgraph-prebuilt==1.0.8 --with mlflow==3.17.0 --with langchain-community==0.4.1 python -m asyncio
+EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-langchain==0.8.0 --with langgraph-prebuilt==1.0.8 --with mlflow==3.17.0 --with langchain-community==0.4.1 python -m asyncio
 ```
 
 Use Python 3.12, or 3.13.3 or later. On 3.13.0 to 3.13.2, a function that

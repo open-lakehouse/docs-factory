@@ -4,8 +4,8 @@
 # # asyncio.run (see T05's asyncio_py314.py and H13's error_py313.py).
 # requires-python = "==3.12.*"
 # dependencies = [
-#   "unitycatalog-ai==0.4.0",
-#   "unitycatalog-langchain==0.4.0",
+#   "unitycatalog-ai==0.8.0",
+#   "unitycatalog-langchain==0.8.0",
 #   # unitycatalog-langchain caps langchain, which holds langgraph at 1.0.10;
 #   # langgraph-prebuilt 1.0.9 and later need a newer langgraph, and
 #   # `import langchain.agents` fails with their ImportError.

@@ -10,8 +10,8 @@
 # # independent: it's stdlib code, not the RLIMIT path.
 # requires-python = ">=3.13,<3.13.3"
 # dependencies = [
-#   "unitycatalog-ai==0.4.0",
-#   "unitycatalog-langchain==0.4.0",
+#   "unitycatalog-ai==0.8.0",
+#   "unitycatalog-langchain==0.8.0",
 #   "langgraph-prebuilt==1.0.8",
 # ]
 #

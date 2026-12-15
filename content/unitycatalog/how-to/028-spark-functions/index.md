@@ -34,7 +34,7 @@ SQL-body functions aren't supported. These steps run Python functions, the kind
 Start Python with PySpark and `unitycatalog-ai`:
 
 ```bash
-uv run --python 3.12 --with pyspark==4.1.0 --with unitycatalog-ai==0.4.0 python
+uv run --python 3.12 --with pyspark==4.1.0 --with unitycatalog-ai==0.8.0 python
 ```
 
 Create the Spark session. For what each setting does, see

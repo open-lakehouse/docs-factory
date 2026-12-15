@@ -29,7 +29,7 @@ functions, to register, view, replace, and delete them.
 In the folder that holds your functions, start Python with `unitycatalog-ai`:
 
 ```bash
-EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-ai==0.4.0 python -m asyncio
+EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-ai==0.8.0 python -m asyncio
 ```
 
 Use Python 3.12, the version this page's scripts run on. The command raises

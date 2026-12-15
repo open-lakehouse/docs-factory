@@ -35,7 +35,7 @@ it. Most examples call `order_total`:
 Start Python with `unitycatalog-ai`:
 
 ```bash
-EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-ai==0.4.0 python -m asyncio
+EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-ai==0.8.0 python -m asyncio
 ```
 
 Use Python 3.12, the version this page's scripts run on. The command sets the
@@ -59,7 +59,7 @@ call `execute_function`:
 ```
 
 Run the script with
-`EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-ai==0.4.0 app.py`.
+`EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-ai==0.8.0 app.py`.
 
 The client needs a running event loop when you create it. Outside one,
 `ApiClient(config)` raises `RuntimeError: no running event loop`, which is why
@@ -133,7 +133,7 @@ application on asyncio's default event loop.
 ## Call a function in a marimo notebook
 
 Open a notebook with `unitycatalog-ai` and marimo:
-`EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-ai==0.4.0 --with marimo==0.25.1 marimo edit notebook.py`.
+`EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-ai==0.8.0 --with marimo==0.25.1 marimo edit notebook.py`.
 
 marimo's kernel runs the cells, and in it both a top-level `await` and the
 synchronous call work. Create the client directly in a cell, without

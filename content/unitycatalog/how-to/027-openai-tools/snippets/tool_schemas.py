@@ -1,10 +1,9 @@
 # /// script
 # requires-python = "==3.12.*"
 # dependencies = [
-#   "unitycatalog-ai==0.4.0",
-#   "unitycatalog-openai==0.4.0",
-#   # unitycatalog-openai 0.4.0 requires openai<=2.24.0; see release.yml.
-#   "openai==2.24.0",
+#   "unitycatalog-ai==0.8.0",
+#   "unitycatalog-openai==0.8.0",
+#   "openai==3.66.0",
 # ]
 #
 # [tool.docs-factory]

@@ -2,8 +2,8 @@
 # # 3.12: see tools.py; on 3.13.0-3.13.2 a function's error loses its traceback.
 # requires-python = "==3.12.*"
 # dependencies = [
-#   "unitycatalog-ai==0.4.0",
-#   "unitycatalog-langchain==0.4.0",
+#   "unitycatalog-ai==0.8.0",
+#   "unitycatalog-langchain==0.8.0",
 #   "langgraph-prebuilt==1.0.8",
 # ]
 #

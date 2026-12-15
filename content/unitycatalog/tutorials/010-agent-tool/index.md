@@ -31,7 +31,7 @@ LangGraph's prebuilt agent:
 
 ```bash
 mkdir agent-tool && cd agent-tool
-EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-langchain==0.4.0 --with langgraph-prebuilt==1.0.8 python -m asyncio
+EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-langchain==0.8.0 --with langgraph-prebuilt==1.0.8 python -m asyncio
 ```
 
 Use Python 3.12, the version this page's scripts run on. Enter each of the
@@ -212,7 +212,7 @@ your key with
 `langchain-openai` added:
 
 ```bash
-EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-langchain==0.4.0 --with langgraph-prebuilt==1.0.8 --with langchain-openai==1.7.2 python -m asyncio
+EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-langchain==0.8.0 --with langgraph-prebuilt==1.0.8 --with langchain-openai==1.7.2 python -m asyncio
 ```
 
 Repeat every step from "Connect to the server" through "Connect the tools to

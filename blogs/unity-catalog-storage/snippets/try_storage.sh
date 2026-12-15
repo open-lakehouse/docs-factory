@@ -11,7 +11,7 @@
 set -euo pipefail
 
 # --8<-- [start:cli]
-# The CLI ships in the server image. RustFS answers at http://s3.uc-local.localhost:9000
+# The CLI ships in the server image. The store answers at http://s3.uc-local.localhost:9000
 # both inside the stack and on the host.
 uc() { docker compose exec -T unitycatalog bin/uc "$@"; }
 # --8<-- [end:cli]

@@ -195,8 +195,8 @@ nav:
 
       - section: Access control
         items:
-          - planned: H34
-            title: Provision users and manage ownership
+          - page: how-to/manage-ownership
+            id: H34
           - planned: H36
             title: Grant and revoke least-privilege access
           - planned: H41

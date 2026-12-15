@@ -5,8 +5,8 @@
 # requires-python = "==3.12.*"
 # dependencies = [
 #   "unitycatalog-ai==0.8.0",
-#   "unitycatalog-anthropic==0.8.0",
-#   "anthropic==0.84.0",
+#   "unitycatalog-anthropic==0.2.0",
+#   "anthropic==1.17.0",
 # ]
 #
 # [tool.docs-factory]

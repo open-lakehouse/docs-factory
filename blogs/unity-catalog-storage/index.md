@@ -14,7 +14,7 @@ a liability into a default-safe path.** Instead of scattering long-lived keys an
 hand-maintaining bucket ACLs, you describe your storage with three small primitives —
 credentials, external locations, and managed storage — and let the catalog vend
 short-lived, downscoped access on demand. Unity Catalog 0.8 extends that to any
-S3-compatible store, such as MinIO AIStor, VAST Data, or Ceph, so the same model now covers a rack in
+S3-compatible store, such as MinIO AIStor, VAST, or Ceph, so the same model now covers a rack in
 your data center or a container on your laptop. This post walks those primitives and
 ends with a local stack you can try yourself.
 
@@ -29,7 +29,7 @@ ends with a local stack you can try yourself.
 - **Grants** assign privileges to principals; **credential vending** then hands a
   client a short-lived, downscoped token instead of a long-lived key.
 - Unity Catalog 0.8 supports **S3-compatible storage** the same way as Amazon S3:
-  register an external location for a bucket on MinIO AIStor, VAST Data, Ceph, or
+  register an external location for a bucket on MinIO AIStor, VAST, Ceph, or
   another S3-compatible store, and the catalog vends scoped credentials for it.
 - Powerful long-lived credentials live in exactly one place, users only
   ever hold short-lived downscoped ones, and a policy change takes effect within the
@@ -147,7 +147,7 @@ adopting as the default:
 ## S3-compatible storage
 
 Unity Catalog 0.8 governs on-premises S3-compatible object storage, such as MinIO
-AIStor, VAST Data, Ceph, or RustFS, the same way as Amazon S3. Teams that run Unity
+AIStor, VAST, Ceph, or RustFS, the same way as Amazon S3. Teams that run Unity
 Catalog in their own data centers can now govern access to tables and files on the
 storage they already operate.
 
@@ -187,7 +187,7 @@ images, audio, and video alongside the tables that describe them.
 > labels. With Unity Catalog supporting VAST, that team can govern the images as a
 > volume and the labels as a table, all within its own data center.”*
 >
-> — [insert name], [role] at VAST Data
+> — [insert name], [role] at VAST
 
 Google Cloud Storage gains the same handrail in 0.8: a storage credential can hold a
 service-account key, and the server vends downscoped GCS tokens from it. Keyless

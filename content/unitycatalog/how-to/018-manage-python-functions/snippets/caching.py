@@ -1,20 +1,18 @@
 # /// script
 # requires-python = "==3.12.*"
-# dependencies = ["unitycatalog-ai==0.4.0"]
+# dependencies = ["unitycatalog-ai==0.8.0"]
 #
 # [tool.docs-factory]
 # compose = "../../../../../envs/unitycatalog/compose.yaml"
 # services = ["unitycatalog"]
 # base-url-env = "UC_BASE_URL"
-# env = { EXECUTOR_MAX_MEMORY_LIMIT = "4096" }
 # ///
-"""How a client's function cache behaves across a replace.
+"""How a client's function cache behaves across a replace and a delete.
 
 `UnitycatalogFunctionClient` caches the function it builds from a stored body,
-keyed by the function's short name, the first time it runs it. Evidence for the
-page's replace warning and the R01 rows. `client` is the reader's session, which
-runs the function; `publisher` is another application that replaces it.
-`clear-cache` is the one region.
+keyed by the function's full name, and reuses it only while the stored body is
+the same. `client` is the reader's session, which runs the function;
+`publisher` is another application that replaces and deletes it. No regions.
 
 Start the docs' local server from `uc-docs-env/unitycatalog`:
 
@@ -86,53 +84,33 @@ async def main() -> None:
 
         await register(publisher, "tools", "pricing", "return 4.5 * weight_kg")
         assert await run(publisher) == 9.0
-        assert await run(client) == 9.0  # the session now caches this body
+        assert await run(client) == 9.0
 
-        # The publisher replaces the function; its own cache is cleared.
+        # Another client replaces the function. Each call fetches the stored
+        # body, and a cached function is reused only while that body matches.
         await register(
             publisher, "tools", "pricing", "return 2.0 + 4.5 * weight_kg", replace=True
         )
-        assert await run(publisher) == 11.0
-
-        # The session keeps running the body it cached before the replace,
-        # though the catalog returns the new one.
-        stored = await client.get_function_async(NAME)
-        assert stored.routine_definition == "return 2.0 + 4.5 * weight_kg"
-        assert await run(client) == 9.0
-        fresh = new_client(config)
-        others.append(fresh)
-        assert await run(fresh) == 11.0
-
-        # --8<-- [start:clear-cache]
-        client.clear_function_cache()
-        # --8<-- [end:clear-cache]
         assert await run(client) == 11.0
 
-        # The cache key is the short name: two functions called shipping_cost in
-        # different catalogs collide in one client, which runs whichever it
-        # cached first.
+        # Two functions with the same short name in different catalogs get
+        # their own cache entries, keyed by full name.
         await register(publisher, "legacy", "pricing", "return 100.0")
-        collide = new_client(config)
-        others.append(collide)
-        assert await run(collide, NAME) == 11.0
-        assert await run(collide, "legacy.pricing.shipping_cost") == 11.0
-        assert {k for k in collide.func_cache if not k.startswith("__")} == {
-            "shipping_cost"
-        }, collide.func_cache.keys()
-        separate = new_client(config)
-        others.append(separate)
-        assert await run(separate, "legacy.pricing.shipping_cost") == 100.0
+        assert await run(client, "legacy.pricing.shipping_cost") == 100.0
+        assert await run(client, NAME) == 11.0
+        assert set(client.func_cache) >= {NAME, "legacy.pricing.shipping_cost"}, (
+            client.func_cache.keys()
+        )
 
-        # A delete doesn't clear the cache, but a call looks the function up
-        # first, so a cached function that was deleted fails like any other.
+        # A call looks the function up first, so a deleted function fails
+        # even in a client that cached it, though not with a not-found error.
         await publisher.delete_function_async(NAME)
-        assert "shipping_cost" in client.func_cache
         try:
             await run(client)
         except AttributeError as exc:
             assert str(exc) == "'NoneType' object has no attribute 'input_params'", exc
         else:
-            raise AssertionError("a deleted function should fail in a caching client")
+            raise AssertionError("a deleted function should fail")
 
         for catalog in ("tools", "legacy"):
             await CatalogsApi(api).delete_catalog(name=catalog, force=True)

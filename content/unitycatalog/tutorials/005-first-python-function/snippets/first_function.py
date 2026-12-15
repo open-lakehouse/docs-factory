@@ -1,17 +1,12 @@
 # /// script
 # # 3.14 fails at exit; see asyncio_py314.py beside this script.
 # requires-python = "==3.12.*"
-# dependencies = ["unitycatalog-ai==0.4.0"]
+# dependencies = ["unitycatalog-ai==0.8.0"]
 #
 # [tool.docs-factory]
 # compose = "../../../../../envs/unitycatalog/compose.yaml"
 # services = ["unitycatalog"]
 # base-url-env = "UC_BASE_URL"
-# # The sandbox forks this process, then caps the child's address space at
-# # EXECUTOR_MAX_MEMORY_LIMIT MB (default 100). Linux enforces it (macOS doesn't),
-# # and the inherited address space already exceeds 100 MB, so the child can't
-# # allocate and the call times out. 1024 still failed in an arm64 repro.
-# env = { EXECUTOR_MAX_MEMORY_LIMIT = "4096" }
 # claims."unitycatalog-ai" = [
 #   { journey = "function.create", region = "register", api = "create_python_function_async" },
 #   { journey = "function.describe", region = "inspect", api = "get_function_async" },
@@ -121,20 +116,21 @@ async def main() -> None:
         try:
             await client.execute_function_async(
                 "tools.pricing.order_total",
-                parameters={"quantity": 3, "unit_price": 20},
+                parameters={"quantity": 3, "unit_price": "20"},
             )
         except ValueError as exc:
             print(exc)  # ... unit_price should be of type ... DOUBLE ...
         # --8<-- [end:wrong-type]
         else:
-            raise AssertionError("an int for a DOUBLE parameter should be rejected")
-
-        # unitycatalog-ai 0.4.0 replaces any falsy return value with a notice
-        # string; the page's note depends on it.
+            raise AssertionError("a str for a DOUBLE parameter should be rejected")
+        widened = await client.execute_function_async(
+            "tools.pricing.order_total", parameters={"quantity": 3, "unit_price": 20}
+        )
+        assert widened.value == 60.0, widened
         zero = await client.execute_function_async(
             "tools.pricing.order_total", parameters={"quantity": 0, "unit_price": 1.0}
         )
-        assert isinstance(zero.value, str) and "no output was produced" in zero.value
+        assert zero.error is None and zero.value == 0.0, zero
 
         # --8<-- [start:list]
         functions = await client.list_functions_async(catalog="tools", schema="pricing")

@@ -30,21 +30,13 @@ other catalog objects, see
 Start Python with the OpenAI integration and the OpenAI SDK:
 
 ```bash
-EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-openai==0.4.0 --with openai==2.24.0 python -m asyncio
+uv run --python 3.12 --with unitycatalog-openai==0.8.0 --with openai==3.66.0 python -m asyncio
 ```
-
-The integration needs `openai` 2.24.0 or earlier. If your app needs a newer
-SDK, install the integration in its own environment.
 
 :::note
 Use Python 3.12, or 3.13.3 or later. On 3.13.0 to 3.13.2, a function that
-raises loses its traceback, and the call returns a generic "no output was
-produced" notice instead.
-:::
-
-:::note
-`EXECUTOR_MAX_MEMORY_LIMIT` raises the function sandbox's memory cap, which
-applies only on Linux, from 100 MB by default to 4096 MB.
+raises loses its traceback, and the error holds only the sandbox's exit code
+instead.
 :::
 
 Create the function client and an `AsyncOpenAI` client. The OpenAI client reads your
@@ -103,9 +95,11 @@ Print a definition to check what the model sees:
 ```
 
 These are Chat Completions definitions, not the Responses API's tool shape.
-They set `strict: true`, so the model sends every parameter, `discount_pct`
-included; its default appears in the description. If your server rejects the
-schema, set `strict` to `False` in the definition's `function`.
+They set `strict: true` when every parameter has a JSON Schema type, so the
+model sends every parameter, `discount_pct` included; its default appears in
+the description. A function with a parameter such as a `DATE` gets
+`strict: false`. If your server rejects the schema, set `strict` to `False` in
+the definition's `function`.
 
 :::tip
 A tool's name is the function's full name with `__` in place of the dots, cut
@@ -154,14 +148,12 @@ The helper is synchronous and has no async variant, so call it directly after
 the awaited request. Other tasks on the event loop keep running while the
 functions run, but not another call on the same function client (see
 [Run calls concurrently](../run-functions/index.md#run-calls-concurrently)).
-Don't wrap it in `asyncio.to_thread`: that fails with
-`RuntimeError: Timeout context manager should be used inside a task`. Check
-what else it does before you use it:
+Check what else it does before you use it:
 
 - It runs any `catalog__schema__function` name the model returns, including a
   function that isn't in the toolkit.
-- A function that raises comes back as `{"content": null}`, without the
-  traceback, so the model can't see what went wrong.
+- A function that raises comes back as `{"error": <traceback>}`, so the model
+  sees what went wrong.
 - It reads one choice, `choice_index` (0 by default).
 - A name that doesn't split into three parts raises `ValueError: Invalid tool
   name`, and an argument that fails the type check raises `ValueError`. Either
@@ -170,7 +162,7 @@ what else it does before you use it:
 ### With your own dispatcher
 
 A dispatcher of your own keeps the toolkit as the allowlist and gives the model
-the error. It maps each name back through `toolkit.tools_dict`, rejects names
+every error. It maps each name back through `toolkit.tools_dict`, rejects names
 that aren't there, returns the result's JSON, and turns a `ValueError` or
 `TypeError` into an `error` the model can read:
 
@@ -185,19 +177,13 @@ one function client deadlock. To run calls concurrently, see
 Prefer this dispatcher to the helper. The errors it returns cover the cases
 this page's functions can hit:
 
-- A JSON integer for a `DOUBLE` parameter, such as `20` for `unit_price`, fails
-  the client's type check, though the schema's `number` type allows it. The
-  dispatcher returns the `ValueError` to the model, which can retry with a
-  float.
+- An argument of the wrong type, such as the string `"3"` for `quantity`, fails
+  the client's type check. The dispatcher returns the `ValueError` to the
+  model, which can retry.
 - A `DATE`, `TIMESTAMP`, `DECIMAL`, or `BINARY` return value makes
   `result.to_json()` raise `TypeError`, such as `Object of type date is not
   JSON serializable`. The dispatcher returns it to the model as an error, and
   the loop goes on. Return a string instead when the model needs the value.
-
-A function that returns a falsy value, such as `order_total` at a 100%
-discount, returns a notice that starts "The function execution has completed,
-but no output was produced." instead of `0.0`. When the model needs to see a
-zero, return a value that isn't falsy, such as a string.
 
 ## Bound the tool-calling loop
 

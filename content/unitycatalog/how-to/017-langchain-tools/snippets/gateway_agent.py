@@ -7,8 +7,8 @@ the same catalog functions and async adapter as in tools.py.
 Needs a provider behind the gateway, so it doesn't run unattended. Run it with
 Unity Catalog and the gateway started:
 
-    EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 \
-      --with unitycatalog-langchain==0.4.0 \
+    uv run --python 3.12 \
+      --with unitycatalog-langchain==0.8.0 \
       --with langgraph-prebuilt==1.0.8 --with langchain-community==0.4.1 \
       --with mlflow==3.17.0 python gateway_agent.py
 
@@ -56,25 +56,13 @@ async def main() -> list:
             client=client,
         ).tools
 
-        def run_on_this_loop(tool):
-            async def run(**arguments):
-                result = await client.execute_function_async(
-                    tool.uc_function_name, parameters=arguments
-                )
-                return result.to_json()
-
-            tool.coroutine = run
-            return tool
-
-        agent_tools = [run_on_this_loop(tool) for tool in tools]
-
         # --8<-- [start:gateway-model]
         from langchain_community.chat_models import ChatMlflow
 
         model = ChatMlflow(target_uri="http://localhost:5050", endpoint="chat")
         # --8<-- [end:gateway-model]
 
-        agent = create_agent(model, tools=agent_tools)
+        agent = create_agent(model, tools=tools)
         result = await agent.ainvoke(
             {"messages": [{"role": "user", "content": QUESTION}]}
         )

@@ -4,19 +4,15 @@
 # # back as the generic no-output notice (H13's error_py313.py).
 # requires-python = "==3.12.*"
 # dependencies = [
-#   "unitycatalog-ai==0.4.0",
-#   "unitycatalog-openai==0.4.0",
-#   # unitycatalog-openai 0.4.0 requires openai<=2.24.0; see release.yml.
-#   "openai==2.24.0",
+#   "unitycatalog-ai==0.8.0",
+#   "unitycatalog-openai==0.8.0",
+#   "openai==3.66.0",
 # ]
 #
 # [tool.docs-factory]
 # compose = "../../../../../envs/unitycatalog/compose.yaml"
 # services = ["unitycatalog"]
 # base-url-env = "UC_BASE_URL"
-# # The sandbox caps the child process's address space at
-# # EXECUTOR_MAX_MEMORY_LIMIT MB (default 100); see T05's first_function.py.
-# env = { EXECUTOR_MAX_MEMORY_LIMIT = "4096" }
 # claims."unitycatalog-openai" = [
 #   { journey = "function.tool", region = "toolkit", api = "UCFunctionToolkit" },
 #   { journey = "function.tool-call", region = "loop", api = "chat.completions.create", note = "no agent framework; the caller runs each tool call" },
@@ -26,7 +22,7 @@
 tool calls a model returns, and bound the tool-calling loop.
 
 The regions are what a reader types into `python -m asyncio`, step by step. The
-model is scripted: an `httpx.MockTransport` behind an `httpx.AsyncClient` given
+model is scripted: an `httpx2.MockTransport` behind an `httpx2.AsyncClient` given
 to `AsyncOpenAI`, defined outside the regions, so no API key or network is
 needed. The page tells the
 reader to use their own server and model.
@@ -75,7 +71,7 @@ class ScriptedModel:
         self.requests = []
 
     def handler(self, request):
-        import httpx
+        import httpx2 as httpx
 
         body = json.loads(request.content)
         self.requests.append(body)
@@ -111,7 +107,7 @@ class ScriptedModel:
         )
 
     def client(self):
-        import httpx
+        import httpx2 as httpx
         from openai import AsyncOpenAI
 
         return AsyncOpenAI(
@@ -355,13 +351,19 @@ async def _run(api, client, model, UnitycatalogClient, CatalogsApi) -> None:
         c["id"] for c in tool_messages[0]["tool_calls"]
     ], tool_messages
 
-    # The helper keeps only `result.value`: a function that raises comes back
-    # as {"content": null}, and the traceback is lost.
+    # A function that raises comes back as {"error": <traceback>}, so the
+    # model sees the failure.
     bad = ("tools__pricing__shipping_cost", {"weight_kg": -1.0, "express": False})
-    dropped = generate_tool_call_messages(
+    failed = generate_tool_call_messages(
         response=scripted_response([bad]), client=client
     )
-    assert json.loads(dropped[1]["content"]) == {"content": None}, dropped
+    error = json.loads(failed[1]["content"])
+    assert set(error) == {"error"}, failed
+    assert (
+        error["error"]
+        .rstrip()
+        .endswith("ValueError: weight_kg must be greater than zero")
+    ), error
     direct = await client.execute_function_async(
         "tools.pricing.shipping_cost", parameters={"weight_kg": -1.0, "express": False}
     )
@@ -397,22 +399,16 @@ async def _run(api, client, model, UnitycatalogClient, CatalogsApi) -> None:
     else:
         raise AssertionError("a two-part tool name should be rejected")
 
-    # A JSON integer for a DOUBLE parameter fails the client's type check; the
-    # schema's "number" allows it, so a model may send one. The helper raises.
+    # A JSON integer for a DOUBLE parameter, which the schema's "number"
+    # allows, is accepted.
     int_price = (
         "tools__pricing__order_total",
         {"quantity": 3, "unit_price": 20, "discount_pct": 0.0},
     )
-    try:
-        generate_tool_call_messages(
-            response=scripted_response([int_price]), client=client
-        )
-    except ValueError as exc:
-        assert "Parameter unit_price should be of type ColumnTypeName.DOUBLE" in str(
-            exc
-        ), exc
-    else:
-        raise AssertionError("an int for a DOUBLE parameter should be rejected")
+    widened = generate_tool_call_messages(
+        response=scripted_response([int_price]), client=client
+    )
+    assert json.loads(widened[1]["content"]) == {"content": 60.0}, widened
 
     # The dispatcher awaits execute_function_async: it waits for the sandbox
     # process in an executor, so the loop keeps running while a function runs.
@@ -611,11 +607,21 @@ async def _run(api, client, model, UnitycatalogClient, CatalogsApi) -> None:
     }, by_id
 
     # The dispatcher turns a type-check failure into a tool error the model
-    # can read, where the helper raised.
-    retry = await run_tool_calls(scripted_response([int_price]).choices[0].message)
+    # can read, where the helper raises.
+    wrong = (
+        "tools__pricing__order_total",
+        {"quantity": "3", "unit_price": 19.99, "discount_pct": 0.0},
+    )
+    try:
+        generate_tool_call_messages(response=scripted_response([wrong]), client=client)
+    except ValueError as exc:
+        assert "Parameter quantity should be of type ColumnTypeName.LONG" in str(exc)
+    else:
+        raise AssertionError("a str for a LONG parameter should be rejected")
+    retry = await run_tool_calls(scripted_response([wrong]).choices[0].message)
     error = json.loads(retry[0]["content"])["error"]
     assert error.startswith("Invalid parameters provided:"), error
-    assert "should be of type ColumnTypeName.DOUBLE" in error, error
+    assert "should be of type ColumnTypeName.LONG" in error, error
 
     # A DATE return can't be serialized: result.to_json() raises TypeError
     # (R01, as in H13's tool_types.py RETURNS), and the dispatcher returns it
@@ -641,8 +647,7 @@ async def _run(api, client, model, UnitycatalogClient, CatalogsApi) -> None:
     }, ship
     del allowed["tools__pricing__ship_date"]
 
-    # A falsy return (0.0 at a 100% discount) comes back as the no-output
-    # notice, not the value (R01).
+    # A falsy return (0.0 at a 100% discount) comes back as the value.
     free = await run_tool_calls(
         scripted_response(
             [
@@ -656,10 +661,7 @@ async def _run(api, client, model, UnitycatalogClient, CatalogsApi) -> None:
         .message
     )
     falsy = json.loads(free[0]["content"])
-    assert set(falsy) == {"format", "value"}, falsy
-    assert falsy["value"].startswith(
-        "The function execution has completed, but no output was produced."
-    ), falsy
+    assert falsy == {"format": "SCALAR", "value": 0.0}, falsy
 
     # --8<-- [start:clean-up]
     await CatalogsApi(api).delete_catalog(name="tools", force=True)

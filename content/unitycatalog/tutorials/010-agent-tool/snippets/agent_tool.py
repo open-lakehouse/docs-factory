@@ -4,8 +4,8 @@
 # # asyncio.run (see T05's asyncio_py314.py and H13's error_py313.py).
 # requires-python = "==3.12.*"
 # dependencies = [
-#   "unitycatalog-ai==0.4.0",
-#   "unitycatalog-langchain==0.4.0",
+#   "unitycatalog-ai==0.8.0",
+#   "unitycatalog-langchain==0.8.0",
 #   # unitycatalog-langchain caps langchain, which holds langgraph at 1.0.10;
 #   # langgraph-prebuilt 1.0.9 and later need a newer langgraph, and
 #   # `import langchain.agents` fails with their ImportError.
@@ -16,12 +16,9 @@
 # compose = "../../../../../envs/unitycatalog/compose.yaml"
 # services = ["unitycatalog"]
 # base-url-env = "UC_BASE_URL"
-# # The sandbox caps the child process's address space at
-# # EXECUTOR_MAX_MEMORY_LIMIT MB (default 100); see T05's first_function.py.
-# env = { EXECUTOR_MAX_MEMORY_LIMIT = "4096" }
 # claims."unitycatalog-langchain" = [
 #   { journey = "function.tool", region = "toolkit", api = "UCFunctionToolkit" },
-#   { journey = "function.tool-call", region = "agent", api = "create_agent", note = "through an async adapter" },
+#   { journey = "function.tool-call", region = "agent", api = "create_agent" },
 # ]
 # ///
 """Register two catalog functions, turn them into LangChain tools, call one,
@@ -52,7 +49,7 @@ ANSWER = "The order total is 53.97 and shipping is 14.0."
 
 
 def _one_call_model():
-    """A scripted model that asks for one tool call, for the failure checks."""
+    """A scripted model that asks for one tool call."""
     from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
     from langchain_core.messages import AIMessage
 
@@ -174,38 +171,13 @@ async def _run(api, client, UnitycatalogClient, CatalogsApi) -> None:
     # --8<-- [end:call-tool]
     assert json.loads(output) == {"format": "SCALAR", "value": 53.97}, output
 
-    # `toolkit.tools` as built fail inside an agent: LangGraph runs sync tools in
-    # worker threads, and the client's aiohttp session belongs to this loop.
+    # `toolkit.tools` work in a sync agent too, whose tools LangGraph runs in
+    # worker threads.
     from langchain.agents import create_agent
 
     go = {"messages": [{"role": "user", "content": "go"}]}
-    try:
-        create_agent(_one_call_model(), tools=tools).invoke(go)
-    except RuntimeError as exc:
-        assert "attached to a different loop" in str(exc), exc
-    else:
-        raise AssertionError("toolkit.tools should fail in an agent's tool thread")
-    try:
-        await create_agent(_one_call_model(), tools=tools).ainvoke(go)
-    except RuntimeError as exc:
-        assert "Timeout context manager should be used inside a task" in str(exc), exc
-    else:
-        raise AssertionError("toolkit.tools should fail in an agent's tool thread")
-
-    # --8<-- [start:async-tools]
-    def run_on_this_loop(tool):
-        async def run(**arguments):
-            result = await client.execute_function_async(
-                tool.uc_function_name, parameters=arguments
-            )
-            return result.to_json()
-
-        tool.coroutine = run
-        return tool
-
-    agent_tools = [run_on_this_loop(tool) for tool in tools]
-    # --8<-- [end:async-tools]
-    assert [t.name for t in agent_tools] == [t.name for t in tools]
+    done = create_agent(_one_call_model(), tools=tools).invoke(go)
+    assert json.loads(done["messages"][2].content)["value"] == 1.0, done
 
     # --8<-- [start:model]
     from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
@@ -243,7 +215,7 @@ async def _run(api, client, UnitycatalogClient, CatalogsApi) -> None:
     # --8<-- [start:agent]
     from langchain.agents import create_agent
 
-    agent = create_agent(model, tools=agent_tools)
+    agent = create_agent(model, tools=tools)
     result = await agent.ainvoke(
         {
             "messages": [

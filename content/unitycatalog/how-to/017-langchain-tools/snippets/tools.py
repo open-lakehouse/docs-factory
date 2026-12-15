@@ -5,8 +5,8 @@
 # # no-output notice; see error_py313.py. 3.13.3 and later keep the traceback.
 # requires-python = "==3.12.*"
 # dependencies = [
-#   "unitycatalog-ai==0.4.0",
-#   "unitycatalog-langchain==0.4.0",
+#   "unitycatalog-ai==0.8.0",
+#   "unitycatalog-langchain==0.8.0",
 #   # unitycatalog-langchain caps langchain, which holds langgraph at 1.0.10;
 #   # langgraph-prebuilt 1.0.9 and later need a newer langgraph, and
 #   # `import langchain.agents` fails with their ImportError.
@@ -18,12 +18,9 @@
 # compose = "../../../../../envs/uc-mlflow/compose.yaml"
 # services = ["unitycatalog", "mlflow"]
 # base-url-env = "UC_BASE_URL"
-# # The sandbox caps the child process's address space at
-# # EXECUTOR_MAX_MEMORY_LIMIT MB (default 100); see T05's first_function.py.
-# env = { EXECUTOR_MAX_MEMORY_LIMIT = "4096" }
 # claims."unitycatalog-langchain" = [
 #   { journey = "function.tool", region = "toolkit", api = "UCFunctionToolkit" },
-#   { journey = "function.tool-call", region = "agent", api = "create_agent", note = "through an async adapter; `toolkit.tools` as-is fails in LangGraph's tool threads" },
+#   { journey = "function.tool-call", region = "agent", api = "create_agent" },
 # ]
 # ///
 """Turn Unity Catalog functions into LangChain tools, inspect them, call them,
@@ -233,55 +230,28 @@ async def _run(api, client, UnitycatalogClient, CatalogsApi) -> None:
     else:
         raise AssertionError("an undeclared argument should be rejected")
 
-    # --8<-- [start:falsy]
-    output = order_tool.invoke({"quantity": 0, "unit_price": 19.99})
-    print(json.loads(output)["value"])
-    # The function execution has completed, but no output was produced. ...
-    # --8<-- [end:falsy]
-    falsy = json.loads(output)["value"]
-    assert isinstance(falsy, str) and falsy.startswith(
-        "The function execution has completed, but no output was produced."
-    ), falsy
+    falsy = json.loads(order_tool.invoke({"quantity": 0, "unit_price": 19.99}))
+    assert falsy == {"format": "SCALAR", "value": 0.0}, falsy
 
-    # `toolkit.tools` as-is fail inside an agent: LangGraph runs sync tools in
-    # worker threads, and the client's aiohttp session belongs to this loop.
+    # `toolkit.tools` work in an agent as they are, sync and async: LangGraph
+    # runs sync tools in worker threads, and the client works from any thread.
     from langchain.agents import create_agent
 
-    plain = create_agent(
-        _stand_in_model(
-            [
-                {
-                    "name": "tools__pricing__order_total",
-                    "args": {"quantity": 1, "unit_price": 1.0},
-                    "id": "c0",
-                }
-            ]
-        ),
-        tools=tools,
+    one_call = [
+        {
+            "name": "tools__pricing__order_total",
+            "args": {"quantity": 1, "unit_price": 1.0},
+            "id": "c0",
+        }
+    ]
+    done = create_agent(_stand_in_model(one_call), tools=tools).invoke(
+        {"messages": [{"role": "user", "content": "go"}]}
     )
-    try:
-        plain.invoke({"messages": [{"role": "user", "content": "go"}]})
-    except RuntimeError as exc:
-        assert "attached to a different loop" in str(exc), exc
-    else:
-        raise AssertionError("toolkit.tools should fail in an agent's tool thread")
-    try:
-        await create_agent(
-            _stand_in_model(
-                [
-                    {
-                        "name": "tools__pricing__order_total",
-                        "args": {"quantity": 1, "unit_price": 1.0},
-                        "id": "c0",
-                    }
-                ]
-            ),
-            tools=tools,
-        ).ainvoke({"messages": [{"role": "user", "content": "go"}]})
-    except RuntimeError as exc:
-        assert "Timeout context manager should be used inside a task" in str(exc), exc
-    else:
-        raise AssertionError("toolkit.tools should fail in an agent's tool thread")
+    assert json.loads(done["messages"][2].content)["value"] == 1.0, done
+    done = await create_agent(_stand_in_model(one_call), tools=tools).ainvoke(
+        {"messages": [{"role": "user", "content": "go"}]}
+    )
+    assert json.loads(done["messages"][2].content)["value"] == 1.0, done
 
     model = _stand_in_model(
         [
@@ -297,20 +267,6 @@ async def _run(api, client, UnitycatalogClient, CatalogsApi) -> None:
             },
         ]
     )
-
-    # --8<-- [start:async-tools]
-    def run_on_this_loop(tool):
-        async def run(**arguments):
-            result = await client.execute_function_async(
-                tool.uc_function_name, parameters=arguments
-            )
-            return result.to_json()
-
-        tool.coroutine = run
-        return tool
-
-    agent_tools = [run_on_this_loop(tool) for tool in tools]
-    # --8<-- [end:async-tools]
 
     # --8<-- [start:autolog]
     import os
@@ -328,7 +284,7 @@ async def _run(api, client, UnitycatalogClient, CatalogsApi) -> None:
     # --8<-- [start:agent]
     from langchain.agents import create_agent
 
-    agent = create_agent(model, tools=agent_tools)
+    agent = create_agent(model, tools=tools)
     result = await agent.ainvoke(
         {
             "messages": [

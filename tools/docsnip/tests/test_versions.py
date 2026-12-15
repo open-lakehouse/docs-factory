@@ -176,6 +176,21 @@ def test_unitycatalog_duckdb_pins_follow_their_key(tmp_path: Path) -> None:
     assert versions.check(repo) == []
 
 
+def test_ai_integration_and_sdk_pins_follow_their_own_keys(tmp_path: Path) -> None:
+    manifest = MANIFEST + "  unitycatalog-openai: 0.8.0\n  openai: 3.66.0\n"
+    pages = {
+        "how-to/h/index.md": (
+            "uv run --with unitycatalog-openai==0.4.0 --with openai==2.24.0 python\n"
+        ),
+    }
+    repo = _repo(tmp_path, pages, manifest=manifest)
+    errors = versions.check(repo)
+    assert len(errors) == 2, errors
+    versions.fix(repo)
+    page = (repo / "content/unitycatalog/how-to/h/index.md").read_text()
+    assert "unitycatalog-openai==0.8.0 --with openai==3.66.0" in page
+
+
 def test_ranged_mlflow_install_in_a_page_is_an_error(tmp_path: Path) -> None:
     page = "```bash\nuv run --with 'mlflow[databricks]>=3.17' python\n```\n"
     repo = _repo(tmp_path, {"tutorials/t/index.md": page})

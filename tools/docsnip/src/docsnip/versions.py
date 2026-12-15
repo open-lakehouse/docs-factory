@@ -106,6 +106,13 @@ UNITYCATALOG = Project(
         Rule("release", re.compile(rf"`v{_V}` source tree")),
         Rule("unitycatalog-client", re.compile(rf"\bunitycatalog-client=={_V}")),
         Rule("unitycatalog-ai", re.compile(rf"\bunitycatalog-ai=={_V}")),
+        Rule("unitycatalog-langchain", re.compile(rf"\bunitycatalog-langchain=={_V}")),
+        Rule("unitycatalog-openai", re.compile(rf"\bunitycatalog-openai=={_V}")),
+        Rule("unitycatalog-anthropic", re.compile(rf"\bunitycatalog-anthropic=={_V}")),
+        # `-` is a word boundary, so `\b` alone would match the integrations.
+        Rule("openai", re.compile(rf"(?<![\w-])openai=={_V}")),
+        Rule("anthropic", re.compile(rf"(?<![\w-])anthropic=={_V}")),
+        Rule("langgraph-prebuilt", re.compile(rf"\blanggraph-prebuilt=={_V}")),
         _prose_pin("unitycatalog-client", "unitycatalog-client", "unitycatalog"),
         _prose_pin("unitycatalog-ai", "unitycatalog-ai", "unitycatalog"),
         # Clients and `pip_requirements`, with or without extras.

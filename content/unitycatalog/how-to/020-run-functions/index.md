@@ -35,12 +35,10 @@ it. Most examples call `order_total`:
 Start Python with `unitycatalog-ai`:
 
 ```bash
-EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-ai==0.4.0 python -m asyncio
+uv run --python 3.12 --with unitycatalog-ai==0.8.0 python -m asyncio
 ```
 
-Use Python 3.12, the version this page's scripts run on. The command sets the
-sandbox's memory cap to 4096 MB, the value the scripts use. See
-[Set time and memory limits](#set-time-and-memory-limits).
+Use Python 3.12, the version this page's scripts run on.
 
 Create the function client:
 
@@ -59,7 +57,7 @@ call `execute_function`:
 ```
 
 Run the script with
-`EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-ai==0.4.0 app.py`.
+`uv run --python 3.12 --with unitycatalog-ai==0.8.0 app.py`.
 
 The client needs a running event loop when you create it. Outside one,
 `ApiClient(config)` raises `RuntimeError: no running event loop`, which is why
@@ -71,11 +69,9 @@ When the script is done with the client, close its connection:
 ```python file=./snippets/run_sync.py start=start:close end=end:close
 ```
 
-:::warning
-`client.close()`, a `with` block around the client, and the exit hook the
-client registers leave the connection open. Call `close_async()` as shown,
-before any of them.
-:::
+A `with` block around the client closes it too, and so does
+`await client.close_async()` in async code. After a close, calls on the
+client raise `RuntimeError: Session is closed`.
 
 ## Call a function from async code
 
@@ -88,9 +84,8 @@ Read the result's `value` and `error` fields: `value` holds what the function
 returned, and `error` holds what went wrong while it ran. See
 [Handle errors](#handle-errors).
 
-Register synchronous functions only. An `async def` function registers with an
-empty body, and every call to it raises `IndentationError`, in either execution
-mode.
+Register synchronous functions only. Registering an `async def` function
+raises `ValueError: Function '…' is an async function.`
 
 ### Run calls concurrently
 
@@ -111,13 +106,9 @@ The three 2-second calls run at the same time and finish together, in under
 
 ### Call from worker threads
 
-A client belongs to the event loop it was created in. Used from another thread
-or another event loop, it fails with
-`RuntimeError: … attached to a different loop`. A sync call from another
-thread can also fail with
-`Timeout context manager should be used inside a task`. In a
-`ThreadPoolExecutor` or any other worker thread, create the client inside that
-worker's own event loop:
+The client sends every request from an event loop of its own, on a background
+thread, so one client works from any thread or event loop. Share it with the
+threads of a `ThreadPoolExecutor`:
 
 ```python file=./snippets/run_async.py start=start:worker-client end=end:worker-client
 ```
@@ -133,7 +124,7 @@ application on asyncio's default event loop.
 ## Call a function in a marimo notebook
 
 Open a notebook with `unitycatalog-ai` and marimo:
-`EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-ai==0.4.0 --with marimo==0.25.1 marimo edit notebook.py`.
+`uv run --python 3.12 --with unitycatalog-ai==0.8.0 --with marimo==0.25.1 marimo edit notebook.py`.
 
 marimo's kernel runs the cells, and in it both a top-level `await` and the
 synchronous call work. Create the client directly in a cell, without
@@ -177,7 +168,7 @@ function runs and what it may do:
 
 The sandbox blocks imports of `sys`, `subprocess`, `ctypes`, `socket`,
 `importlib`, `pickle`, `marshal`, and `shutil`
-([`executor_env_vars.py`](https://github.com/unitycatalog/unitycatalog/blob/ai-v0.4.0/ai/core/src/unitycatalog/ai/core/envs/executor_env_vars.py)).
+([`executor_env_vars.py`](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/ai/core/src/unitycatalog/ai/core/envs/executor_env_vars.py)).
 Local mode runs the body in your process with nothing blocked, so use it only
 for functions you trust.
 
@@ -193,14 +184,6 @@ Call it in each mode:
 
 The sandboxed result ends in `ValueError: quantity must be at least 1`. The
 local result holds only `quantity must be at least 1`.
-
-:::warning
-In local mode, from the third call with the same arguments on, the client
-returns the stored result without running the function. A function with side
-effects or a time-dependent result returns a stale value. Call
-`client.clear_function_cache()`, or create a new client, and the function runs
-again until the cache fills again.
-:::
 
 ## Make dependencies available
 
@@ -237,10 +220,10 @@ environment variables, which the client reads on every call:
 | --- | --- | --- |
 | `EXECUTOR_TIMEOUT` | Wall-clock time, in seconds | 20 |
 | `EXECUTOR_MAX_CPU_TIME_LIMIT` | CPU time, in seconds | 10 |
-| `EXECUTOR_MAX_MEMORY_LIMIT` | Virtual memory, in MB, on Linux only | 100 |
+| `EXECUTOR_MAX_MEMORY_LIMIT` | Virtual memory a call allocates, in MB, on Linux only | 100 |
 
 The defaults come from
-[`executor_env_vars.py`](https://github.com/unitycatalog/unitycatalog/blob/ai-v0.4.0/ai/core/src/unitycatalog/ai/core/envs/executor_env_vars.py).
+[`executor_env_vars.py`](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/ai/core/src/unitycatalog/ai/core/envs/executor_env_vars.py).
 Local mode ignores the time and CPU limits.
 
 To cap a call's wall-clock time, set `EXECUTOR_TIMEOUT` before the call:
@@ -268,9 +251,22 @@ Set the limit to 1 CPU second and call it:
 `The function execution has been terminated with a signal`: signal 9 on Linux,
 24 on macOS.
 
-The memory limit applies on Linux only. macOS ignores it. On Linux, the 100 MB
-default is too low for even a small call to succeed, so raise it, as the
-session command does with `EXECUTOR_MAX_MEMORY_LIMIT=4096`.
+The memory limit counts only what the function allocates on top of the memory
+the sandbox's child process inherits from your application
+([Sandbox mode](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/docs/ai/client.md#sandbox-mode)),
+so a large application doesn't use it up. It applies on Linux only; macOS
+ignores it. `allocate` builds a buffer of the size you ask for:
+
+```python file=./snippets/pricing.py start=start:allocate end=end:allocate title="pricing.py"
+```
+
+At the 100 MB default, a 512 MB buffer fails. Raise the limit before the call:
+
+```python file=./snippets/limits.py start=start:memory end=end:memory
+```
+
+To cap the memory of the whole process instead, set an address-space limit on
+your application, such as `ulimit -v`; the sandbox inherits it.
 
 The `timeout` argument of `execute_function_async` isn't an execution limit.
 It's the HTTP timeout for fetching the function, so this 2-second call
@@ -302,14 +298,10 @@ use `value`. In sandbox mode, its last line is the exception, here from
 ```python file=./snippets/errors.py start=start:check-error end=end:check-error
 ```
 
-Two results need care:
-
-- A function that returns a falsy value, such as `0`, comes back with no
-  error and a notice in `value` that starts with
-  `The function execution has completed, but no output was produced`.
-- A function with a `list` parameter works on the first call. The next call
-  with the same list returns `TypeError: unhashable type: 'list'` in `error`.
-  Call `client.clear_function_cache()` before every call that passes a list.
+A function that returns `None` comes back with no error and a notice in
+`value` that starts with
+`The function execution has completed, but no output was produced`. Other
+falsy values, such as `0` or `""`, come back as themselves.
 
 ## Next steps
 

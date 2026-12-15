@@ -7,7 +7,7 @@
 # # task, so a program that used the default executor (as executing a catalog
 # # function does) exits 1 after its work is done. 3.12 and 3.13 don't.
 # requires-python = ">=3.14,<3.15"
-# dependencies = ["unitycatalog-ai==0.4.0"]
+# dependencies = ["unitycatalog-ai==0.8.0"]
 # ///
 """On Python 3.14, asyncio.run fails at exit once unitycatalog-ai's client is imported.
 

@@ -3,7 +3,7 @@
 # # sandbox loses tracebacks, and on 3.14 the client's nest_asyncio crashes
 # # asyncio.run at exit (see R01).
 # requires-python = "==3.12.*"
-# dependencies = ["pyspark==4.1.0", "unitycatalog-ai==0.4.0"]
+# dependencies = ["pyspark==4.1.0", "unitycatalog-ai==0.8.0"]
 #
 # [tool.docs-factory]
 # compose = "../../../../../envs/unitycatalog/compose.yaml"

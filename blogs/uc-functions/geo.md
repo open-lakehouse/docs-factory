@@ -18,7 +18,7 @@
 - Quotable fact — § "The grants decide who can fetch a function": "access, not freshness" now ends with "until it calls `clear_function_cache()`" (backed by the Manage Python functions replace section), so the Q4 revocation/caching point stands alone.
 
 ## Skipped
-- Version in intro or leads (e.g. "Unity Catalog 0.7") — docs follow a latest-only policy with no release numbers in prose. The pins already sit in the v0.7.0 / ai-v0.4.0 source links. Adding one to the prose would make it go stale on the next bump.
+- Version in intro or leads (e.g. "Unity Catalog 0.7") — docs follow a latest-only policy with no release numbers in prose. The pins already sit in the v0.8.0 source links. Adding one to the prose would make it go stale on the next bump.
 - Intro — already answer-first, about 55 words, with a named function and `EXECUTE`. No change.
 - `:::tldr` — already 5 fact-rich bullets. Only the one term changed.
 - Spark § second paragraph ("What does work is…") — slightly repeats the new lead now. I left it, because it introduces the snippet in the author's sequence (voice/structure).

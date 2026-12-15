@@ -6,22 +6,20 @@
 release: 0.8.0
 pins:
   unitycatalog-client: 0.8.0
-  # The AI packages version independently; 0.4.0 is the one in the release's
-  # source tree.
-  unitycatalog-ai: 0.4.0
-  # From the same source tree as unitycatalog-ai.
-  unitycatalog-langchain: 0.4.0
-  # From the same source tree as unitycatalog-ai.
-  unitycatalog-openai: 0.4.0
-  # unitycatalog-openai 0.4.0 requires `openai>=1.46.1,<=2.24.0`, so it can't
-  # share an environment with an openai 3.x SDK. unitycatalog-openai 0.4.1
-  # (ai-v0.4.1, #1826) requires only `openai>=1.46.1`, but also
-  # `unitycatalog-ai>=0.4.1,<0.5.0`, so moving to it moves the shared
+  # The AI packages share Unity Catalog's version from 0.8.0 on (there are no
+  # 0.5-0.7 releases). unitycatalog-ai 0.8.0 requires
+  # `unitycatalog-client>=0.4.0,<0.5.0`, so it installs client 0.4.0 and
+  # can't share an environment with the unitycatalog-client pin above.
+  unitycatalog-ai: 0.8.0
+  unitycatalog-langchain: 0.8.0
+  unitycatalog-openai: 0.8.0
+  # The OpenAI SDK the OpenAI tools page runs on. unitycatalog-openai 0.8.0
+  # requires only `openai>=1.46.1`.
+  openai: 3.66.0
+  # The 0.8.0 release didn't publish unitycatalog-anthropic: PyPI has no
+  # 0.8.0 (checked 2026-12-15), so 0.2.0 is the newest. Its wheel requires any
+  # unitycatalog-ai and doesn't cap anthropic, so it runs on the
   # unitycatalog-ai pin above.
-  openai: 2.24.0
-  # Versions independently of the other AI packages: 0.2.0 is the version in
-  # the same source tree. Its wheel doesn't cap anthropic (the source tree's
-  # pyproject caps it at 0.84.0).
   unitycatalog-anthropic: 0.2.0
   # The Anthropic SDK the Anthropic tools page runs on.
   anthropic: 1.17.0

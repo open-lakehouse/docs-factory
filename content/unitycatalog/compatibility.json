@@ -205,7 +205,7 @@
     {
       "key": "unitycatalog-ai",
       "label": "unitycatalog-ai",
-      "version": "0.4.0",
+      "version": "0.8.0",
       "package": "unitycatalog-ai",
       "model": "unityCatalogAi",
       "via": null,
@@ -216,7 +216,7 @@
     {
       "key": "unitycatalog-langchain",
       "label": "unitycatalog-langchain",
-      "version": "0.4.0",
+      "version": "0.8.0",
       "package": "unitycatalog-langchain",
       "model": "unityCatalogLangChain",
       "via": null,
@@ -227,7 +227,7 @@
     {
       "key": "unitycatalog-openai",
       "label": "unitycatalog-openai",
-      "version": "0.4.0",
+      "version": "0.8.0",
       "package": "unitycatalog-openai",
       "model": "unityCatalogOpenAi",
       "via": null,
@@ -11873,7 +11873,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.4.0",
+              "version": "0.8.0",
               "api": "create_python_function_async",
               "note": null
             },
@@ -11888,7 +11888,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.4.0",
+              "version": "0.8.0",
               "api": "create_python_function_async",
               "note": null
             }
@@ -11934,7 +11934,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.4.0",
+              "version": "0.8.0",
               "api": "create_wrapped_function_async",
               "note": null
             }
@@ -12083,7 +12083,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.4.0",
+              "version": "0.8.0",
               "api": "get_function_async",
               "note": null
             },
@@ -12098,7 +12098,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.4.0",
+              "version": "0.8.0",
               "api": "get_function_async",
               "note": null
             }
@@ -12269,7 +12269,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.4.0",
+              "version": "0.8.0",
               "api": "execute_function",
               "note": null
             },
@@ -12284,7 +12284,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.4.0",
+              "version": "0.8.0",
               "api": "execute_function_async",
               "note": null
             }
@@ -12455,7 +12455,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.4.0",
+              "version": "0.8.0",
               "api": "list_functions_async",
               "note": null
             },
@@ -12470,7 +12470,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.4.0",
+              "version": "0.8.0",
               "api": "list_functions_async",
               "note": null
             }
@@ -12516,7 +12516,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.4.0",
+              "version": "0.8.0",
               "api": "get_function_source",
               "note": null
             }
@@ -12562,7 +12562,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.4.0",
+              "version": "0.8.0",
               "api": "create_python_function_async(replace=True)",
               "note": null
             }
@@ -12696,7 +12696,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.4.0",
+              "version": "0.8.0",
               "api": "delete_function_async",
               "note": null
             },
@@ -12711,7 +12711,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.4.0",
+              "version": "0.8.0",
               "api": "delete_function_async",
               "note": null
             }
@@ -13443,7 +13443,7 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.4.0",
+              "version": "0.8.0",
               "api": "UCFunctionToolkit",
               "note": null
             },
@@ -13458,7 +13458,7 @@
               "ready": false,
               "works": true,
               "fails": null,
-              "version": "0.4.0",
+              "version": "0.8.0",
               "api": "UCFunctionToolkit",
               "note": null
             }
@@ -13480,7 +13480,7 @@
               "ready": false,
               "works": true,
               "fails": null,
-              "version": "0.4.0",
+              "version": "0.8.0",
               "api": "UCFunctionToolkit",
               "note": null
             }
@@ -13548,9 +13548,9 @@
               "ready": true,
               "works": true,
               "fails": null,
-              "version": "0.4.0",
+              "version": "0.8.0",
               "api": "create_agent",
-              "note": "through an async adapter; `toolkit.tools` as-is fails in LangGraph's tool threads"
+              "note": null
             },
             {
               "script": "content/unitycatalog/tutorials/010-agent-tool/snippets/agent_tool.py",
@@ -13563,9 +13563,9 @@
               "ready": false,
               "works": true,
               "fails": null,
-              "version": "0.4.0",
+              "version": "0.8.0",
               "api": "create_agent",
-              "note": "through an async adapter"
+              "note": null
             }
           ],
           "evidence": []
@@ -13585,7 +13585,7 @@
               "ready": false,
               "works": true,
               "fails": null,
-              "version": "0.4.0",
+              "version": "0.8.0",
               "api": "chat.completions.create",
               "note": "no agent framework; the caller runs each tool call"
             }

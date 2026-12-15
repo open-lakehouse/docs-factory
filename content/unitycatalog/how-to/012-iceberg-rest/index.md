@@ -372,6 +372,63 @@ Only tables created through Iceberg REST can be dropped through it. Drop a
 Delta table through Spark's Unity Catalog connector or the
 [Unity Catalog API](../../tutorials/python-client/index.md).
 
+## Unregister a managed table
+
+Unregistering removes a managed Iceberg table from the catalog and keeps all
+of its data and metadata files, where a drop schedules them for deletion. The
+clients here have no call for it, so send the request directly. The response
+carries the table's final `metadata-location` and `metadata`:
+
+```python file=./snippets/unregister.py start=start:unregister end=end:unregister
+```
+
+Afterwards the catalog no longer has the table: loading it or committing to it
+fails, and a second unregister returns 404 without the metadata, so keep
+`metadata-location` from the first response. The server schedules no cleanup
+for the files, even when you later force-delete the schema or catalog. A
+storage lifecycle rule can still delete them.
+
+To reach the files again through the catalog, request path credentials under
+an external location that covers the table's folder: `READ FILES` to read, and
+`WRITE FILES` too to write (see
+[Request temporary credentials](../temporary-credentials/index.md)).
+
+Unregister works only on native Iceberg tables of type `MANAGED`. An external
+table, a Delta table, or a UniForm table returns HTTP 400. If the table changes
+while the server reads its final metadata, the request returns 503 and the
+table stays registered; send it again
+([Unregistering a managed Iceberg table](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/docs/usage/api/iceberg.md#unregistering-a-managed-iceberg-table)).
+
+## Endpoints the server implements
+
+Paths are relative to `/api/2.1/unity-catalog/iceberg`, and the operation names
+are the ones in the Iceberg REST catalog specification
+([UC Iceberg REST API](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/docs/usage/api/iceberg.md#endpoints)):
+
+| Method | Path | Operation |
+| --- | --- | --- |
+| `GET` | `/v1/config` | `getConfig` |
+| `GET`, `POST` | `/v1/catalogs/{catalog}/namespaces` | `listNamespaces`, `createNamespace` |
+| `HEAD`, `GET`, `DELETE` | `/v1/catalogs/{catalog}/namespaces/{namespace}` | `namespaceExists`, `loadNamespaceMetadata`, `dropNamespace` |
+| `POST` | `/v1/catalogs/{catalog}/namespaces/{namespace}/properties` | `updateProperties` |
+| `GET`, `POST` | `/v1/catalogs/{catalog}/namespaces/{namespace}/tables` | `listTables`, `createTable` |
+| `HEAD`, `GET`, `POST`, `DELETE` | `/v1/catalogs/{catalog}/namespaces/{namespace}/tables/{table}` | `tableExists`, `loadTable`, `updateTable`, `dropTable` |
+| `POST` | `/v1/catalogs/{catalog}/namespaces/{namespace}/tables/{table}/unregister` | `unregisterTable` |
+| `GET` | `/v1/catalogs/{catalog}/namespaces/{namespace}/tables/{table}/credentials` | `loadCredentials` |
+| `POST` | `/v1/catalogs/{catalog}/namespaces/{namespace}/tables/{table}/metrics` | `reportMetrics` |
+| `POST` | `/v1/catalogs/{catalog}/tables/rename` | `renameTable` |
+| `GET` | `/v1/catalogs/{catalog}/namespaces/{namespace}/views/{view}` | `loadView` |
+
+`loadView` always returns 404: it exists because clients look for a view when
+a table isn't found. The server accepts metrics reports but doesn't store
+them. `getConfig` lists the endpoints the server supports.
+
+Setting `server.iceberg-table.enabled=false` in `server.properties` turns off
+the writes: creating, updating, renaming, and dropping namespaces and tables,
+and unregistering tables. They return HTTP 400 with
+`Iceberg table writes are currently disabled.`, and `getConfig` stops listing
+them. Tables already created stay readable.
+
 ## Join Delta and Iceberg tables in Spark
 
 One Spark session can hold both kinds of table: register the catalog twice,
@@ -411,7 +468,9 @@ With authorization enabled, the server checks the same privileges as for any
 other table. Reading needs `USE CATALOG` on the catalog, `USE SCHEMA` on the
 schema, and `SELECT` on the table. Writing also needs `MODIFY`; without it, the
 server vends read-only credentials. Creating a table needs `CREATE TABLE` on the
-schema, and creating a schema needs `CREATE SCHEMA` on the catalog. Owners have
+schema, and creating a schema needs `CREATE SCHEMA` on the catalog. Dropping or
+unregistering a table needs ownership of or `MANAGE` on the table, its schema,
+or its catalog, with `USE CATALOG` and `USE SCHEMA` above that level. Owners have
 all of these. See
 [Core concepts](../../explanation/uc-basics/index.md#ownership-and-privileges).
 

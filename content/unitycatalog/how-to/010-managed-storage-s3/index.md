@@ -180,7 +180,8 @@ root, and credential requests for its objects fail later.
 `force` deletes the catalog's schemas and everything in them. Deleting the
 catalog doesn't delete the external location or the storage credential.
 
-**Required privileges:** ownership of the catalog or of the metastore.
+**Required privileges:** ownership of or `MANAGE` on the catalog, or ownership
+of the metastore.
 
 ## Next steps
 

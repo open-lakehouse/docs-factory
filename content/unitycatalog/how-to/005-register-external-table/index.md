@@ -132,9 +132,9 @@ location, or ownership of it.
 ```
 :::
 
-**Required privileges:** `SELECT` or ownership on the table, plus
-`USE_SCHEMA` and `USE_CATALOG`. Owners of the schema (with `USE_CATALOG`), the
-catalog, or the metastore can also view it.
+**Required privileges:** `SELECT`, `MANAGE`, or ownership on the table, plus
+`USE_SCHEMA` and `USE_CATALOG`. Owners or managers of the schema (with
+`USE_CATALOG`) or the catalog, and the metastore owner, can also view it.
 
 ## Read the data
 
@@ -205,8 +205,9 @@ The files at the old location are untouched. You can read them by path or
 register them again. To delete the data too, delete the files with your storage
 tools.
 
-**Required privileges:** ownership of the table plus `USE_SCHEMA` and
-`USE_CATALOG`, or ownership of the schema (with `USE_CATALOG`) or the catalog.
+**Required privileges:** ownership of or `MANAGE` on the table plus
+`USE_SCHEMA` and `USE_CATALOG`, or ownership of or `MANAGE` on the schema (with
+`USE_CATALOG`) or the catalog.
 
 ## Next steps
 

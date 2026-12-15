@@ -182,10 +182,12 @@ with a `Returns:` section added, and the parameter defaults are left out. So
 **Required privileges:** one of the following. A call to the function looks it
 up first, so running it needs the same.
 
-- Ownership of the metastore or of the function's catalog.
-- Ownership of the function's schema, plus `USE CATALOG` on its catalog.
-- `USE CATALOG` on the catalog, `USE SCHEMA` on the schema, and `EXECUTE` on
-  the function or ownership of it.
+- Ownership of the metastore, or ownership of or `MANAGE` on the function's
+  catalog.
+- Ownership of or `MANAGE` on the function's schema, plus `USE CATALOG` on its
+  catalog.
+- `USE CATALOG` on the catalog, `USE SCHEMA` on the schema, and `EXECUTE` or
+  `MANAGE` on the function, or ownership of it.
 
 Listing returns only the functions you could view this way.
 
@@ -247,10 +249,11 @@ After the delete, `get_function_async` returns `None`.
 
 **Required privileges:** one of the following.
 
-- Ownership of the function's catalog.
-- Ownership of the function's schema, plus `USE CATALOG` on its catalog.
-- `USE CATALOG` on the catalog, `USE SCHEMA` on the schema, and ownership of
-  the function.
+- Ownership of or `MANAGE` on the function's catalog.
+- Ownership of or `MANAGE` on the function's schema, plus `USE CATALOG` on its
+  catalog.
+- `USE CATALOG` on the catalog, `USE SCHEMA` on the schema, and ownership of or
+  `MANAGE` on the function.
 
 ## Next steps
 

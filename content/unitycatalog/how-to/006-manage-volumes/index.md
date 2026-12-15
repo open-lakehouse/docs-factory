@@ -125,9 +125,9 @@ external-location check.
 ```
 :::
 
-**Required privileges:** `READ_VOLUME` or ownership on the volume, plus
-`USE_SCHEMA` and `USE_CATALOG`. Owners of the schema (with `USE_CATALOG`), the
-catalog, or the metastore can also view it. A list returns only the volumes you
+**Required privileges:** `READ_VOLUME`, `MANAGE`, or ownership on the volume,
+plus `USE_SCHEMA` and `USE_CATALOG`. Owners or managers of the schema (with
+`USE_CATALOG`) or the catalog, and the metastore owner, can also view it. A list returns only the volumes you
 could get.
 
 ## Work with the files
@@ -172,8 +172,11 @@ the volume's name. Its files and location stay the same.
 ```
 :::
 
-**Required privileges:** ownership of the volume, plus `USE_CATALOG` (or
-ownership) on the catalog and `USE_SCHEMA` (or ownership) on the schema.
+**Required privileges:** ownership of or `MANAGE` on the volume, plus
+`USE_CATALOG` and `USE_SCHEMA`; or ownership of or `MANAGE` on the schema, plus
+`USE_CATALOG`; or ownership of or `MANAGE` on the catalog. A rename also needs
+`USE_CATALOG` and `USE_SCHEMA` (or ownership of the catalog and schema) and
+`CREATE_VOLUME` on the schema or ownership of it.
 
 ## Delete a volume
 
@@ -201,9 +204,9 @@ of the directory first. If a deletion fails, the server retries it after
 `server.storage-cleanup.retry-backoff`, an hour by default.
 :::
 
-**Required privileges:** ownership of the catalog; or ownership of the schema
-plus `USE_CATALOG`; or ownership of the volume plus `USE_CATALOG` and
-`USE_SCHEMA`.
+**Required privileges:** ownership of or `MANAGE` on the catalog; or ownership
+of or `MANAGE` on the schema plus `USE_CATALOG`; or ownership of or `MANAGE` on
+the volume plus `USE_CATALOG` and `USE_SCHEMA`.
 
 ## Next steps
 

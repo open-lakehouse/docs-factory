@@ -169,9 +169,10 @@ when you register from a `runs:/<run-id>/<path>` URI. A model's
 `storage_location` is a directory in the catalog's managed storage, and each
 version's files sit below it, under `versions/`.
 
-**Required privileges:** one of ownership of the metastore; ownership of the
-catalog; `USE_CATALOG` and ownership of the schema; or `EXECUTE` or ownership
-on the model, plus `USE_SCHEMA` and `USE_CATALOG`. A list of models returns
+**Required privileges:** one of ownership of the metastore; ownership of or
+`MANAGE` on the catalog; `USE_CATALOG` and ownership of or `MANAGE` on the
+schema; or `EXECUTE`, `MANAGE`, or ownership on the model, plus `USE_SCHEMA`
+and `USE_CATALOG`. A list of models returns
 only the models you could get.
 
 ## Load a model version
@@ -226,9 +227,10 @@ their comments. Models and versions have no tags: `set_registered_model_tag`
 and `set_model_version_tag` raise `NotImplementedError`. A version's signature
 and input example live in its files, not in Unity Catalog.
 
-**Required privileges:** one of ownership of the catalog; `USE_CATALOG` and
-ownership of the schema; or `USE_CATALOG`, `USE_SCHEMA`, and ownership of the
-model. The same holds for a model's comment and a version's.
+**Required privileges:** one of ownership of or `MANAGE` on the catalog;
+`USE_CATALOG` and ownership of or `MANAGE` on the schema; or `USE_CATALOG`,
+`USE_SCHEMA`, and ownership of or `MANAGE` on the model. The same holds for a
+model's comment and a version's.
 
 ## Rename a model
 
@@ -252,7 +254,10 @@ then renames it back, so the examples below still find it as `linear`:
 The model keeps its id, storage location, comment, and versions. Only its name
 changes.
 
-**Required privileges:** the same as for updating a comment.
+**Required privileges:** the same as for updating a comment, plus the
+privileges to create a model in the schema: `USE_CATALOG` and `USE_SCHEMA` (or
+ownership of the catalog and schema), and `CREATE_MODEL`, `CREATE_FUNCTION`, or
+ownership on the schema.
 
 ## Delete versions and models
 

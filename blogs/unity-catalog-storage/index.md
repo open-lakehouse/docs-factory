@@ -9,12 +9,12 @@ target: unitycatalog
 
 # Unity Catalog storage: credentials, external locations, and managed storage
 
-**Unity Catalog manages and governs storage in the cloud or on-prem, and turns it from
+**Unity Catalog governs access to storage in the cloud or on-prem, and turns it from
 a liability into a default-safe path.** Instead of scattering long-lived keys and
 hand-maintaining bucket ACLs, you describe your storage with three small primitives —
 credentials, external locations, and managed storage — and let the catalog vend
 short-lived, downscoped access on demand. Unity Catalog 0.8 extends that to any
-S3-compatible store, such as MinIO or RustFS, so the same model now covers a rack in
+S3-compatible store, such as MinIO AIStor, VAST, or Ceph, so the same model now covers a rack in
 your data center or a container on your laptop. This post walks those primitives and
 ends with a local stack you can try yourself.
 
@@ -28,12 +28,12 @@ ends with a local stack you can try yourself.
   (the catalog owns the physical layout so you don't have to).
 - **Grants** assign privileges to principals; **credential vending** then hands a
   client a short-lived, downscoped token instead of a long-lived key.
-- Unity Catalog 0.8 adds first-class **S3-compatible storage**: register a MinIO,
-  RustFS, or other S3-compatible bucket by its endpoint, and the catalog vends scoped
-  credentials for it just like it does for Amazon S3.
+- Unity Catalog 0.8 supports **S3-compatible storage** the same way as Amazon S3:
+  register an external location for a bucket on MinIO AIStor, VAST, Ceph, or
+  another S3-compatible store, and the catalog vends scoped credentials for it.
 - Powerful long-lived credentials live in exactly one place, users only
-  ever hold short-lived downscoped ones, and a policy change takes effect almost
-  immediately — no key rotation, no ACL sprawl.
+  ever hold short-lived downscoped ones, and a policy change takes effect within the
+  lifetime of an already-vended credential — no key rotation, no ACL sprawl.
 
 ## Always use the handrail
 
@@ -56,14 +56,17 @@ keeping the security office happy, and removing a pile of day-to-day friction.
 
 ## It's all just files
 
+Strictly speaking, an object store holds objects under keys, not files in folders. This
+post talks about files in the everyday sense: the things you create and work with.
+
 Storage sits at the heart of every lakehouse, because nearly everything you touch along
-the data value chain is a file on disk — data files, open tables, notebooks, ML models,
+the data value chain is a file — data files, open tables, notebooks, ML models,
 and, lately, the skills and extensions that agents run on. That makes storage the most
 foundational building block in the architecture, and a reliable source of pain for the
 people who operate it:
 
 - Credentials get committed to repositories.
-- Naming conventions and folder structures don't age well.
+- Naming conventions and path layouts don't age well.
 - User groups, access-control lists, and policies sprawl uncontrollably.
 
 …and the list goes on. Unity Catalog (UC) mitigates all of these with a small set of
@@ -92,7 +95,7 @@ The difference between an external location and managed storage is *who decides 
 the bytes go*. With an external location, **you** own the storage and point UC at a
 path you've already laid out. With **managed storage**, UC owns the physical layout: it
 chooses the paths and lifecycle for the tables and volumes you create, so you never
-have to invent a bucket structure or a naming scheme for physical files.
+have to invent a bucket structure or a naming scheme for paths.
 
 That matters more than it sounds, because [naming things is
 hard](https://martinfowler.com/bliki/TwoHardThings.html) — and once you've named
@@ -113,8 +116,8 @@ Authorization is where storage tends to get hairy:
 
 - Handing storage credentials (like access keys) directly to users bypasses
   authentication entirely.
-- Access controls work as a binary switch at the bucket level, but don't scale to the
-  path or file level.
+- Bucket policies are coarse: they can scope to a prefix, but every new table or
+  path means another policy to write and keep current.
 - Access expressed in semantic terms (catalog / schema / table) is hard to keep in
   sync with physical storage as the estate grows.
 
@@ -143,10 +146,19 @@ adopting as the default:
 
 ## S3-compatible storage
 
-Until now, a storage credential in open-source Unity Catalog was an AWS IAM role, and
-a store on your own hardware had to pretend to be AWS to take part in credential
-vending. Unity Catalog 0.8 makes any S3-compatible store a first-class citizen, so
-MinIO, Ceph, SeaweedFS, RustFS, or Garage get the same handrail as Amazon S3.
+Unity Catalog 0.8 governs on-premises S3-compatible object storage, such as MinIO
+AIStor, VAST, Ceph, or RustFS, the same way as Amazon S3. Teams that run Unity
+Catalog in their own data centers can now govern access to tables and files on the
+storage they already operate.
+
+> *“AI is changing what enterprises need from their data layer, and the world’s largest
+> and most innovative enterprises rely on MinIO AIStor to run AI on their own data, in
+> their own data centers. Unity Catalog support for AIStor lets them govern that data
+> where it lives. Every person and application gets short-lived access to only what it
+> needs, with no permanent keys to leak or sprawl. That’s the control teams need to move
+> AI workloads into production.”*
+>
+> — Karthik Srinivasan, Senior Director, Product Management at MinIO
 
 It takes the same two primitives:
 
@@ -162,10 +174,20 @@ It takes the same two primitives:
   stores expect. Because the endpoint lives on the location, one credential can serve
   buckets on several hosts.
 
-When a client asks for access, the vend carries the endpoint, region, and addressing
-style along with the keys, so engines like Spark and the Unity Catalog CLI configure
-themselves per bucket. Amazon S3 and a store in your basement can sit side by side in
-the same catalog.
+When a client asks for access, Unity Catalog returns the endpoint, region, and
+addressing style along with the credentials, so clients like Spark and the Unity
+Catalog CLI can configure themselves for each bucket. The
+[Unity Catalog ecosystem](https://unitycatalog.io/#partner-ecosystem) lists the engines
+that integrate with it. If you also keep tables in cloud object storage, you can govern
+them in the same catalog as your on-premises tables. That same catalog governs models
+and files in volumes, so teams working with multimodal data can manage access to
+images, audio, and video alongside the tables that describe them.
+
+> *“An AI team might keep a collection of training images on VAST alongside a table of
+> labels. With Unity Catalog supporting VAST, that team can govern the images as a
+> volume and the labels as a table, all within its own data center.”*
+>
+> — [insert name], [role] at VAST
 
 Google Cloud Storage gains the same handrail in 0.8: a storage credential can hold a
 service-account key, and the server vends downscoped GCS tokens from it. Keyless
@@ -175,9 +197,10 @@ credentials, where the server uses its own Google identity, aren't in 0.8.
 
 You can run all of this on a laptop. The docs ship `uc-local`, a Docker Compose
 environment generated with [Trestle](https://github.com/open-lakehouse/trestle):
-Unity Catalog, PostgreSQL for its metadata, and RustFS as the S3-compatible store,
-with no gateway in front. Each service publishes its own port: Unity Catalog on
-`8080`, RustFS's S3 API on `9000`.
+Unity Catalog, PostgreSQL for its metadata, and a bundled S3-compatible store
+(RustFS), with no gateway in front. It runs out of the box, with no keys or accounts
+of your own. Each service publishes its own port: Unity Catalog on `8080`, the store's
+S3 API on `9000`.
 
 ```trestle uc-local
 Clients on the host reach Unity Catalog on port 8080 and RustFS on port 9000; Unity Catalog keeps its metadata in PostgreSQL and its files in RustFS
@@ -198,7 +221,7 @@ docker compose up -d --wait
 ::::journey
 ### Point the CLI at the server
 
-The Unity Catalog CLI ships in the server image, so run it there. RustFS answers at
+The Unity Catalog CLI ships in the server image, so run it there. The store answers at
 `http://s3.uc-local.localhost:9000`, a name that resolves inside the stack and on your
 host alike.
 
@@ -207,8 +230,9 @@ host alike.
 
 ### Create a bucket
 
-The stack's own bucket is already registered, so make a fresh one with RustFS's
-root keys. This is the last time you'll touch them by hand.
+The stack's own bucket is already registered, so make a fresh one with the store's
+development keys, which come with the environment. This is the last time you'll touch
+them by hand.
 
 ```bash file=./snippets/try_storage.sh start=start:bucket end=end:bucket
 ```
@@ -249,8 +273,9 @@ to the table's path.
 ```
 ::::
 
-`uc table read` prints the rows back. To do the same from Python, run a store without
-STS, or see every option a location takes, read
+`uc table read` prints the rows back. To point the same steps at MinIO AIStor or
+another store you run, use its endpoint and keys. For those steps from Python, a store
+without STS, or every option a location takes, read
 [Configure S3-compatible storage](../../content/unitycatalog/how-to/031-s3-compatible-storage/index.md).
 
 ## Summary: make the safe path the default
@@ -261,7 +286,7 @@ governed access across the whole estate:
 
 - Long-lived, powerful credentials stay contained in a single place.
 - Users only ever use short-lived, downscoped credentials to reach tables and volumes.
-- Managed storage keeps the on-disk layout well-structured — and it should be your
+- Managed storage keeps the layout in your buckets well-structured — and it should be your
   default, not an afterthought.
 - Since 0.8, all of this works the same on S3-compatible storage, in the cloud or
   on-prem.

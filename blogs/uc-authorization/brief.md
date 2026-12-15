@@ -11,8 +11,8 @@ summary: Unity Catalog 0.8 adds BROWSE, MANAGE and three more privileges, owners
 
 <!--
 Scaffolded 2026-11-27 from a sweep of unitycatalog/unitycatalog main since 0.7
-branched (894d1aeb, 2026-10-05) up to f59e83d3 (2026-11-25). 0.8 is not tagged
-yet; every pointer below is pinned to f59e83d3 and must be re-pinned to v0.8.0.
+branched (894d1aeb, 2026-10-05). Re-pinned 2026-12-15 to the release tag
+v0.8.0 (9b024ca1, 2026-12-10, on branch-0.8); every fact was re-read there.
 The facts are collected in index.md; the angle and outline get settled in
 dedicated sessions. Companion posts: unity-catalog-storage (the storage half of
 0.8) and uc-open-sharing.
@@ -39,7 +39,7 @@ First person and opinionated. The stance to test: an external decision point is
 the right direction, but 0.8's seam is only half open:
 - the provider is a closed `casbin|opa` switch;
 - grants keep going to UC's tables even when OPA decides;
-- groups are still missing.
+- 0.8 ships no groups; identity is on the 0.9 roadmap (#2327, open).
 
 Say so plainly; don't oversell.
 
@@ -53,6 +53,8 @@ Say so plainly; don't oversell.
 - Ownership transfer works through `PATCH owner` on every securable.
 - Audit records: credentials issued, permission changes, cleanup queued, through
   a pluggable `AuditSink`.
+- Token hygiene: logout revokes tokens, and the admin token is no longer
+  written to `etc/conf/token.txt` (use `bin/uc-admin-token`).
 - OPA mode: UC asks an external engine about each privilege over a small
   HTTP/JSON contract. Any engine that speaks it can decide. Our Cedar PDP is
   the test case (open).
@@ -69,26 +71,27 @@ Say so plainly; don't oversell.
    document, `result.allow`, fail-closed. What stays in UC.
 6. **Bring your own PDP?** The Cedar experiment. Depends on the open questions
    in §10.
-7. **What's still missing.** Groups (SCIM groups drafts), service principals.
+7. **What's still missing.** 0.8 has no groups and no service principals; the
+   SCIM groups and external-IdP work are drafts aimed at 0.9.
 
 ## 6. Source material
 
-All `unitycatalog` pointers are at `f59e83d3` (re-pin to `v0.8.0`):
+All `unitycatalog` pointers are at the tag `v0.8.0`:
 
-- `unitycatalog · docs/server/auth.md · f59e83d3`: OPA authorization,
+- `unitycatalog · docs/server/auth.md · v0.8.0`: OPA authorization,
   permission-check migration, valid privilege grants, MANAGE, BROWSE,
   ownership transfer, table credential permissions, multi-instance policy
   refresh.
-- `unitycatalog · docs/server/configuration.md · f59e83d3`: "Audit records".
-- `unitycatalog · server/src/main/java/io/unitycatalog/server/auth/UnityCatalogAuthorizer.java · f59e83d3`:
+- `unitycatalog · docs/server/configuration.md · v0.8.0`: "Audit records".
+- `unitycatalog · server/src/main/java/io/unitycatalog/server/auth/UnityCatalogAuthorizer.java · v0.8.0`:
   the authorizer interface.
 - `unitycatalog · server/src/main/java/io/unitycatalog/server/auth/OpaAuthorizer.java`,
-  `OpaInputBuilder.java · f59e83d3`: the OPA call and the input document.
-- `unitycatalog · server/src/main/java/io/unitycatalog/server/UnityCatalogServer.java · f59e83d3`
+  `OpaInputBuilder.java · v0.8.0`: the OPA call and the input document.
+- `unitycatalog · server/src/main/java/io/unitycatalog/server/UnityCatalogServer.java · v0.8.0`
   (`initializeAuthorizer`): how the provider is chosen.
-- `unitycatalog · server/src/main/java/io/unitycatalog/server/utils/ServerProperties.java · f59e83d3`:
+- `unitycatalog · server/src/main/java/io/unitycatalog/server/utils/ServerProperties.java · v0.8.0`:
   `server.authorization.provider` enum `casbin|opa`.
-- `unitycatalog · etc/conf/opa-example.rego · f59e83d3`: the example policy.
+- `unitycatalog · etc/conf/opa-example.rego · v0.8.0`: the example policy.
 - PRs:
   - OPA: #2077 `4b2c35e4`, #2078 `d5f78591`, #2110.
   - Privileges: #2091 (API), #2084 `f2585c00`, #2085 `d5237a4d`,
@@ -98,11 +101,14 @@ All `unitycatalog` pointers are at `f59e83d3` (re-pin to `v0.8.0`):
     #2017, #2018, #2015.
   - Audit: #2028 `1459dcbd`, #2029 `36f7e3ce`, #2030 `039ca890`.
   - CSRF: #1994 `45320ad5`.
-  - Merged since the first sweep: #2387 `2fb2d1c2` (permissions update
-    validated whole), #2389 and #2392 (signing key).
-  - Open: groups #2208–#2210; external IdP #2196–#2207; #2386.
-- Roadmap: unitycatalog/unitycatalog#2327 (open) names 0.8 "S3-compatible
-  storage, identity, and authorization".
+  - Tokens and keys: #2387 `2fb2d1c2` (permissions update validated whole),
+    #2389 `80b1c5e1` and #2392 `7a3c269b` (signing key), #1781 `a25cec04`
+    (logout revokes tokens), #2082 `77e2bbc9` (no admin token file), #2037
+    `a667aa8f` (client token exchange).
+  - Not in 0.8.0: groups #2208–#2210 and external IdP #2196–#2207 (open
+    drafts); #2386 (main only, `d33abfb7`, merged 2026-12-07); #2201 (draft).
+- Roadmap: unitycatalog/unitycatalog#2327 (open) now plans 0.9 as
+  "Interoperability and identity".
 - Cedar PDP (the BYO-PDP experiment):
   - `breakwater · docs/pdp.md, crates/pdp/src/http.rs`: `olai-pdp`.
   - `trestle · crates/olai-auth/src/authz/wire.rs`: the wire API.
@@ -131,12 +137,21 @@ section lands. Time it with the 0.8 release, next to the storage post.
 
 ## 9. Verification / accuracy notes
 
-- Every claim in index.md is read from code or docs at `f59e83d3`, not run.
+- Every claim in index.md is read from code or docs at `v0.8.0`, not run.
   Run the OPA example (`opa run` + `etc/conf/opa-example.rego`) on a 0.8
   server before publishing.
-- Re-check the privilege table and the strict-checks semantics at the tag. The
-  flag is documented as temporary.
-- Don't state a groups claim until #2208–#2210 merge or are deferred.
+- The strict-checks flag is documented as temporary; re-check it at each
+  release.
+- Groups: resolved for 0.8. None of #2208–#2210 is in the tag, so the post says
+  plainly that 0.8 has no groups.
+- Keep the post in agreement with our docs, and re-check when either side
+  changes:
+  - E03 `explanation/003-uc-basics`, "Ownership and privileges" (the
+    object-type table the post links instead of restating) and "Principals and
+    users" (no groups, `bin/uc-admin-token`).
+  - R01 `reference/001-features-and-limitations`, "Identity and access" rows
+    Authorization, Audit records, Groups, and Ownership and privileges. R01 is
+    `private`, so the post never links it; it's the cross-check record only.
 
 ## 10. Open questions / risks
 

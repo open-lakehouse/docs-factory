@@ -16,11 +16,10 @@ pins:
   # The OpenAI SDK the OpenAI tools page runs on. unitycatalog-openai 0.8.0
   # requires only `openai>=1.46.1`.
   openai: 3.66.0
-  # Versions independently of the other AI packages: 0.2.0 is the newest on
-  # PyPI. Its wheel requires any unitycatalog-ai and doesn't cap anthropic.
-  unitycatalog-anthropic: 0.2.0
-  # The Anthropic SDK the Anthropic tools page runs on.
-  anthropic: 1.17.0
+  unitycatalog-anthropic: 0.8.0
+  # The Anthropic SDK the Anthropic tools page runs on: unitycatalog-anthropic
+  # 0.8.0 requires `anthropic>=0.34.2,<=0.84.0`.
+  anthropic: 0.84.0
   # 1.0.9–1.0.13 break `import langchain.agents` under unitycatalog-langchain's
   # `langchain<=1.2.10` cap (ImportError: ExecutionInfo).
   langgraph-prebuilt: 1.0.8

@@ -30,7 +30,7 @@ signature, descriptions, and source code. Claude only asks for a call.
 Start Python with the Anthropic integration and the Anthropic SDK:
 
 ```bash
-EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-ai==0.8.0 --with unitycatalog-anthropic==0.2.0 --with anthropic==1.17.0 python -m asyncio
+EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run --python 3.12 --with unitycatalog-ai==0.8.0 --with unitycatalog-anthropic==0.8.0 --with anthropic==0.84.0 python -m asyncio
 ```
 
 :::note

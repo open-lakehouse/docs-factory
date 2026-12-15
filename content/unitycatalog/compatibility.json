@@ -10742,6 +10742,21 @@
               "version": null,
               "api": "uc credential create",
               "note": null
+            },
+            {
+              "script": "content/unitycatalog/how-to/031-s3-compatible-storage/snippets/s3_compatible_cli.py",
+              "page": {
+                "project": "unitycatalog",
+                "bucket": "how-to",
+                "slug": "s3-compatible-storage"
+              },
+              "anchor": "create-a-storage-credential",
+              "ready": false,
+              "works": true,
+              "fails": null,
+              "version": null,
+              "api": "uc credential create",
+              "note": null
             }
           ],
           "evidence": []
@@ -10759,6 +10774,21 @@
               },
               "anchor": "create-a-storage-credential",
               "ready": true,
+              "works": true,
+              "fails": null,
+              "version": "0.8.0",
+              "api": "CredentialsApi.create_credential",
+              "note": null
+            },
+            {
+              "script": "content/unitycatalog/how-to/031-s3-compatible-storage/snippets/s3_compatible.py",
+              "page": {
+                "project": "unitycatalog",
+                "bucket": "how-to",
+                "slug": "s3-compatible-storage"
+              },
+              "anchor": "create-a-storage-credential",
+              "ready": false,
               "works": true,
               "fails": null,
               "version": "0.8.0",
@@ -10810,6 +10840,21 @@
               "version": null,
               "api": "uc credential update",
               "note": null
+            },
+            {
+              "script": "content/unitycatalog/how-to/031-s3-compatible-storage/snippets/s3_compatible_cli.py",
+              "page": {
+                "project": "unitycatalog",
+                "bucket": "how-to",
+                "slug": "s3-compatible-storage"
+              },
+              "anchor": "vend-without-sts",
+              "ready": false,
+              "works": true,
+              "fails": null,
+              "version": null,
+              "api": "uc credential update",
+              "note": null
             }
           ],
           "evidence": []
@@ -10827,6 +10872,21 @@
               },
               "anchor": "update-a-credential-or-external-location",
               "ready": true,
+              "works": true,
+              "fails": null,
+              "version": "0.8.0",
+              "api": "CredentialsApi.update_credential",
+              "note": null
+            },
+            {
+              "script": "content/unitycatalog/how-to/031-s3-compatible-storage/snippets/s3_compatible.py",
+              "page": {
+                "project": "unitycatalog",
+                "bucket": "how-to",
+                "slug": "s3-compatible-storage"
+              },
+              "anchor": "vend-without-sts",
+              "ready": false,
               "works": true,
               "fails": null,
               "version": "0.8.0",
@@ -10878,6 +10938,21 @@
               "version": null,
               "api": "uc external_location create",
               "note": null
+            },
+            {
+              "script": "content/unitycatalog/how-to/031-s3-compatible-storage/snippets/s3_compatible_cli.py",
+              "page": {
+                "project": "unitycatalog",
+                "bucket": "how-to",
+                "slug": "s3-compatible-storage"
+              },
+              "anchor": "create-an-external-location",
+              "ready": false,
+              "works": true,
+              "fails": null,
+              "version": null,
+              "api": "uc external_location create",
+              "note": null
             }
           ],
           "evidence": []
@@ -10895,6 +10970,21 @@
               },
               "anchor": "create-an-external-location",
               "ready": true,
+              "works": true,
+              "fails": null,
+              "version": "0.8.0",
+              "api": "ExternalLocationsApi.create_external_location",
+              "note": null
+            },
+            {
+              "script": "content/unitycatalog/how-to/031-s3-compatible-storage/snippets/s3_compatible.py",
+              "page": {
+                "project": "unitycatalog",
+                "bucket": "how-to",
+                "slug": "s3-compatible-storage"
+              },
+              "anchor": "create-an-external-location",
+              "ready": false,
               "works": true,
               "fails": null,
               "version": "0.8.0",
@@ -10946,6 +11036,21 @@
               "version": null,
               "api": "uc external_location update",
               "note": null
+            },
+            {
+              "script": "content/unitycatalog/how-to/031-s3-compatible-storage/snippets/s3_compatible_cli.py",
+              "page": {
+                "project": "unitycatalog",
+                "bucket": "how-to",
+                "slug": "s3-compatible-storage"
+              },
+              "anchor": "update-or-delete-an-external-location",
+              "ready": false,
+              "works": true,
+              "fails": null,
+              "version": null,
+              "api": "uc external_location update",
+              "note": null
             }
           ],
           "evidence": []
@@ -10963,6 +11068,21 @@
               },
               "anchor": "update-a-credential-or-external-location",
               "ready": true,
+              "works": true,
+              "fails": null,
+              "version": "0.8.0",
+              "api": "ExternalLocationsApi.update_external_location",
+              "note": null
+            },
+            {
+              "script": "content/unitycatalog/how-to/031-s3-compatible-storage/snippets/s3_compatible.py",
+              "page": {
+                "project": "unitycatalog",
+                "bucket": "how-to",
+                "slug": "s3-compatible-storage"
+              },
+              "anchor": "update-or-delete-an-external-location",
+              "ready": false,
               "works": true,
               "fails": null,
               "version": "0.8.0",
@@ -11082,6 +11202,21 @@
               "version": null,
               "api": null,
               "note": null
+            },
+            {
+              "script": "content/unitycatalog/how-to/031-s3-compatible-storage/snippets/s3_compatible_cli.py",
+              "page": {
+                "project": "unitycatalog",
+                "bucket": "how-to",
+                "slug": "s3-compatible-storage"
+              },
+              "anchor": "update-or-delete-an-external-location",
+              "ready": false,
+              "works": true,
+              "fails": null,
+              "version": null,
+              "api": null,
+              "note": null
             }
           ],
           "evidence": []
@@ -11099,6 +11234,21 @@
               },
               "anchor": "delete-an-external-location-and-credential",
               "ready": true,
+              "works": true,
+              "fails": null,
+              "version": "0.8.0",
+              "api": null,
+              "note": null
+            },
+            {
+              "script": "content/unitycatalog/how-to/031-s3-compatible-storage/snippets/s3_compatible.py",
+              "page": {
+                "project": "unitycatalog",
+                "bucket": "how-to",
+                "slug": "s3-compatible-storage"
+              },
+              "anchor": "update-or-delete-an-external-location",
+              "ready": false,
               "works": true,
               "fails": null,
               "version": "0.8.0",
@@ -11480,6 +11630,21 @@
               },
               "anchor": "get-credentials-for-a-path",
               "ready": true,
+              "works": true,
+              "fails": null,
+              "version": "0.8.0",
+              "api": "generate_temporary_path_credentials",
+              "note": null
+            },
+            {
+              "script": "content/unitycatalog/how-to/031-s3-compatible-storage/snippets/s3_compatible.py",
+              "page": {
+                "project": "unitycatalog",
+                "bucket": "how-to",
+                "slug": "s3-compatible-storage"
+              },
+              "anchor": "check-that-the-server-vends-credentials",
+              "ready": false,
               "works": true,
               "fails": null,
               "version": "0.8.0",

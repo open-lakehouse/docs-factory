@@ -21,6 +21,7 @@ services:
         target: /home/unitycatalog/etc/conf/hibernate.properties
 
   unitycatalog:
+    container_name: unitycatalog
     image: unitycatalog/unitycatalog:v0.8.0
     # The server ignores SIGTERM as PID 1.
     init: true

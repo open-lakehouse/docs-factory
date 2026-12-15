@@ -13,7 +13,7 @@
     "digest": "sha256:d6b644f7fb3a9bb3669185f1b2256cb97e1e38db96d2255de63b3eadda8ed2ef"
   },
   "recipe": {
-    "digest": "sha256:08622d32564383684d2c37165eb08975aaea74f045c06127f694955add4cf330"
+    "digest": "sha256:bf5e71e82354cb107b3b3ffb761c56b368128787dcb454354da65e057598c3a1"
   },
   "context": {
     "env_name": "uc-local",

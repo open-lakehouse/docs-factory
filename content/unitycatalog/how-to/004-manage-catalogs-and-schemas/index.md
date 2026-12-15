@@ -80,6 +80,11 @@ List the catalogs you can see, or fetch one by name.
 :::tab[CLI]
 ```bash file=./snippets/catalogs.sh start=start:view-catalogs end=end:view-catalogs
 ```
+
+A `list` command returns every result, requesting as many pages from the
+server as it takes. `--max_results` caps the total, and `0` means no cap.
+`--page_token` starts at the page a `next_page_token` from the REST API points
+to. `uc user list` pages with `--start_index` and `--count` instead.
 :::
 
 **Required privileges:** to get a catalog, you need `USE_CATALOG` or `MANAGE`

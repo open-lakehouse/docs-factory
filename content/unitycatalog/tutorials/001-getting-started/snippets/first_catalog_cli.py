@@ -40,6 +40,44 @@ def _reset() -> None:
     )
 
 
+def _uc(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["docker", "exec", "unitycatalog", "bin/uc", *args],
+        capture_output=True,
+        text=True,
+    )
+
+
+def _check_write_types() -> None:
+    """The page lists the column types `uc table write` supports; others fail."""
+    columns = "b BYTE, s SHORT, i INT, l LONG, f FLOAT, d DOUBLE, t STRING"
+    for name, cols, ok in (("all_types", columns, True), ("dates", "day DATE", False)):
+        created = _uc(
+            "table", "create", "--full_name", f"quickstart.sales.{name}",
+            "--columns", cols, "--format", "DELTA",
+            "--storage_location", f"file:///tmp/uc/{name}",
+        )  # fmt: skip
+        assert created.returncode == 0, created.stderr
+        wrote = _uc("table", "write", "--full_name", f"quickstart.sales.{name}")
+        assert (wrote.returncode == 0) == ok, (name, wrote.stderr[-500:])
+        if not ok:
+            assert "table write does not support column day" in wrote.stderr, (
+                wrote.stderr
+            )
+    subprocess.run(
+        [
+            "docker",
+            "exec",
+            "unitycatalog",
+            "rm",
+            "-rf",
+            "/tmp/uc/all_types",
+            "/tmp/uc/dates",
+        ],
+        check=True,
+    )
+
+
 if __name__ == "__main__":
     _reset()
 
@@ -65,6 +103,8 @@ if __name__ == "__main__":
     rows = run(SCRIPT, "read-rows")
     for header in ("order_id(integer)", "customer(string)", "amount(double)"):
         assert header in rows, rows
+
+    _check_write_types()
 
     run(SCRIPT, "clean-up")
     assert get(BASE_URL, "catalogs/quickstart") is None

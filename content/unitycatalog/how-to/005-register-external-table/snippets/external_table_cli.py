@@ -21,6 +21,7 @@
 
 import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -31,6 +32,29 @@ from docsnip.shellregions import get, run
 SCRIPT = Path(__file__).with_name("external_table.sh")
 BASE_URL = os.environ.get("UC_BASE_URL", "http://localhost:8080/api/2.1/unity-catalog")
 ROOT = Path(os.environ.get("UC_DOCS_ROOT", "/tmp/uc-docs"))
+
+
+def _check_decimal_columns() -> None:
+    """The page states the CLI takes DECIMAL(p,s), and a bare DECIMAL is DECIMAL(10,0)."""
+    created = subprocess.run(
+        [
+            "docker", "exec", "unitycatalog", "bin/uc", "table", "create",
+            "--full_name", "retail.sales.prices",
+            "--columns", "price DECIMAL(12,2), units DECIMAL",
+            "--format", "DELTA",
+            "--storage_location", "file:///tmp/uc/prices",
+        ],
+        capture_output=True,
+        text=True,
+    )  # fmt: skip
+    assert created.returncode == 0, created.stderr
+    columns = get(BASE_URL, "tables/retail.sales.prices")["columns"]
+    got = [(c["type_text"], c["type_precision"], c["type_scale"]) for c in columns]
+    assert got == [("decimal(12,2)", 12, 2), ("decimal(10,0)", 10, 0)], got
+    subprocess.run(
+        ["docker", "exec", "unitycatalog", "rm", "-rf", "/tmp/uc/prices"], check=True
+    )
+
 
 if __name__ == "__main__":
     location = ROOT / "orders"
@@ -58,6 +82,8 @@ if __name__ == "__main__":
     assert "order_id" in run(SCRIPT, "view")
     out = run(SCRIPT, "read")
     assert "grace" in out and "20.0" in out, out
+
+    _check_decimal_columns()
 
     run(SCRIPT, "drop")
     assert get(BASE_URL, "tables/retail.sales.orders") is None

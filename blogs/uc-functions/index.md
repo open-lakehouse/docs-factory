@@ -85,9 +85,8 @@ follows one function through the three kinds of caller in this post.
 unitycatalog-ai registers order_total's signature, docstring, and body in the
 Unity Catalog server. An app's execute_function call fetches the function by
 name. Per the server's source, the server returns it only with EXECUTE, USE
-SCHEMA, and USE CATALOG. The client rebuilds the function, caches it, and runs
-it in a sandboxed child process on the caller's machine; after a replace
-elsewhere, it keeps running the cached body until its cache is cleared. For
+SCHEMA, and USE CATALOG. The client rebuilds the function and runs it in a
+sandboxed child process on the caller's machine. For
 Spark, unitycatalog-ai fetches the function as a Python callable and registers
 it as a session UDF. For an agent, UCFunctionToolkit fetches each listed
 function and sends the model tool definitions with a name, a description, and
@@ -99,8 +98,8 @@ locally.
 Even the catalog's own CLI runs functions on the caller's side. Its
 `function call` command fetches the function and hands the body to a local
 `python3` process
-([`FunctionCli.java`](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/examples/cli/src/main/java/io/unitycatalog/cli/FunctionCli.java#L120-L132),
-[`PythonInvoker.java`](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/examples/cli/src/main/java/io/unitycatalog/cli/utils/PythonInvoker.java#L21-L22)).
+([`FunctionCli.java`](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/examples/cli/src/main/java/io/unitycatalog/cli/FunctionCli.java#L120-L133),
+[`PythonInvoker.java`](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/examples/cli/src/main/java/io/unitycatalog/cli/utils/PythonInvoker.java#L43-L44)).
 
 ## Calling a function from a query engine
 
@@ -109,7 +108,7 @@ fetch with `unitycatalog-ai` and register as a session UDF. The Unity Catalog
 Spark connector resolves tables, namespaces, and views. It doesn't resolve
 functions: in the connector's source, `UCSingleCatalog` extends `StagingTableCatalog`,
 `SupportsNamespaces`, and view support, but not Spark's `FunctionCatalog`
-([`UCSingleCatalog.scala`](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/connectors/spark/src/main/scala/io/unitycatalog/spark/UCSingleCatalog.scala#L43-L47)).
+([`UCSingleCatalog.scala`](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/connectors/spark/src/main/scala/io/unitycatalog/spark/UCSingleCatalog.scala#L47-L51)).
 Calling the function by its catalog name in Spark SQL therefore fails with
 `[MISSING_CATALOG_ABILITY.FUNCTIONS] Catalog unity does not support functions.`
 ([Use catalog functions in Spark](../../content/unitycatalog/how-to/028-spark-functions/index.md)).
@@ -129,10 +128,8 @@ workers run it, and with `register_function=False` they don't need
 
 The workaround works for Python functions only: a function with a SQL body
 can't be fetched as a callable. The session runs its own copy, which doesn't
-follow a replace in the catalog. That part isn't Spark's alone. Every
-`unitycatalog-ai` client keeps the body it first ran, as the next section
-shows. Spark adds one more cost: the session copy keeps running even after
-someone deletes the function. Arguments need care too. A plain `19.99`
+follow a replace in the catalog and keeps running even after someone deletes
+the function. Arguments need care too. A plain `19.99`
 reaches the function as a `Decimal`, and the call quietly returns `NULL`, so
 write `19.99D`. The how-to covers the rest, including return types, missing
 defaults, and refreshing the session copy.
@@ -154,23 +151,20 @@ in a sandboxed child process by default, or in your own process with
 Synchronous code calls `execute_function`, and async code awaits
 `execute_function_async`. In a marimo notebook, both a top-level `await` and
 the synchronous call work in a cell. The client checks every argument against
-the stored parameter types before it runs anything, so `20` for a `DOUBLE`
+the stored parameter types before it runs anything, so `"20"` for a `DOUBLE`
 parameter raises a `ValueError` instead of running the function. Anything that
 goes wrong inside the function comes back in `result.error`, with the full
 traceback in sandbox mode.
 
-Fetching the definition again doesn't mean running the newest code. The client
-caches each function the first time it runs it, and a replace from another
-client doesn't clear that cache. An app or an agent that already ran the old
-body keeps running it until it calls `clear_function_cache()` or creates a new
-client
+Because the client fetches the definition on every call, a replace reaches
+every app and agent on its next call
 ([Manage Python functions](../../content/unitycatalog/how-to/018-manage-python-functions/index.md#replace-a-function)).
-If you replace functions while callers are live, plan for that the same way
-you would for a Spark session.
+That's where an app differs from a Spark session, which keeps the copy it
+registered.
 
 The sandbox blocks imports of `sys`, `subprocess`, `ctypes`, `socket`,
 `importlib`, `pickle`, `marshal`, and `shutil`
-([`common.py`](https://github.com/unitycatalog/unitycatalog/blob/ai-v0.4.0/ai/core/src/unitycatalog/ai/core/executor/common.py#L1-L10)).
+([`common.py`](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/ai/core/src/unitycatalog/ai/core/executor/common.py#L1-L10)).
 It refuses `open`, and by default it stops a call after 20 seconds of
 wall-clock time or 10 seconds of CPU time. Local mode runs the body in your
 process with nothing blocked and no time limits. Use it only for functions you
@@ -204,9 +198,9 @@ run the calls:
 
 | Package | Builds | Arguments | How to run calls |
 | --- | --- | --- | --- |
-| [`unitycatalog-langchain`](../../content/unitycatalog/how-to/017-langchain-tools/index.md) | LangChain tools | The tool's schema validates them first. | Hand the tools to an agent, through a small async adapter in an async session. |
-| [`unitycatalog-openai`](../../content/unitycatalog/how-to/027-openai-tools/index.md) | Chat Completions tool definitions with `strict: true` | Every argument is required, defaults included. | Your own dispatcher over `toolkit.tools_dict`. |
-| [`unitycatalog-anthropic`](../../content/unitycatalog/how-to/027-anthropic-tools/index.md) | Messages API tool definitions | No argument is marked required, so your loop returns a missing one as an error. | Your own loop that answers each `tool_use` block with a `tool_result`. |
+| [`unitycatalog-langchain`](../../content/unitycatalog/how-to/017-langchain-tools/index.md) | LangChain tools | The tool's schema validates them first. | Hand the tools to an agent. |
+| [`unitycatalog-openai`](../../content/unitycatalog/how-to/027-openai-tools/index.md) | Chat Completions tool definitions, with `strict: true` when every parameter type allows it | Every argument is required, defaults included. | Your own dispatcher over `toolkit.tools_dict`. |
+| [`unitycatalog-anthropic`](../../content/unitycatalog/how-to/027-anthropic-tools/index.md) | Messages API tool definitions | Parameters without a default are marked required. | Your own loop that answers each `tool_use` block with a `tool_result`. |
 
 The [agent tool tutorial](../../content/unitycatalog/tutorials/010-agent-tool/index.md)
 walks through the LangChain path step by step.
@@ -239,10 +233,8 @@ fetches each function when it builds a tool, and the client fetches it again
 on every call, so the check applies to every call, not only when the agent
 starts
 ([Use catalog functions as LangChain tools](../../content/unitycatalog/how-to/017-langchain-tools/index.md#control-who-can-call-a-function),
-[`FunctionService.java`](https://github.com/unitycatalog/unitycatalog/blob/v0.7.0/server/src/main/java/io/unitycatalog/server/service/FunctionService.java)).
-What the check gates is access, not freshness: a client still runs the body it
-cached on its first call until it calls `clear_function_cache()` or creates a
-new client. These rules come from the server's source, and the docs haven't
+[`FunctionService.java`](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/server/src/main/java/io/unitycatalog/server/service/FunctionService.java)).
+These rules come from the server's source, and the docs haven't
 run them against a server with authorization enabled.
 Registering a function takes `CREATE FUNCTION` on the schema plus
 `USE CATALOG` and `USE SCHEMA`, so whoever holds those decides what a wildcard
@@ -253,7 +245,8 @@ toolkit offers. Grant them carefully.
 The sandbox limits imports and resources, but I wouldn't treat it as a strong
 isolation boundary. It blocks modules by name, and a package your own code
 imported before the call is available to the function. The memory limit
-applies only on Linux. The function runs as the calling user, with the
+applies only on Linux, and only to what the function allocates beyond the
+memory it inherits from your application. The function runs as the calling user, with the
 caller's environment
 ([Run catalog functions in applications and notebooks](../../content/unitycatalog/how-to/020-run-functions/index.md),
 [Working with Python functions](../../content/unitycatalog/tutorials/005-first-python-function/index.md)).

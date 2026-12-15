@@ -1,16 +1,16 @@
 # /// script
 # requires-python = "==3.12.*"
-# dependencies = ["pyspark==4.1.0", "unitycatalog-ai==0.4.0"]
+# dependencies = ["pyspark==4.1.0", "unitycatalog-ai==0.8.0"]
 # ///
 # spark_udf.py — fetch the catalog function with unitycatalog-ai and register it as a
 # Spark session UDF, because Spark can't call a Unity Catalog function by name.
-# Run:      EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run spark_udf.py   (beside pricing.py)
+# Run:      uv run spark_udf.py   (beside pricing.py)
 # Needs:    Java 17, Maven access on first run, and a local Unity Catalog server on
 #           http://localhost:8080 (`just env-up unitycatalog`). The script registers
 #           uc_functions_demo.pricing.order_total in a catalog of its own: it stops if
 #           uc_functions_demo already exists, and deletes only the catalog it created.
-# Verified: unitycatalog v0.7.0 (unitycatalog-spark_4.1_2.13:0.7.0), pyspark 4.1.0,
-#           delta-spark 4.3.1, unitycatalog-ai 0.4.0, Python 3.12.
+# Verified: unitycatalog v0.8.0 (unitycatalog-spark_4.1_2.13:0.8.0), pyspark 4.1.0,
+#           delta-spark 4.4.1, unitycatalog-ai 0.8.0, Python 3.12.
 import asyncio
 import sys
 from pathlib import Path
@@ -92,8 +92,8 @@ def main() -> None:
             SparkSession.builder.appName("uc-functions")
             .config(
                 "spark.jars.packages",
-                "io.unitycatalog:unitycatalog-spark_4.1_2.13:0.7.0,"
-                "io.delta:delta-spark_4.1_2.13:4.3.1",
+                "io.unitycatalog:unitycatalog-spark_4.1_2.13:0.8.0,"
+                "io.delta:delta-spark_4.1_2.13:4.4.1",
             )
             .config("spark.sql.catalog.unity", "io.unitycatalog.spark.UCSingleCatalog")
             .config("spark.sql.catalog.unity.uri", "http://localhost:8080")

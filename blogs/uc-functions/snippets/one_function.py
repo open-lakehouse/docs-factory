@@ -1,16 +1,16 @@
 # /// script
 # requires-python = "==3.12.*"
-# dependencies = ["unitycatalog-ai==0.4.0", "unitycatalog-langchain==0.4.0"]
+# dependencies = ["unitycatalog-ai==0.8.0", "unitycatalog-langchain==0.8.0"]
 # ///
 # one_function.py — register order_total once, run it from app code, then hand it
 # to an agent as a LangChain tool.
-# Run:      EXECUTOR_MAX_MEMORY_LIMIT=4096 uv run one_function.py   (beside pricing.py)
+# Run:      uv run one_function.py   (beside pricing.py)
 # Needs:    a local Unity Catalog server on http://localhost:8080
 #           (the docs' envs/unitycatalog: `just env-up unitycatalog`).
 #           The script works in its own catalog, uc_functions_demo. It stops if that
 #           catalog already exists, and it deletes only the catalog it created.
-# Verified: unitycatalog v0.7.0 server, unitycatalog-ai 0.4.0,
-#           unitycatalog-langchain 0.4.0, Python 3.12.
+# Verified: unitycatalog v0.8.0 server, unitycatalog-ai 0.8.0,
+#           unitycatalog-langchain 0.8.0, Python 3.12.
 import asyncio
 import json
 import sys

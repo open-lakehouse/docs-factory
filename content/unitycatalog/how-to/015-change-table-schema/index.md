@@ -383,7 +383,7 @@ of them.
 | Task | Privileges |
 | --- | --- |
 | Change a table's columns, comment, or properties | Owner of the table, or of its schema or catalog |
-| Rename a table by copying it | `USE CATALOG` on the catalog, `USE SCHEMA` and `CREATE TABLE` on the schema, `SELECT` on the old table, and ownership of the old table, its schema, or its catalog to drop it |
+| Rename a table by copying it | `USE CATALOG` on the catalog, `USE SCHEMA` and `CREATE TABLE` on the schema, `SELECT` on the old table, and ownership of or `MANAGE` on the old table, its schema, or its catalog to drop it |
 | Sync an external table's record through the Delta API | Not checked: the examples run without authorization |
 
 See [Ownership and privileges](../../explanation/uc-basics/index.md#ownership-and-privileges).

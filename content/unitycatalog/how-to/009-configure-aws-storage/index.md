@@ -244,9 +244,10 @@ the flags `--name`, `--aws_iam_role_arn`, `--url`, `--credential_name`,
 a command's flags, run it without any, such as `uc credential create`.
 
 **Required privileges:** ownership of the metastore, or ownership of (or
-`CREATE EXTERNAL LOCATION` on) the credential. For an external location:
-ownership, or any of `READ FILES`, `WRITE FILES`, `CREATE EXTERNAL TABLE`,
-`CREATE EXTERNAL VOLUME`, and `CREATE MANAGED STORAGE` on it.
+`MANAGE` or `CREATE EXTERNAL LOCATION` on) the credential. For an external
+location: ownership, or any of `MANAGE`, `READ FILES`, `WRITE FILES`,
+`CREATE EXTERNAL TABLE`, `CREATE EXTERNAL VOLUME`, and `CREATE MANAGED STORAGE`
+on it.
 
 ## Update a credential or external location
 
@@ -288,10 +289,10 @@ you change a URL, create the new location alongside the old one if the
 prefixes don't overlap, and move the data first.
 :::
 
-**Required privileges:** for a credential, ownership of it or of the metastore.
-For an external location, ownership of the metastore, or ownership of the
-location plus ownership of (or `CREATE EXTERNAL LOCATION` on) any new
-credential.
+**Required privileges:** for a credential, ownership of or `MANAGE` on it, or
+ownership of the metastore. For an external location, ownership of the
+metastore, or ownership of or `MANAGE` on the location plus ownership of (or
+`CREATE EXTERNAL LOCATION` on) any new credential.
 
 ## Delete an external location and credential
 
@@ -320,7 +321,8 @@ To remove it, force-delete the location by name:
 `uc external_location delete --name <name> --force true`.
 :::
 
-**Required privileges:** ownership of the object or of the metastore.
+**Required privileges:** ownership of or `MANAGE` on the object, or ownership
+of the metastore.
 
 ## Next steps
 

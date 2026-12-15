@@ -251,8 +251,9 @@ Deleting either object removes only the catalog entry. The bucket and its data
 stay.
 
 **Required privileges:** to update, ownership of the metastore, or ownership of
-the location plus ownership of (or `CREATE EXTERNAL LOCATION` on) any new
-credential. To delete, ownership of the object or of the metastore.
+or `MANAGE` on the location plus ownership of (or `CREATE EXTERNAL LOCATION` on)
+any new credential. To delete, ownership of or `MANAGE` on the object, or
+ownership of the metastore.
 
 ## Next steps
 

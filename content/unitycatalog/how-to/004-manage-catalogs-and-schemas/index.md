@@ -82,9 +82,9 @@ List the catalogs you can see, or fetch one by name.
 ```
 :::
 
-**Required privileges:** to get a catalog, you need `USE_CATALOG` on it or
-ownership of it (or of the metastore). A list returns only the catalogs you
-could get.
+**Required privileges:** to get a catalog, you need `USE_CATALOG` or `MANAGE`
+on it, or ownership of it (or of the metastore). A list returns only the
+catalogs you could get.
 
 ## Update a catalog
 
@@ -105,7 +105,8 @@ Change the comment, the properties, or the name (`new_name`).
 Updating only the comment leaves the properties unchanged.
 :::
 
-**Required privileges:** ownership of the catalog.
+**Required privileges:** ownership of or `MANAGE` on the catalog. A rename also
+needs ownership of the catalog, or `CREATE_CATALOG` on the metastore.
 
 ## Create a schema
 
@@ -140,7 +141,8 @@ privilege as a catalog's.
 :::
 
 **Required privileges:** `USE_CATALOG` on the catalog and `USE_SCHEMA` on the
-schema, or ownership of the schema, catalog, or metastore.
+schema, or ownership of the catalog or metastore, or `MANAGE` on the catalog.
+Ownership of or `MANAGE` on the schema stands in for `USE_SCHEMA`.
 
 ## Update or rename a schema
 
@@ -157,13 +159,10 @@ name changes from `retail.staging` to `retail.sales`.
 ```
 :::
 
-**Required privileges:** ownership of the schema or the metastore.
-
-:::caution
-The server also allows schema updates, renames included, for any
-principal with `USE_CATALOG` and `USE_SCHEMA`. Grant those privileges with that
-in mind.
-:::
+**Required privileges:** ownership of or `MANAGE` on the catalog, or
+`USE_CATALOG` plus ownership of or `MANAGE` on the schema. A rename also needs
+`USE_CATALOG` plus ownership of the schema, or the privileges to create a
+schema in the catalog.
 
 ## Delete a schema or catalog
 
@@ -216,8 +215,9 @@ their files stay where they are.
 :::
 
 **Required privileges:** to delete a catalog, you need ownership of the catalog
-or the metastore. To delete a schema, you need ownership of the schema plus
-`USE_CATALOG`, or ownership of the catalog or metastore.
+or the metastore, or `MANAGE` on the catalog. To delete a schema, you need
+ownership of or `MANAGE` on the schema plus `USE_CATALOG`, or ownership of or
+`MANAGE` on the catalog.
 
 ## Next steps
 

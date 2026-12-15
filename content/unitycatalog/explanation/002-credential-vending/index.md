@@ -161,6 +161,13 @@ are the places where that assumption ends:
 - **A vended credential is a bearer credential.** Storage doesn't know who it
   was vended to. Whoever holds it can use it until it expires, so treat it like
   any other secret in logs and job configuration.
+- **The server records issuing, not use.** With audit records on
+  (`server.audit.sink`), the server records every credential it issues, cached
+  ones included: the user, the location, the access asked for, and the expiry,
+  never the credential itself
+  ([Audit records](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/docs/server/configuration.md#audit-records)).
+  What the holder then reads or writes shows up only in the storage service's
+  own access logs.
 - **Access is all-or-nothing per location.** A credential opens every file
   under the table's location. The catalog can't use it to hide rows or columns,
   because the client reads the files itself. Row filters and column masks need

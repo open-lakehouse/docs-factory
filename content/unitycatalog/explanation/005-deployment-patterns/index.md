@@ -9,6 +9,8 @@ references:
   - postgresql
   - lakehouse.objectStorage
   - lakehouse.credentialIssuer
+  - lakehouse.governance.authorization
+  - openPolicyAgent
 status: draft
 ---
 
@@ -196,6 +198,80 @@ sets up vending on S3.
 
 Choose it when the catalog serves people or jobs you don't sit next to, such
 as production pipelines, and when the storage keys should stay in the cloud.
+
+## Who decides access, and the record of it
+
+Once authorization is on, a hosted deployment chooses where access decisions
+come from and whether the server keeps a record of them. Neither choice
+changes the database or the storage layout.
+
+<!-- Verification: these Trestle environments have no OPA module and run
+without authorization, so this section has no script. It's cited from
+docs/server/auth.md (OPA authorization) and docs/server/configuration.md
+(Audit records) at v0.8.0. -->
+<!-- TODO: link blogs/uc-authorization for the deeper discussion once it's
+published. -->
+
+### Native grants or an external policy engine
+
+By default the server decides from its own grants, the rows that the
+permissions API writes to the metadata database. With
+`server.authorization.provider=opa`, it asks Open Policy Agent instead
+([OPA authorization](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/docs/server/auth.md#opa-authorization)):
+
+| Setting | Value |
+| --- | --- |
+| `server.authorization.provider` | `opa` (the default is `casbin`, the native grants) |
+| `server.authorization.opa.decision-url` | The OPA data API URL of your policy package, such as `http://localhost:8181/v1/data/uc/authz` |
+| `server.authorization.opa.response-timeout` | An ISO-8601 duration for each call, such as `PT5S` |
+
+The server keeps its own rules for which privileges an operation needs, and
+asks OPA about each one as it evaluates them, `OWNER` included. Creating a
+table, for example, can mean separate questions about `USE_CATALOG` on the
+catalog, `USE_SCHEMA` and `CREATE_TABLE` on the schema, and
+`CREATE_EXTERNAL_TABLE` on an external location. Each question carries the
+user (`principal`: UUID, email, and external ID when the user has one), the
+`privilege`, and the `resource`: its UUID, type, local name, and its parents
+from schema up to catalog. It carries no grants, owners, groups, or cloud
+credentials, so the policy looks up who may do what in its own data. OPA
+answers with a boolean `result.allow`.
+
+The decision point fails closed. A transport error, a timeout, an HTTP error,
+or a missing or malformed decision fails the request with HTTP 503, and the
+server never falls back to its own grants. Decisions aren't cached across
+requests, so a large list can mean a call for every item.
+
+The grant APIs keep working with OPA selected and keep writing native grants,
+but OPA's answers ignore them. Creating and deleting objects still maintains
+the native owner records, so switching back to native grants picks up every
+change made in the meantime. One protection moves into the policy: the server
+refuses to delete or deactivate a user only when OPA says that user holds
+`OWNER` on the metastore.
+
+### Audit records
+
+`server.audit.sink` turns on audit records, which are off by default. The
+server then writes one JSON record per storage credential it issues, per
+permission change, and per storage cleanup it queues for a dropped managed
+table, volume, model, or model version
+([Audit records](https://github.com/unitycatalog/unitycatalog/blob/v0.8.0/docs/server/configuration.md#audit-records)):
+
+- `io.unitycatalog.server.audit.FileAuditSink` writes each record to the Log4j
+  `audit` logger, which the shipped configuration sends to
+  `etc/logs/audit.log`. Point that logger at another appender to ship records
+  elsewhere. The server refuses to start if the logger configuration could drop
+  records silently.
+- Your own class that implements `io.unitycatalog.server.audit.AuditSink`,
+  for example one that queues records for a message service. It needs a public
+  no-argument constructor on the server's classpath and must be thread-safe.
+
+A credential record names the user, the request ID that also appears in
+`server.log`, the storage location, the access asked for, and the expiry,
+never the credential itself. Permission changes are recorded only with
+authorization on, and an ownership transfer appears as `OWNER` revokes plus
+the new `OWNER` grant. Records are best effort: one can be lost when the sink
+fails or the server shuts down mid-request. `audit.log` rolls over like
+`server.log`, so ship it to a log or security service to keep it.
 
 ## Next steps
 

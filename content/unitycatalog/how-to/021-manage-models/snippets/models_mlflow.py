@@ -146,7 +146,7 @@ def _how_to() -> None:
     import mlflow
     from mlflow import MlflowClient
 
-    os.environ["AWS_ENDPOINT_URL_S3"] = "http://localhost:9000"
+    os.environ["AWS_ENDPOINT_URL_S3"] = "http://s3.uc-docs.localhost:9000"
     os.environ["MLFLOW_ENABLE_PROXY_MULTIPART_DOWNLOAD"] = "false"
     os.environ["MLFLOW_ENABLE_PROXY_MULTIPART_UPLOAD"] = "false"
     mlflow.set_tracking_uri("http://localhost:8080")

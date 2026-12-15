@@ -4,7 +4,7 @@
 
 | Module | Service | Endpoint | Host URL |
 | --- | --- | --- | --- |
-| `rustfs` | `rustfs` | `s3` | http://localhost:9000/ |
+| `rustfs` | `rustfs` | `s3` | http://s3.uc-local.localhost:9000/ |
 | `unity-catalog-oss` | `unitycatalog` | `rest` | http://localhost:8080/api/2.1/unity-catalog |
 | `unity-catalog-oss` | `unitycatalog` | `rest_alias` | http://localhost:8080/unity-catalog |
 

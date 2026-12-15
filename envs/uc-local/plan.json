@@ -4,16 +4,16 @@
   "state": "planned",
   "generator": {
     "name": "trestle",
-    "version": "0.0.48",
-    "revision": "340989f1f7cab30e58b8f4afdf0f36a655dfd3ef"
+    "version": "0.0.49",
+    "revision": "393784d0ebf2a2437b05da3c319c180ea2f596cf"
   },
   "catalog": {
-    "baseline": "olai-stack-topology@0.0.34",
+    "baseline": "olai-stack-topology@0.0.35",
     "manifests": [],
-    "digest": "sha256:a562b0d1e540565cb74fff907a5c22205493acfad92342a97ecead72f2f34a8a"
+    "digest": "sha256:d6b644f7fb3a9bb3669185f1b2256cb97e1e38db96d2255de63b3eadda8ed2ef"
   },
   "recipe": {
-    "digest": "sha256:08622d32564383684d2c37165eb08975aaea74f045c06127f694955add4cf330"
+    "digest": "sha256:bf5e71e82354cb107b3b3ffb761c56b368128787dcb454354da65e057598c3a1"
   },
   "context": {
     "env_name": "uc-local",
@@ -236,7 +236,13 @@
             "intent": {
               "kind": "gatewayed"
             },
-            "rewrite": "inherit"
+            "rewrite": "inherit",
+            "route": {
+              "response_headers": {
+                "x-amz-bucket-region": "us-east-1"
+              }
+            },
+            "shared_host": "s3.uc-local.localhost"
           }
         ],
         "depends_on": []
@@ -290,12 +296,12 @@
   },
   "client": {
     "host": {
-      "AWS_ENDPOINT_URL_S3": "http://localhost:9000",
+      "AWS_ENDPOINT_URL_S3": "http://s3.uc-local.localhost:9000",
       "AWS_REGION": "us-east-1",
       "UNITY_CATALOG_URL": "http://localhost:8080/api/2.1/unity-catalog"
     },
     "container": {
-      "AWS_ENDPOINT_URL_S3": "http://rustfs:9000",
+      "AWS_ENDPOINT_URL_S3": "http://s3.uc-local.localhost:9000",
       "AWS_REGION": "us-east-1",
       "UNITY_CATALOG_URL": "http://unitycatalog:8080/api/2.1/unity-catalog"
     }
@@ -359,10 +365,6 @@
     },
     {
       "path": "modules/rustfs/.env/rustfs.env",
-      "sensitive": false
-    },
-    {
-      "path": "modules/rustfs/sts_shim.py",
       "sensitive": false
     },
     {

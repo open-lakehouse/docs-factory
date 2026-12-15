@@ -130,7 +130,7 @@ def _verify() -> None:
     from mlflow.models import infer_signature
     from sklearn.linear_model import LinearRegression
 
-    os.environ["AWS_ENDPOINT_URL_S3"] = "http://localhost:9000"
+    os.environ["AWS_ENDPOINT_URL_S3"] = "http://s3.uc-docs.localhost:9000"
     os.environ["MLFLOW_ENABLE_PROXY_MULTIPART_DOWNLOAD"] = "false"
     os.environ["MLFLOW_ENABLE_PROXY_MULTIPART_UPLOAD"] = "false"
     mlflow.set_tracking_uri(TRACKING_URI)

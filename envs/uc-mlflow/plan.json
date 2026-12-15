@@ -4,16 +4,16 @@
   "state": "planned",
   "generator": {
     "name": "trestle",
-    "version": "0.0.48",
-    "revision": "340989f1f7cab30e58b8f4afdf0f36a655dfd3ef"
+    "version": "0.0.49",
+    "revision": "393784d0ebf2a2437b05da3c319c180ea2f596cf"
   },
   "catalog": {
-    "baseline": "olai-stack-topology@0.0.34",
+    "baseline": "olai-stack-topology@0.0.35",
     "manifests": [],
-    "digest": "sha256:a562b0d1e540565cb74fff907a5c22205493acfad92342a97ecead72f2f34a8a"
+    "digest": "sha256:d6b644f7fb3a9bb3669185f1b2256cb97e1e38db96d2255de63b3eadda8ed2ef"
   },
   "recipe": {
-    "digest": "sha256:7311e8de12b8219fcaac509d468f4b923fd76c6b70b7ae73b95741dc4ad582b0"
+    "digest": "sha256:dddc1dbebe07b1e87cf0df96fa134a251b4d7fdd13044a82b206046bb5256724"
   },
   "context": {
     "env_name": "uc-docs",
@@ -366,11 +366,6 @@
       "kind": "service"
     },
     {
-      "name": "sts-shim",
-      "component": "rustfs",
-      "kind": "sidecar"
-    },
-    {
       "name": "rustfs-init",
       "component": "rustfs",
       "kind": "init"
@@ -545,7 +540,13 @@
             "intent": {
               "kind": "gatewayed"
             },
-            "rewrite": "inherit"
+            "rewrite": "inherit",
+            "route": {
+              "response_headers": {
+                "x-amz-bucket-region": "us-east-1"
+              }
+            },
+            "shared_host": "s3.uc-docs.localhost"
           }
         ],
         "depends_on": []
@@ -655,11 +656,6 @@
         "port": 9000
       },
       {
-        "name": "sts-shim",
-        "host": "sts-shim",
-        "port": 8080
-      },
-      {
         "name": "unitycatalog",
         "host": "unitycatalog",
         "port": 8080
@@ -667,46 +663,14 @@
     ],
     "admin_port": 9901,
     "auth": null,
-    "tls": {
-      "port": 443,
-      "hosts": [
-        "amzn-s3-demo-bucket.s3.amazonaws.com",
-        "amzn-s3-demo-bucket.s3.us-east-1.amazonaws.com",
-        "mlflow.s3.amazonaws.com",
-        "mlflow.s3.us-east-1.amazonaws.com",
-        "s3.amazonaws.com",
-        "s3.us-east-1.amazonaws.com",
-        "sts.amazonaws.com",
-        "sts.us-east-1.amazonaws.com"
-      ],
-      "virtual_hosts": [
-        {
-          "cluster": "sts-shim",
-          "hosts": [
-            "sts.amazonaws.com",
-            "sts.us-east-1.amazonaws.com"
-          ]
-        },
-        {
-          "cluster": "rustfs",
-          "hosts": [
-            "s3.amazonaws.com",
-            "s3.us-east-1.amazonaws.com",
-            "amzn-s3-demo-bucket.s3.amazonaws.com",
-            "mlflow.s3.amazonaws.com",
-            "amzn-s3-demo-bucket.s3.us-east-1.amazonaws.com",
-            "mlflow.s3.us-east-1.amazonaws.com"
-          ]
-        }
-      ]
-    },
+    "tls": null,
     "policy": null
   },
   "client": {
     "host": {
       "AWS_ALLOW_HTTP": "true",
-      "AWS_ENDPOINT_URL": "http://localhost:9000",
-      "AWS_ENDPOINT_URL_S3": "http://localhost:9000",
+      "AWS_ENDPOINT_URL": "http://s3.uc-docs.localhost:9000",
+      "AWS_ENDPOINT_URL_S3": "http://s3.uc-docs.localhost:9000",
       "AWS_REGION": "us-east-1",
       "MLFLOW_AI_GATEWAY_URL": "http://localhost:8080/ai-gateway",
       "MLFLOW_ENABLE_PROXY_MULTIPART_DOWNLOAD": "false",
@@ -717,8 +681,8 @@
     },
     "container": {
       "AWS_ALLOW_HTTP": "true",
-      "AWS_ENDPOINT_URL": "http://envoy:9000",
-      "AWS_ENDPOINT_URL_S3": "http://envoy:9000",
+      "AWS_ENDPOINT_URL": "http://s3.uc-docs.localhost:9000",
+      "AWS_ENDPOINT_URL_S3": "http://s3.uc-docs.localhost:9000",
       "AWS_REGION": "us-east-1",
       "MLFLOW_AI_GATEWAY_URL": "http://envoy:10000/ai-gateway",
       "MLFLOW_ENABLE_PROXY_MULTIPART_DOWNLOAD": "false",
@@ -812,10 +776,6 @@
       "sensitive": false
     },
     {
-      "path": "modules/envoy/certs.sh",
-      "sensitive": false
-    },
-    {
       "path": "modules/postgres/compose.yaml",
       "sensitive": false
     },
@@ -837,10 +797,6 @@
     },
     {
       "path": "modules/rustfs/.env/rustfs.env",
-      "sensitive": false
-    },
-    {
-      "path": "modules/rustfs/sts_shim.py",
       "sensitive": false
     },
     {

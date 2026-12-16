@@ -7,8 +7,6 @@ author: Robert Pack
 target: unitycatalog
 ---
 
-# Unity Catalog storage: credentials, external locations, and managed storage
-
 **Unity Catalog governs access to storage in the cloud or on-prem, and turns it from
 a liability into a default-safe path.** Instead of scattering long-lived keys and
 hand-maintaining bucket ACLs, you describe your storage with three small primitives —

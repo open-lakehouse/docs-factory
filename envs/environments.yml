@@ -36,3 +36,7 @@ environments:
   uc-hybrid/compose.yaml:
     title: Unity Catalog 0.8.0 with hosted PostgreSQL and S3-compatible storage
     generated: uc-hybrid
+
+  uc-ontology/compose.yaml:
+    title: Unity Catalog ontology preview with Omnigent, simulated S3, and PostgreSQL
+    generated: uc-ontology

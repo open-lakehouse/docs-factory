@@ -183,11 +183,14 @@ them in the same catalog as your on-premises tables. That same catalog governs m
 and files in volumes, so teams working with multimodal data can manage access to
 images, audio, and video alongside the tables that describe them.
 
-> *“An AI team might keep a collection of training images on VAST alongside a table of
-> labels. With Unity Catalog supporting VAST, that team can govern the images as a
-> volume and the labels as a table, all within its own data center.”*
+> *“As enterprises bring more AI workloads into production, they need the freedom to use
+> open tools while keeping data secure and accessible across their infrastructure. Unity
+> Catalog’s support for VAST Data gives customers more choice in how they govern and use
+> their data, combining open, centralized access management with the performance and
+> scale of the VAST AI Operating System. That flexibility is especially important as
+> organizations build AI applications spanning structured and unstructured data.”*
 >
-> — [insert name], [role] at VAST
+> — Rakshith Venkatesh, Director of Product Management at VAST
 
 Google Cloud Storage gains the same handrail in 0.8: a storage credential can hold a
 service-account key, and the server vends downscoped GCS tokens from it. Keyless

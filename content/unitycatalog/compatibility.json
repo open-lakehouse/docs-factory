@@ -10751,7 +10751,7 @@
                 "slug": "s3-compatible-storage"
               },
               "anchor": "create-a-storage-credential",
-              "ready": false,
+              "ready": true,
               "works": true,
               "fails": null,
               "version": null,
@@ -10788,7 +10788,7 @@
                 "slug": "s3-compatible-storage"
               },
               "anchor": "create-a-storage-credential",
-              "ready": false,
+              "ready": true,
               "works": true,
               "fails": null,
               "version": "0.8.0",
@@ -10849,7 +10849,7 @@
                 "slug": "s3-compatible-storage"
               },
               "anchor": "vend-without-sts",
-              "ready": false,
+              "ready": true,
               "works": true,
               "fails": null,
               "version": null,
@@ -10886,7 +10886,7 @@
                 "slug": "s3-compatible-storage"
               },
               "anchor": "vend-without-sts",
-              "ready": false,
+              "ready": true,
               "works": true,
               "fails": null,
               "version": "0.8.0",
@@ -10947,7 +10947,7 @@
                 "slug": "s3-compatible-storage"
               },
               "anchor": "create-an-external-location",
-              "ready": false,
+              "ready": true,
               "works": true,
               "fails": null,
               "version": null,
@@ -10984,7 +10984,7 @@
                 "slug": "s3-compatible-storage"
               },
               "anchor": "create-an-external-location",
-              "ready": false,
+              "ready": true,
               "works": true,
               "fails": null,
               "version": "0.8.0",
@@ -11045,7 +11045,7 @@
                 "slug": "s3-compatible-storage"
               },
               "anchor": "update-or-delete-an-external-location",
-              "ready": false,
+              "ready": true,
               "works": true,
               "fails": null,
               "version": null,
@@ -11082,7 +11082,7 @@
                 "slug": "s3-compatible-storage"
               },
               "anchor": "update-or-delete-an-external-location",
-              "ready": false,
+              "ready": true,
               "works": true,
               "fails": null,
               "version": "0.8.0",
@@ -11211,7 +11211,7 @@
                 "slug": "s3-compatible-storage"
               },
               "anchor": "update-or-delete-an-external-location",
-              "ready": false,
+              "ready": true,
               "works": true,
               "fails": null,
               "version": null,
@@ -11248,7 +11248,7 @@
                 "slug": "s3-compatible-storage"
               },
               "anchor": "update-or-delete-an-external-location",
-              "ready": false,
+              "ready": true,
               "works": true,
               "fails": null,
               "version": "0.8.0",
@@ -11644,7 +11644,7 @@
                 "slug": "s3-compatible-storage"
               },
               "anchor": "check-that-the-server-vends-credentials",
-              "ready": false,
+              "ready": true,
               "works": true,
               "fails": null,
               "version": "0.8.0",

@@ -8,7 +8,7 @@ references:
   - lakehouse.objectStorage
   - lakehouse.credential
   - lakehouse.externalLocation
-status: draft
+status: ready
 ---
 
 A [Unity Catalog](model:unityCatalogServer) server reaches S3-compatible

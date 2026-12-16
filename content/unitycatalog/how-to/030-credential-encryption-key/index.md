@@ -6,7 +6,7 @@ project: unitycatalog
 references:
   - unityCatalogServer
   - lakehouse.metadataStore
-status: draft
+status: ready
 ---
 
 A [Unity Catalog](model:unityCatalogServer) server stores the secret access

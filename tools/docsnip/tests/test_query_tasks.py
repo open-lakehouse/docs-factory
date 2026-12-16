@@ -38,6 +38,10 @@ def test_find_a_vended_credential_example(idx):
     assert vended == {
         (AWS_STORAGE, "unitycatalog/credentials.vend-path"),
         (
+            "content/unitycatalog/how-to/031-s3-compatible-storage/snippets/s3_compatible.py",
+            "unitycatalog/credentials.vend-path",
+        ),
+        (
             "content/unitycatalog/how-to/010-managed-storage-s3/snippets/managed_storage.py",
             "unitycatalog/credentials.vend-volume",
         ),

@@ -35,6 +35,7 @@ blogs/
 | Unity Catalog 0.8: finer privileges, movable ownership, and an external policy engine | [`uc-authorization/`](./uc-authorization/) | — | unity-catalog, governance | idea | — |
 | Open Sharing: share what Unity Catalog governs | [`uc-open-sharing/`](./uc-open-sharing/) | — | unity-catalog, data-sharing, governance, delta-lake | idea | — |
 | Unity Catalog Functions for agents, apps, and engines | [`uc-functions/`](./uc-functions/) | — | unity-catalog, lakehouse, agents | draft | unitycatalog |
+| One business, one meaning, any agent | [`uc-ontology-agents/`](./uc-ontology-agents/) | — | unity-catalog, agents, ontology | draft | unitycatalog, openlakehouse |
 | Trust but Verify: Building the New Unity Catalog Documentation | [`true-unity-catalog-docs/`](./true-unity-catalog-docs/) | — | unity-catalog, delta-lake, lakehouse | draft | unitycatalog |
 | Whose agent is it anyway? | [`omnigent-agent-scoping/`](./omnigent-agent-scoping/) | — | agents, governance | draft | openlakehouse |
 | Parquet is engine territory, and Delta Kernel knows it | [`parquet-is-engine-territory/`](./parquet-is-engine-territory/) | Kernel Inside (3) | file-formats, delta-kernel, datafusion, delta-lake, rust | draft | delta |

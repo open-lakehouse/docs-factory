@@ -1,0 +1,93 @@
+name: UC preview
+
+# Publishes a Unity Catalog server image built from an unreleased UC commit, so
+# the docs environments can run ahead of a release. Today: the ontology branch
+# (unitycatalog/unitycatalog@ontology), for the hands-on ontology docs and blog.
+# Moving UC_SHA in a commit publishes a new preview; the tag carries the short
+# SHA, so a published preview never changes underneath the environments that
+# pin it.
+on:
+  push:
+    branches: [feat/uc-ontology-env]
+    paths: [".github/workflows/uc-preview.yml"]
+  workflow_dispatch:
+
+# A cancelled run can leave per-arch tags without their manifest.
+concurrency:
+  group: uc-preview-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  UC_REPO: unitycatalog/unitycatalog
+  UC_SHA: 6443f5a9c6afbedef025c00716ca90c40af55003
+  IMAGE: ghcr.io/open-lakehouse/docs-factory/unitycatalog
+  VERSION: ontology-preview
+
+jobs:
+  image:
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          repository: ${{ env.UC_REPO }}
+          ref: ${{ env.UC_SHA }}
+          persist-credentials: false
+      - name: Log in to GHCR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+      - name: Build and push
+        env:
+          ARCH: ${{ matrix.arch }}
+        # The source label links the package to this repository; revision and
+        # url name the UC commit the image was built from.
+        # A rebuild isn't byte-identical, so an existing tag is kept rather than
+        # moved under the environments that pin it.
+        run: |
+          tag="$IMAGE:$VERSION.${UC_SHA::7}-$ARCH"
+          if docker buildx imagetools inspect "$tag" >/dev/null 2>&1; then
+            echo "$tag exists"; exit 0
+          fi
+          docker buildx create --use --driver docker-container
+          docker buildx build . \
+            --platform "linux/$ARCH" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$UC_SHA" \
+            --label "org.opencontainers.image.url=https://github.com/$UC_REPO/commit/$UC_SHA" \
+            --label "org.opencontainers.image.version=$VERSION.${UC_SHA::7}" \
+            --tag "$tag" \
+            --push
+
+  manifest:
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - name: Log in to GHCR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+      - name: Tag the multi-arch image
+        run: |
+          tag="$IMAGE:$VERSION.${UC_SHA::7}"
+          docker buildx imagetools create \
+            --tag "$tag" --tag "$IMAGE:$VERSION" \
+            "$tag-amd64" "$tag-arm64"
+          docker buildx imagetools inspect "$tag"

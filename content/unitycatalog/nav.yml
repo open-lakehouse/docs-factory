@@ -256,6 +256,9 @@ nav:
             label: Unity Catalog and MLflow
           - page: explanation/views-and-metric-views
             id: E09
+          - page: explanation/ontology
+            id: E15
+            label: The ontology
 
   - section: Reference
     items:

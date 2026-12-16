@@ -129,7 +129,10 @@ def render_fragment(name: str, plan: dict, model: Model, errors: list[str]) -> s
     for node in nodes:
         ref = node.get("model")
         if ref is None:
-            errors.append(f"{where}: node {node['id']} has no model ref")
+            # A cloud service outside the environment (e.g. a workspace's AI Gateway)
+            # carries no model ref: Trestle names only what the stack runs.
+            if node.get("kind") != "external":
+                errors.append(f"{where}: node {node['id']} has no model ref")
         else:
             _check_element(
                 model,

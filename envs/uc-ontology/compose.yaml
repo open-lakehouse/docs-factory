@@ -1,0 +1,31 @@
+# Top-level compose entrypoint. Every backing service is pulled in via `include:`.
+# The file list is owned by the planner, not edited by hand.
+name: uc-docs
+
+configs:
+  envoy_config:
+    file: ./modules/envoy/envoy.yaml
+  omnigent_databricks_config:
+    file: ./modules/omnigent/databricks/config.yaml
+  omnigent_databricks_token:
+    file: ./modules/omnigent/databricks/databricks_token.py
+  postgres_init:
+    file: ./modules/postgres/init-databases.sh
+
+secrets:
+  postgres_password:
+    file: ./modules/postgres/secrets/postgres_password
+  unitycatalog_server_properties:
+    file: ./modules/unity-catalog-oss/secrets/server.properties
+
+include:
+  - path: ./modules/envoy/compose.yaml
+    project_directory: .
+  - path: ./modules/unity-catalog-oss/compose.yaml
+    project_directory: .
+  - path: ./modules/postgres/compose.yaml
+    project_directory: .
+  - path: ./modules/omnigent/compose.yaml
+    project_directory: .
+  - path: ./modules/rustfs/compose.yaml
+    project_directory: .

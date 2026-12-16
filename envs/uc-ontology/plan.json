@@ -1,0 +1,653 @@
+{
+  "format": "trestle-plan",
+  "version": 1,
+  "state": "planned",
+  "generator": {
+    "name": "trestle",
+    "version": "0.0.49",
+    "revision": "f3a1aee2426a53359ee1b3af41408784f2800abd"
+  },
+  "catalog": {
+    "baseline": "olai-stack-topology@0.0.35",
+    "manifests": [],
+    "digest": "sha256:d6b644f7fb3a9bb3669185f1b2256cb97e1e38db96d2255de63b3eadda8ed2ef"
+  },
+  "recipe": {
+    "digest": "sha256:fae377714a2899c5fcbaa6c29fbc97b61c7a6e4c4418cb43810f0a0ccc0eac76"
+  },
+  "context": {
+    "env_name": "uc-docs",
+    "target": "compose",
+    "gateway_service": "envoy",
+    "gateway_internal_port": 10000,
+    "gateway_host_port": 8080,
+    "gateway_admin_port": 9901,
+    "dedicated_listener_ports": [
+      9000
+    ],
+    "dedicated_listener_port_base": 9100,
+    "provider_preference": {},
+    "data_root": "./.data",
+    "local_secrets": "inline"
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "@clients",
+        "model": null,
+        "kind": "clients",
+        "display_name": "Clients",
+        "summary": "Browsers, SDKs and CLIs on the host.",
+        "category": null,
+        "role": null,
+        "placement": null,
+        "cloud": null,
+        "surfaces": [],
+        "offers": [],
+        "provisions": [],
+        "resource_nouns": []
+      },
+      {
+        "id": "envoy",
+        "model": "envoy",
+        "kind": "gateway",
+        "display_name": "Envoy",
+        "summary": "Single-port gateway, Databricks-shaped URL rewrites.",
+        "category": "gateway",
+        "role": "gateway",
+        "placement": "container:envoy",
+        "cloud": null,
+        "surfaces": [
+          {
+            "host_port": 8080,
+            "kind": "platform",
+            "protocols": [],
+            "exposes": [
+              {
+                "module": "unity-catalog-oss",
+                "endpoint": "rest",
+                "kind": "api",
+                "prefix": "/api/2.1/unity-catalog",
+                "gated": false
+              },
+              {
+                "module": "unity-catalog-oss",
+                "endpoint": "rest_alias",
+                "kind": "api",
+                "prefix": "/unity-catalog",
+                "gated": false
+              },
+              {
+                "module": "omnigent",
+                "endpoint": "ui",
+                "kind": "ui",
+                "prefix": "/omnigent",
+                "gated": false
+              }
+            ]
+          },
+          {
+            "host_port": 9000,
+            "kind": "service",
+            "protocols": [
+              "S3 + STS"
+            ],
+            "exposes": [
+              {
+                "module": "rustfs",
+                "endpoint": "s3",
+                "kind": "service",
+                "prefix": "/",
+                "gated": false
+              }
+            ]
+          }
+        ],
+        "offers": [],
+        "provisions": [],
+        "resource_nouns": []
+      },
+      {
+        "id": "unity-catalog-oss",
+        "model": "unityCatalogServer",
+        "kind": "component",
+        "display_name": "Unity Catalog (OSS)",
+        "summary": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API.",
+        "category": "catalog",
+        "role": "data_catalog",
+        "placement": "container:unitycatalog",
+        "cloud": null,
+        "api": "unity-catalog",
+        "surfaces": [],
+        "offers": [],
+        "provisions": [],
+        "resource_nouns": []
+      },
+      {
+        "id": "postgres",
+        "model": "postgresql",
+        "kind": "component",
+        "display_name": "Postgres",
+        "summary": "Postgres 16; auto-creates DBs other modules declare.",
+        "category": "metadata_db",
+        "role": "relational_db",
+        "placement": "container:db",
+        "cloud": null,
+        "surfaces": [],
+        "offers": [
+          "PostgreSQL"
+        ],
+        "provisions": [
+          {
+            "resource": "relational_db",
+            "name": "omnigent",
+            "consumers": [
+              "omnigent"
+            ]
+          }
+        ],
+        "resource_nouns": [
+          {
+            "kind": "relational_db",
+            "singular": "database",
+            "plural": "databases"
+          }
+        ]
+      },
+      {
+        "id": "omnigent",
+        "model": "omnigent",
+        "kind": "component",
+        "display_name": "Omnigent",
+        "summary": "AI-agent platform; agents run in the stack, models via MLflow's AI Gateway or an upstream.",
+        "category": "agents",
+        "role": "agent_platform",
+        "placement": "container:omnigent",
+        "cloud": null,
+        "surfaces": [],
+        "offers": [],
+        "provisions": [],
+        "resource_nouns": []
+      },
+      {
+        "id": "rustfs",
+        "model": "rustfs",
+        "kind": "component",
+        "display_name": "RustFS",
+        "summary": "Self-hosted S3-compatible object store with STS; can also answer the AWS S3/STS hostnames in-network.",
+        "category": "storage",
+        "role": "object_store",
+        "placement": "container:rustfs",
+        "cloud": null,
+        "surfaces": [],
+        "offers": [
+          "S3 + STS"
+        ],
+        "provisions": [],
+        "resource_nouns": [
+          {
+            "kind": "object_store",
+            "singular": "bucket",
+            "plural": "buckets"
+          }
+        ]
+      },
+      {
+        "id": "@databricks-ai-gateway",
+        "model": null,
+        "kind": "external",
+        "display_name": "AI Gateway",
+        "summary": "A Databricks workspace's AI Gateway (its serving endpoints).",
+        "category": null,
+        "role": "ai_gateway",
+        "placement": null,
+        "cloud": "databricks",
+        "cloud_name": "Databricks",
+        "surfaces": [],
+        "offers": [],
+        "provisions": [],
+        "resource_nouns": []
+      }
+    ],
+    "edges": [
+      {
+        "kind": "access",
+        "key": "access:@clients→envoy:8080",
+        "from": "@clients",
+        "to": "envoy",
+        "host_port": 8080
+      },
+      {
+        "kind": "access",
+        "key": "access:@clients→envoy:9000",
+        "from": "@clients",
+        "to": "envoy",
+        "host_port": 9000
+      },
+      {
+        "kind": "route",
+        "key": "route:envoy→unity-catalog-oss:8080",
+        "from": "envoy",
+        "to": "unity-catalog-oss",
+        "host_port": 8080,
+        "gated": false
+      },
+      {
+        "kind": "route",
+        "key": "route:envoy→omnigent:8080",
+        "from": "envoy",
+        "to": "omnigent",
+        "host_port": 8080,
+        "gated": false
+      },
+      {
+        "kind": "route",
+        "key": "route:envoy→rustfs:9000",
+        "from": "envoy",
+        "to": "rustfs",
+        "host_port": 9000,
+        "gated": false
+      },
+      {
+        "kind": "uses",
+        "key": "uses:omnigent→postgres:relational_db",
+        "from": "omnigent",
+        "to": "postgres",
+        "role": "relational_db",
+        "protocol": "PostgreSQL",
+        "resources": [
+          "omnigent"
+        ]
+      },
+      {
+        "kind": "uses",
+        "key": "uses:omnigent→@databricks-ai-gateway:ai_gateway",
+        "from": "omnigent",
+        "to": "@databricks-ai-gateway",
+        "role": "ai_gateway",
+        "protocol": "HTTP",
+        "resources": [],
+        "auth": "native"
+      }
+    ]
+  },
+  "containers": [
+    {
+      "name": "envoy",
+      "component": "envoy",
+      "kind": "service"
+    },
+    {
+      "name": "gateway-certs",
+      "component": "envoy",
+      "kind": "init"
+    },
+    {
+      "name": "unitycatalog",
+      "component": "unity-catalog-oss",
+      "kind": "service"
+    },
+    {
+      "name": "db",
+      "component": "postgres",
+      "kind": "service"
+    },
+    {
+      "name": "omnigent",
+      "component": "omnigent",
+      "kind": "service"
+    },
+    {
+      "name": "omnigent-host",
+      "component": "omnigent",
+      "kind": "service"
+    },
+    {
+      "name": "rustfs",
+      "component": "rustfs",
+      "kind": "service"
+    },
+    {
+      "name": "rustfs-init",
+      "component": "rustfs",
+      "kind": "init"
+    }
+  ],
+  "services": {
+    "envoy": [
+      {
+        "name": "envoy",
+        "role": "gateway",
+        "placement": {
+          "kind": "container",
+          "service": "envoy"
+        },
+        "endpoints": [
+          {
+            "id": "http",
+            "scheme": "http",
+            "internal_port": 10000,
+            "host_port": 9080,
+            "intent": {
+              "kind": "internal"
+            },
+            "rewrite": "inherit"
+          }
+        ],
+        "depends_on": []
+      }
+    ],
+    "omnigent": [
+      {
+        "name": "omnigent",
+        "role": "agent_platform",
+        "placement": {
+          "kind": "container",
+          "service": "omnigent"
+        },
+        "endpoints": [
+          {
+            "id": "ui",
+            "scheme": "http",
+            "internal_port": 8000,
+            "intent": {
+              "kind": "ui_prefixable"
+            },
+            "rewrite": "inherit",
+            "route": {
+              "streaming": true
+            }
+          }
+        ],
+        "depends_on": [],
+        "base_path": "/omnigent"
+      },
+      {
+        "name": "omnigent-host",
+        "role": "agent_platform",
+        "placement": {
+          "kind": "container",
+          "service": "omnigent-host"
+        },
+        "endpoints": [],
+        "depends_on": [
+          "omnigent"
+        ]
+      }
+    ],
+    "postgres": [
+      {
+        "name": "db",
+        "role": "relational_db",
+        "placement": {
+          "kind": "container",
+          "service": "db"
+        },
+        "endpoints": [
+          {
+            "id": "sql",
+            "scheme": "tcp",
+            "internal_port": 5432,
+            "host_port": 5432,
+            "intent": {
+              "kind": "internal"
+            },
+            "rewrite": "inherit"
+          }
+        ],
+        "depends_on": []
+      }
+    ],
+    "rustfs": [
+      {
+        "name": "rustfs",
+        "role": "object_store",
+        "placement": {
+          "kind": "container",
+          "service": "rustfs"
+        },
+        "endpoints": [
+          {
+            "id": "s3",
+            "scheme": "http",
+            "internal_port": 9000,
+            "intent": {
+              "kind": "gatewayed"
+            },
+            "rewrite": "inherit",
+            "route": {
+              "response_headers": {
+                "x-amz-bucket-region": "us-east-1"
+              }
+            },
+            "shared_host": "s3.uc-docs.localhost"
+          }
+        ],
+        "depends_on": []
+      }
+    ],
+    "unity-catalog-oss": [
+      {
+        "name": "unitycatalog",
+        "role": "data_catalog",
+        "placement": {
+          "kind": "container",
+          "service": "unitycatalog"
+        },
+        "endpoints": [
+          {
+            "id": "rest",
+            "scheme": "http",
+            "internal_port": 8080,
+            "intent": {
+              "kind": "api"
+            },
+            "mount_prefix": "/api/2.1/unity-catalog",
+            "rewrite": "inherit"
+          },
+          {
+            "id": "rest_alias",
+            "scheme": "http",
+            "internal_port": 8080,
+            "intent": {
+              "kind": "api"
+            },
+            "mount_prefix": "/unity-catalog",
+            "rewrite": "inherit"
+          }
+        ],
+        "depends_on": []
+      }
+    ]
+  },
+  "gateway": {
+    "listeners": [
+      {
+        "host_port": 8080,
+        "routes": [
+          {
+            "prefix": "/api/2.1/unity-catalog",
+            "cluster": "unitycatalog",
+            "rewrite": null
+          },
+          {
+            "prefix": "/unity-catalog",
+            "cluster": "unitycatalog",
+            "rewrite": null
+          },
+          {
+            "prefix": "/omnigent",
+            "cluster": "omnigent",
+            "rewrite": null
+          }
+        ]
+      },
+      {
+        "host_port": 9000,
+        "routes": [
+          {
+            "prefix": "/",
+            "cluster": "rustfs",
+            "rewrite": null
+          }
+        ]
+      }
+    ],
+    "clusters": [
+      {
+        "name": "omnigent",
+        "host": "omnigent",
+        "port": 8000
+      },
+      {
+        "name": "rustfs",
+        "host": "rustfs",
+        "port": 9000
+      },
+      {
+        "name": "unitycatalog",
+        "host": "unitycatalog",
+        "port": 8080
+      }
+    ],
+    "admin_port": 9901,
+    "auth": null,
+    "tls": null,
+    "policy": null
+  },
+  "client": {
+    "host": {
+      "AWS_ALLOW_HTTP": "true",
+      "AWS_ENDPOINT_URL": "http://s3.uc-docs.localhost:9000",
+      "AWS_ENDPOINT_URL_S3": "http://s3.uc-docs.localhost:9000",
+      "AWS_REGION": "us-east-1",
+      "OMNIGENT_URL": "http://localhost:8080/omnigent",
+      "UNITY_CATALOG_URL": "http://localhost:8080/api/2.1/unity-catalog"
+    },
+    "container": {
+      "AWS_ALLOW_HTTP": "true",
+      "AWS_ENDPOINT_URL": "http://s3.uc-docs.localhost:9000",
+      "AWS_ENDPOINT_URL_S3": "http://s3.uc-docs.localhost:9000",
+      "AWS_REGION": "us-east-1",
+      "OMNIGENT_URL": "http://envoy:10000/omnigent",
+      "UNITY_CATALOG_URL": "http://envoy:10000/api/2.1/unity-catalog"
+    }
+  },
+  "secrets": [
+    {
+      "name": "DATABRICKS_HOST",
+      "required": true,
+      "help": "The Databricks workspace URL whose serving endpoints the agents call."
+    },
+    {
+      "name": "DATABRICKS_METADATA_SERVICE_URL",
+      "help": "A Databricks SDK metadata-service token endpoint the agents fetch workspace tokens from (the desktop serves one per Databricks profile)."
+    },
+    {
+      "name": "DATABRICKS_TOKEN",
+      "help": "A static workspace token, used without the token endpoint; it stops working when it expires."
+    }
+  ],
+  "files": [
+    {
+      "path": "compose.yaml",
+      "sensitive": false
+    },
+    {
+      "path": ".env",
+      "sensitive": false
+    },
+    {
+      "path": ".gitignore",
+      "sensitive": false
+    },
+    {
+      "path": "client/host.env",
+      "sensitive": false
+    },
+    {
+      "path": "client/container.env",
+      "sensitive": false
+    },
+    {
+      "path": "LAYOUT.md",
+      "sensitive": false
+    },
+    {
+      "path": "README.md",
+      "sensitive": false
+    },
+    {
+      "path": "modules/envoy/envoy.yaml",
+      "sensitive": false
+    },
+    {
+      "path": "modules/envoy/compose.yaml",
+      "sensitive": false
+    },
+    {
+      "path": "modules/unity-catalog-oss/compose.yaml",
+      "sensitive": false
+    },
+    {
+      "path": "modules/unity-catalog-oss/secrets/server.properties",
+      "sensitive": false
+    },
+    {
+      "path": "modules/postgres/compose.yaml",
+      "sensitive": false
+    },
+    {
+      "path": "modules/postgres/init-databases.sh",
+      "sensitive": false
+    },
+    {
+      "path": "modules/postgres/.env/db.env",
+      "sensitive": false
+    },
+    {
+      "path": "modules/postgres/secrets/postgres_password",
+      "sensitive": false
+    },
+    {
+      "path": "modules/omnigent/compose.yaml",
+      "sensitive": false
+    },
+    {
+      "path": "modules/omnigent/.env/omnigent.env",
+      "sensitive": false
+    },
+    {
+      "path": "modules/omnigent/databricks/config.yaml",
+      "sensitive": false
+    },
+    {
+      "path": "modules/omnigent/databricks/databricks_token.py",
+      "sensitive": false
+    },
+    {
+      "path": "modules/rustfs/compose.yaml",
+      "sensitive": false
+    },
+    {
+      "path": "modules/rustfs/.env/rustfs.env",
+      "sensitive": false
+    }
+  ],
+  "deploy": [
+    {
+      "order": 1,
+      "phase": "configure",
+      "id": "local-credentials",
+      "title": "Set the services' own credentials",
+      "instructions": "The services the stack runs use these credentials. Unless `secrets.env` sets them, they are fixed development values, the same in every environment.\n\n| Credential | Name in `secrets.env` |\n| --- | --- |\n| Postgres superuser password | `LOCAL_POSTGRES_PASSWORD` |\n| RustFS root access key | `LOCAL_RUSTFS_ACCESS_KEY` |\n| RustFS root secret key | `LOCAL_RUSTFS_SECRET_KEY` |\n\nTo replace them with random ones, add them to `secrets.env` and render again. Rendering writes each value into every file that uses it (`.env`, `modules/*/.env/`, `modules/*/secrets/`):\n\n```bash\ncat >> secrets.env <<EOF\nLOCAL_POSTGRES_PASSWORD=$(openssl rand -hex 32)\nLOCAL_RUSTFS_ACCESS_KEY=$(openssl rand -hex 10)\nLOCAL_RUSTFS_SECRET_KEY=$(openssl rand -hex 20)\nEOF\ntrestle env render .\n```\n\nDo this before the first start. Services keep the credentials they first started with in their persisted data (under the data root, `.data/` by default), so a later change also needs that data removed, or the credential changed inside the service."
+    },
+    {
+      "order": 2,
+      "phase": "start",
+      "id": "up",
+      "title": "Start the stack",
+      "instructions": "Start every service and wait until each one is healthy:\n\n```bash\ndocker compose up -d --wait\n```\n\nThe gateway then serves the stack at <http://localhost:8080>. [LAYOUT.md](LAYOUT.md) lists every route and address."
+    }
+  ]
+}

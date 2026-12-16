@@ -307,6 +307,14 @@ def test_a_node_without_a_model_or_with_a_wrong_kind_fails(tmp_path):
     )
 
 
+def test_an_external_node_needs_no_model(tmp_path):
+    plan = copy.deepcopy(_PLAN)
+    plan["graph"]["nodes"][2]["model"] = None
+    plan["graph"]["nodes"][2]["kind"] = "external"
+    errors = "\n".join(envgen.check(_repo(tmp_path, plan=plan)))
+    assert "has no model ref" not in errors
+
+
 def test_an_unknown_edge_kind_fails(tmp_path):
     plan = copy.deepcopy(_PLAN)
     plan["graph"]["edges"].append(

@@ -4,7 +4,7 @@ slug: unity-catalog-storage
 status: ready
 tags: [unity-catalog, governance, lakehouse]
 author: Robert Pack
-target: unitycatalog
+target: [unitycatalog, openlakehouse]
 ---
 
 **Unity Catalog governs access to storage in the cloud or on-prem, and turns it from

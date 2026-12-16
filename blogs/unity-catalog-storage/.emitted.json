@@ -2,5 +2,9 @@
   "unitycatalog": {
     "post_dir": "2026-12-16-unity-catalog-storage",
     "updated": "2026-12-16"
+  },
+  "openlakehouse": {
+    "post_dir": "unity-catalog/unity-catalog-storage",
+    "updated": "2026-12-16"
   }
 }

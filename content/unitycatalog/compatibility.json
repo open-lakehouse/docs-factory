@@ -19687,6 +19687,10 @@
       "asset": "lakehouse.agentSkill"
     },
     {
+      "kind": "unverified-asset",
+      "asset": "lakehouse.ontology"
+    },
+    {
       "kind": "unverified-asset-edge",
       "source": "unityCatalogAnthropic",
       "asset": "lakehouse.function"

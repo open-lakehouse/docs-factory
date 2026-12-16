@@ -142,5 +142,20 @@ model {
     externalLocation -[registeredIn]-> catalog
     externalLocation -[locatedAt]-> objectStorage
     externalLocation -[dependsOn]-> credential "reached with"
+
+    ontology = asset "Ontology" {
+      #prototype
+      summary "Governed business context for agents: curated pages and synced snippets, grouped by domain."
+      description "
+        The ontology holds what a business term means, which rule applies, and
+        where the data behind it lives. Curated pages are the modeled layer and
+        snippets synced from wikis and glossaries are the learned layer; domains
+        group both, and agents read them over MCP as the calling user.
+      "
+      link https://github.com/unitycatalog/unitycatalog/blob/6443f5a9c6afbedef025c00716ca90c40af55003/docs/usage/ontology.md
+      metadata { designDoc "design/asset-kinds.md" }
+    }
+    ontology -[registeredIn]-> catalog "stored and served by"
+    ontology -[dependsOn]-> table "optionally links knowledge to"
   }
 }

@@ -372,6 +372,32 @@
       "kind": "asset",
       "id": "lakehouse.externalLocation"
     },
+    "lakehouse.ontology": {
+      "metadata": {
+        "designDoc": "design/asset-kinds.md"
+      },
+      "style": {
+        "shape": "rectangle",
+        "color": "green"
+      },
+      "links": [
+        {
+          "url": "https://github.com/unitycatalog/unitycatalog/blob/6443f5a9c6afbedef025c00716ca90c40af55003/docs/usage/ontology.md"
+        }
+      ],
+      "tags": [
+        "prototype"
+      ],
+      "summary": {
+        "txt": "Governed business context for agents: curated pages and synced snippets, grouped by domain."
+      },
+      "description": {
+        "txt": "The ontology holds what a business term means, which rule applies, and\nwhere the data behind it lives. Curated pages are the modeled layer and\nsnippets synced from wikis and glossaries are the learned layer; domains\ngroup both, and agents read them over MCP as the calling user."
+      },
+      "title": "Ontology",
+      "kind": "asset",
+      "id": "lakehouse.ontology"
+    },
     "practitioner": {
       "style": {
         "shape": "person",
@@ -2626,6 +2652,29 @@
       "kind": "dependsOn",
       "id": "4585814f33"
     },
+    "4a73017d61": {
+      "title": "stored and served by",
+      "source": {
+        "model": "lakehouse.ontology"
+      },
+      "target": {
+        "model": "lakehouse.catalog"
+      },
+      "kind": "registeredIn",
+      "id": "4a73017d61"
+    },
+    "db27ae0ebe": {
+      "line": "dashed",
+      "title": "optionally links knowledge to",
+      "source": {
+        "model": "lakehouse.ontology"
+      },
+      "target": {
+        "model": "lakehouse.table"
+      },
+      "kind": "dependsOn",
+      "id": "db27ae0ebe"
+    },
     "abd46dbfdb": {
       "line": "dotted",
       "title": "tracks lineage of",
@@ -2805,6 +2854,18 @@
       },
       "kind": "appliesTo",
       "id": "b36477ed0d"
+    },
+    "795ee265b5": {
+      "line": "dotted",
+      "title": "filters pages, snippets, and links by",
+      "source": {
+        "model": "lakehouse.governance.authorization"
+      },
+      "target": {
+        "model": "lakehouse.ontology"
+      },
+      "kind": "appliesTo",
+      "id": "795ee265b5"
     },
     "8d55b3a346": {
       "line": "dotted",
@@ -4989,6 +5050,20 @@
       "kind": "governs",
       "id": "657c592cf7"
     },
+    "74003e329c": {
+      "tags": [
+        "prototype"
+      ],
+      "title": "",
+      "source": {
+        "model": "unityCatalogSpec"
+      },
+      "target": {
+        "model": "lakehouse.ontology"
+      },
+      "kind": "governs",
+      "id": "74003e329c"
+    },
     "c0937b4052": {
       "title": "specifies catalog-managed Delta tables",
       "source": {
@@ -5923,11 +5998,15 @@
             "6cd86d652f",
             "7d2609eb40",
             "c41eb4918f",
-            "657c592cf7"
+            "657c592cf7",
+            "74003e329c"
           ],
           "color": "gray",
           "line": "dashed",
-          "head": "normal"
+          "head": "normal",
+          "tags": [
+            "prototype"
+          ]
         },
         {
           "id": "107nx1g",
@@ -10467,6 +10546,294 @@
         }
       ],
       "hash": "-p7Wjj2cNLzR3cj6J8HRzhEbMX01kNyvDgkV-vz-Ql4"
+    },
+    "ucOntologyDeploy": {
+      "_type": "deployment",
+      "tags": null,
+      "links": null,
+      "_stage": "computed",
+      "sourcePath": "deployment/generated/uc-ontology.likec4",
+      "description": {
+        "txt": "Rendered by Trestle from envs/uc-ontology/env.toml."
+      },
+      "title": "Deployment — uc-ontology (generated)",
+      "id": "ucOntologyDeploy",
+      "autoLayout": {
+        "direction": "LR"
+      },
+      "edges": [
+        {
+          "id": "1tjcpjo",
+          "parent": null,
+          "source": "ucOntology.envoy",
+          "target": "ucOntology.unityCatalogOss",
+          "label": ":8080 /api/2.1/unity-catalog, /unity-catalog",
+          "relations": [
+            "d6a90a346b"
+          ],
+          "color": "gray",
+          "line": "dashed",
+          "head": "normal",
+          "kind": "flows"
+        },
+        {
+          "id": "1e78oh6",
+          "parent": null,
+          "source": "ucOntology.envoy",
+          "target": "ucOntology.omnigent",
+          "label": ":8080 /omnigent",
+          "relations": [
+            "4832a15fa3"
+          ],
+          "color": "gray",
+          "line": "dashed",
+          "head": "normal",
+          "kind": "flows"
+        },
+        {
+          "id": "69tvgi",
+          "parent": null,
+          "source": "ucOntology.envoy",
+          "target": "ucOntology.rustfs",
+          "label": ":9000 /",
+          "relations": [
+            "c62ba5b8bd"
+          ],
+          "color": "gray",
+          "line": "dashed",
+          "head": "normal",
+          "kind": "flows"
+        },
+        {
+          "id": "18k6ud6",
+          "parent": null,
+          "source": "ucOntology.omnigent",
+          "target": "ucOntology.postgres",
+          "label": "PostgreSQL",
+          "relations": [
+            "3d6212345a"
+          ],
+          "color": "gray",
+          "line": "dashed",
+          "head": "normal",
+          "kind": "uses"
+        },
+        {
+          "id": "164mr0j",
+          "parent": null,
+          "source": "ucOntology.omnigent",
+          "target": "ucOntology.databricksAiGateway",
+          "label": "HTTP",
+          "relations": [
+            "7d250c1e58"
+          ],
+          "color": "gray",
+          "line": "dashed",
+          "head": "normal",
+          "kind": "uses"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ucOntology.envoy",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [],
+          "outEdges": [
+            "1tjcpjo",
+            "1e78oh6",
+            "69tvgi"
+          ],
+          "deploymentRef": "ucOntology.envoy",
+          "title": "Envoy",
+          "kind": "service",
+          "color": "muted",
+          "shape": "cylinder",
+          "modelRef": "envoy",
+          "description": {
+            "txt": "Single-port gateway, Databricks-shaped URL rewrites."
+          },
+          "tags": [
+            "generated"
+          ],
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "technology": null,
+          "links": [
+            {
+              "url": "https://www.envoyproxy.io"
+            }
+          ],
+          "notation": null
+        },
+        {
+          "id": "ucOntology.unityCatalogOss",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [
+            "1tjcpjo"
+          ],
+          "outEdges": [],
+          "deploymentRef": "ucOntology.unityCatalogOss",
+          "title": "unitycatalog",
+          "kind": "service",
+          "color": "muted",
+          "shape": "cylinder",
+          "modelRef": "unityCatalogServer",
+          "description": {
+            "txt": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API."
+          },
+          "tags": [
+            "generated"
+          ],
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "technology": null,
+          "links": [
+            {
+              "url": "https://github.com/unitycatalog/unitycatalog"
+            },
+            {
+              "url": "https://unitycatalog.io"
+            }
+          ],
+          "notation": null,
+          "icon": "https://raw.githubusercontent.com/lfai/artwork/13457311161fab6c20b76af3f20d37db4b7526ef/projects/unity_catalog/icon/color/SVG/uc_icon_color.svg"
+        },
+        {
+          "id": "ucOntology.omnigent",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [
+            "1e78oh6"
+          ],
+          "outEdges": [
+            "18k6ud6",
+            "164mr0j"
+          ],
+          "deploymentRef": "ucOntology.omnigent",
+          "title": "omnigent, omnigent-host",
+          "kind": "service",
+          "color": "muted",
+          "shape": "cylinder",
+          "modelRef": "omnigent",
+          "description": {
+            "txt": "AI-agent platform; agents run in the stack, models via MLflow's AI Gateway or an upstream."
+          },
+          "tags": [
+            "generated"
+          ],
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "technology": null,
+          "links": [
+            {
+              "url": "https://omnigent.ai"
+            }
+          ],
+          "notation": null,
+          "icon": "https://raw.githubusercontent.com/omnigent-ai/omnigent/99e25f6de1ae8c9f31f2a70efbfc09d95fd8884c/editors/vscode/media/omnigent-icon.svg"
+        },
+        {
+          "id": "ucOntology.rustfs",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [
+            "69tvgi"
+          ],
+          "outEdges": [],
+          "deploymentRef": "ucOntology.rustfs",
+          "title": "RustFS",
+          "kind": "datastore",
+          "color": "muted",
+          "shape": "storage",
+          "modelRef": "rustfs",
+          "description": {
+            "txt": "Self-hosted S3-compatible object store with STS; can also answer the AWS S3/STS hostnames in-network."
+          },
+          "tags": [
+            "generated"
+          ],
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "technology": null,
+          "links": [
+            {
+              "url": "https://rustfs.com"
+            }
+          ]
+        },
+        {
+          "id": "ucOntology.postgres",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [
+            "18k6ud6"
+          ],
+          "outEdges": [],
+          "deploymentRef": "ucOntology.postgres",
+          "title": "db",
+          "kind": "datastore",
+          "color": "muted",
+          "shape": "storage",
+          "modelRef": "postgresql",
+          "description": {
+            "txt": "Postgres 16; auto-creates DBs other modules declare."
+          },
+          "tags": [
+            "generated"
+          ],
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "technology": null,
+          "links": [
+            {
+              "url": "https://www.postgresql.org"
+            }
+          ]
+        },
+        {
+          "id": "ucOntology.databricksAiGateway",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [
+            "164mr0j"
+          ],
+          "outEdges": [],
+          "deploymentRef": "ucOntology.databricksAiGateway",
+          "title": "AI Gateway",
+          "kind": "service",
+          "color": "primary",
+          "shape": "rectangle",
+          "description": {
+            "txt": "A Databricks workspace's AI Gateway (its serving endpoints)."
+          },
+          "tags": [
+            "generated"
+          ],
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          }
+        }
+      ],
+      "hash": "AFllaCisG9WhBOf0OScTDG-Xdjw9PNOMkOzghMim_DM"
     },
     "unitycatalogDeploy": {
       "_type": "deployment",
@@ -19564,6 +19931,20 @@
           "kind": "appliesTo"
         },
         {
+          "id": "665lfa",
+          "parent": null,
+          "source": "lakehouse.governance.authorization",
+          "target": "lakehouse.ontology",
+          "label": "filters pages, snippets, and links by",
+          "relations": [
+            "795ee265b5"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "appliesTo"
+        },
+        {
           "id": "3b3mp2",
           "parent": null,
           "source": "lakehouse.governance.fineGrainedAccess",
@@ -19632,6 +20013,20 @@
           "line": "dashed",
           "head": "normal",
           "kind": "derivedFrom"
+        },
+        {
+          "id": "eqjeur",
+          "parent": null,
+          "source": "lakehouse.ontology",
+          "target": "lakehouse.table",
+          "label": "optionally links knowledge to",
+          "relations": [
+            "db27ae0ebe"
+          ],
+          "color": "gray",
+          "line": "dashed",
+          "head": "normal",
+          "kind": "dependsOn"
         },
         {
           "id": "893eao",
@@ -19942,6 +20337,20 @@
           "kind": "registeredIn"
         },
         {
+          "id": "q8cem6",
+          "parent": null,
+          "source": "lakehouse.ontology",
+          "target": "lakehouse.catalog",
+          "label": "stored and served by",
+          "relations": [
+            "4a73017d61"
+          ],
+          "color": "gray",
+          "line": "dashed",
+          "head": "normal",
+          "kind": "registeredIn"
+        },
+        {
           "id": "1tnkhx9",
           "parent": null,
           "source": "lakehouse.queryEngine",
@@ -20050,6 +20459,7 @@
             "8kybeh",
             "11igw56",
             "pa5wnl",
+            "665lfa",
             "3b3mp2",
             "bpsg57",
             "1c4t229",
@@ -20121,7 +20531,8 @@
             "1i3j23j",
             "8kybeh",
             "11igw56",
-            "pa5wnl"
+            "pa5wnl",
+            "665lfa"
           ],
           "title": "Authorization",
           "modelRef": "lakehouse.governance.authorization",
@@ -20381,6 +20792,42 @@
           "kind": "asset"
         },
         {
+          "id": "lakehouse.ontology",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [
+            "665lfa"
+          ],
+          "outEdges": [
+            "eqjeur",
+            "q8cem6"
+          ],
+          "title": "Ontology",
+          "modelRef": "lakehouse.ontology",
+          "shape": "rectangle",
+          "color": "green",
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "description": {
+            "txt": "Governed business context for agents: curated pages and synced snippets, grouped by domain."
+          },
+          "tags": [
+            "prototype"
+          ],
+          "metadata": {
+            "designDoc": "design/asset-kinds.md"
+          },
+          "links": [
+            {
+              "url": "https://github.com/unitycatalog/unitycatalog/blob/6443f5a9c6afbedef025c00716ca90c40af55003/docs/usage/ontology.md"
+            }
+          ],
+          "kind": "asset"
+        },
+        {
           "id": "lakehouse.metricView",
           "parent": null,
           "level": 0,
@@ -20524,7 +20971,8 @@
             "ggmxfz",
             "3b3mp2",
             "d6wzpz",
-            "geozst"
+            "geozst",
+            "eqjeur"
           ],
           "outEdges": [
             "kurvyf"
@@ -20600,6 +21048,7 @@
             "1v6wcxd",
             "3gvuuq",
             "1088bq1",
+            "q8cem6",
             "1tnkhx9"
           ],
           "outEdges": [],
@@ -20628,7 +21077,7 @@
           "kind": "capability"
         }
       ],
-      "hash": "cf-j9AGl-TScJp0xvqR98TY05O2hPlpsdBRqy4-eHpk"
+      "hash": "RN9ZmflrYZG4BWFbAxC5YqM7dDKJYMBTPafRGeVDJec"
     },
     "assetGovernanceBreadth": {
       "_type": "element",
@@ -20786,6 +21235,23 @@
           "kind": "governs"
         },
         {
+          "id": "1bonmq5",
+          "parent": null,
+          "source": "unityCatalogSpec",
+          "target": "lakehouse.ontology",
+          "label": null,
+          "relations": [
+            "74003e329c"
+          ],
+          "color": "gray",
+          "line": "dashed",
+          "head": "normal",
+          "kind": "governs",
+          "tags": [
+            "prototype"
+          ]
+        },
+        {
           "id": "1mspuzs",
           "parent": null,
           "source": "icebergRestSpec",
@@ -20845,7 +21311,8 @@
             "4h7gqs",
             "17x1ruq",
             "5bfep",
-            "k0cofe"
+            "k0cofe",
+            "1bonmq5"
           ],
           "title": "Unity Catalog",
           "modelRef": "unityCatalogSpec",
@@ -20917,7 +21384,8 @@
             "lakehouse.mlModel",
             "lakehouse.agentSkill",
             "lakehouse.credential",
-            "lakehouse.externalLocation"
+            "lakehouse.externalLocation",
+            "lakehouse.ontology"
           ],
           "inEdges": [
             "42oc5l",
@@ -20930,6 +21398,7 @@
             "17x1ruq",
             "5bfep",
             "k0cofe",
+            "1bonmq5",
             "1mspuzs",
             "91p14l",
             "1olk2js"
@@ -21241,6 +21710,39 @@
             "designDoc": "design/asset-kinds.md"
           },
           "kind": "asset"
+        },
+        {
+          "id": "lakehouse.ontology",
+          "parent": "lakehouse",
+          "level": 1,
+          "children": [],
+          "inEdges": [
+            "1bonmq5"
+          ],
+          "outEdges": [],
+          "title": "Ontology",
+          "modelRef": "lakehouse.ontology",
+          "shape": "rectangle",
+          "color": "green",
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "description": {
+            "txt": "Governed business context for agents: curated pages and synced snippets, grouped by domain."
+          },
+          "tags": [
+            "prototype"
+          ],
+          "metadata": {
+            "designDoc": "design/asset-kinds.md"
+          },
+          "links": [
+            {
+              "url": "https://github.com/unitycatalog/unitycatalog/blob/6443f5a9c6afbedef025c00716ca90c40af55003/docs/usage/ontology.md"
+            }
+          ],
+          "kind": "asset"
         }
       ],
       "notation": {
@@ -21255,7 +21757,7 @@
           }
         ]
       },
-      "hash": "gFo2S0ObG-J2V761bZhHWz88bhtgFkjCO39Uk2sJoUw"
+      "hash": "FTKFGfIoDkGXkrmWrG64C4ssGeArE1C6Fdkg7EYDNio"
     },
     "assetCapabilities": {
       "_type": "element",
@@ -21299,6 +21801,20 @@
           "line": "dashed",
           "head": "normal",
           "kind": "derivedFrom"
+        },
+        {
+          "id": "eqjeur",
+          "parent": null,
+          "source": "lakehouse.ontology",
+          "target": "lakehouse.table",
+          "label": "optionally links knowledge to",
+          "relations": [
+            "db27ae0ebe"
+          ],
+          "color": "gray",
+          "line": "dashed",
+          "head": "normal",
+          "kind": "dependsOn"
         },
         {
           "id": "893eao",
@@ -21476,6 +21992,20 @@
           "label": null,
           "relations": [
             "ebbce28506"
+          ],
+          "color": "gray",
+          "line": "dashed",
+          "head": "normal",
+          "kind": "registeredIn"
+        },
+        {
+          "id": "q8cem6",
+          "parent": null,
+          "source": "lakehouse.ontology",
+          "target": "lakehouse.catalog",
+          "label": "stored and served by",
+          "relations": [
+            "4a73017d61"
           ],
           "color": "gray",
           "line": "dashed",
@@ -21667,6 +22197,40 @@
           "metadata": {
             "designDoc": "design/asset-kinds.md"
           },
+          "kind": "asset"
+        },
+        {
+          "id": "lakehouse.ontology",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [],
+          "outEdges": [
+            "eqjeur",
+            "q8cem6"
+          ],
+          "title": "Ontology",
+          "modelRef": "lakehouse.ontology",
+          "shape": "rectangle",
+          "color": "green",
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "description": {
+            "txt": "Governed business context for agents: curated pages and synced snippets, grouped by domain."
+          },
+          "tags": [
+            "prototype"
+          ],
+          "metadata": {
+            "designDoc": "design/asset-kinds.md"
+          },
+          "links": [
+            {
+              "url": "https://github.com/unitycatalog/unitycatalog/blob/6443f5a9c6afbedef025c00716ca90c40af55003/docs/usage/ontology.md"
+            }
+          ],
           "kind": "asset"
         },
         {
@@ -21969,7 +22533,8 @@
           "children": [],
           "inEdges": [
             "d6wzpz",
-            "geozst"
+            "geozst",
+            "eqjeur"
           ],
           "outEdges": [
             "kurvyf",
@@ -22065,7 +22630,8 @@
             "1cz1lcn",
             "1v6wcxd",
             "3gvuuq",
-            "1088bq1"
+            "1088bq1",
+            "q8cem6"
           ],
           "outEdges": [],
           "title": "Catalog",
@@ -22146,7 +22712,7 @@
           "kind": "capability"
         }
       ],
-      "hash": "lvsm78Id6yBnoyc9MJXqrpW_CH6ZWogefqWDSQFKJg4"
+      "hash": "0k9v-eAmFVlzjHGJtQaZiBBKbW9dUyP7Il4ZMbXTedE"
     }
   },
   "deployments": {
@@ -22699,6 +23265,137 @@
         "element": "mlflow",
         "style": {}
       },
+      "ucOntology": {
+        "notation": "Deployment topology",
+        "style": {},
+        "kind": "environment",
+        "tags": [
+          "generated"
+        ],
+        "title": "uc-ontology (generated)",
+        "id": "ucOntology"
+      },
+      "ucOntology.envoy": {
+        "style": {},
+        "kind": "service",
+        "description": {
+          "txt": "Single-port gateway, Databricks-shaped URL rewrites."
+        },
+        "tags": [
+          "generated"
+        ],
+        "metadata": {
+          "trestleModule": "envoy"
+        },
+        "title": "envoy",
+        "id": "ucOntology.envoy"
+      },
+      "ucOntology.unityCatalogOss": {
+        "style": {},
+        "kind": "service",
+        "description": {
+          "txt": "Open-source Unity Catalog server (0.8 or later); Databricks-shaped REST API."
+        },
+        "tags": [
+          "generated"
+        ],
+        "metadata": {
+          "trestleModule": "unity-catalog-oss"
+        },
+        "title": "unitycatalog",
+        "id": "ucOntology.unityCatalogOss"
+      },
+      "ucOntology.postgres": {
+        "style": {
+          "shape": "storage",
+          "color": "muted"
+        },
+        "kind": "datastore",
+        "description": {
+          "txt": "Postgres 16; auto-creates DBs other modules declare."
+        },
+        "tags": [
+          "generated"
+        ],
+        "metadata": {
+          "trestleModule": "postgres"
+        },
+        "title": "db",
+        "id": "ucOntology.postgres"
+      },
+      "ucOntology.omnigent": {
+        "style": {},
+        "kind": "service",
+        "description": {
+          "txt": "AI-agent platform; agents run in the stack, models via MLflow's AI Gateway or an upstream."
+        },
+        "tags": [
+          "generated"
+        ],
+        "metadata": {
+          "trestleModule": "omnigent"
+        },
+        "title": "omnigent, omnigent-host",
+        "id": "ucOntology.omnigent"
+      },
+      "ucOntology.rustfs": {
+        "style": {
+          "shape": "storage",
+          "color": "muted"
+        },
+        "kind": "datastore",
+        "description": {
+          "txt": "Self-hosted S3-compatible object store with STS; can also answer the AWS S3/STS hostnames in-network."
+        },
+        "tags": [
+          "generated"
+        ],
+        "metadata": {
+          "trestleModule": "rustfs"
+        },
+        "title": "rustfs",
+        "id": "ucOntology.rustfs"
+      },
+      "ucOntology.databricksAiGateway": {
+        "style": {},
+        "kind": "service",
+        "description": {
+          "txt": "A Databricks workspace's AI Gateway (its serving endpoints)."
+        },
+        "tags": [
+          "generated"
+        ],
+        "metadata": {
+          "trestleModule": "@databricks-ai-gateway"
+        },
+        "title": "AI Gateway",
+        "id": "ucOntology.databricksAiGateway"
+      },
+      "ucOntology.envoy.envoy": {
+        "id": "ucOntology.envoy.envoy",
+        "element": "envoy",
+        "style": {}
+      },
+      "ucOntology.unityCatalogOss.unityCatalogServer": {
+        "id": "ucOntology.unityCatalogOss.unityCatalogServer",
+        "element": "unityCatalogServer",
+        "style": {}
+      },
+      "ucOntology.postgres.postgresql": {
+        "id": "ucOntology.postgres.postgresql",
+        "element": "postgresql",
+        "style": {}
+      },
+      "ucOntology.omnigent.omnigent": {
+        "id": "ucOntology.omnigent.omnigent",
+        "element": "omnigent",
+        "style": {}
+      },
+      "ucOntology.rustfs.rustfs": {
+        "id": "ucOntology.rustfs.rustfs",
+        "element": "rustfs",
+        "style": {}
+      },
       "unitycatalog": {
         "notation": "Deployment topology",
         "style": {},
@@ -22998,6 +23695,76 @@
         },
         "kind": "uses",
         "id": "e1a316e14f"
+      },
+      "d6a90a346b": {
+        "title": ":8080 /api/2.1/unity-catalog, /unity-catalog",
+        "metadata": {
+          "trestleEdge": "route:envoy→unity-catalog-oss:8080"
+        },
+        "source": {
+          "deployment": "ucOntology.envoy"
+        },
+        "target": {
+          "deployment": "ucOntology.unityCatalogOss"
+        },
+        "kind": "flows",
+        "id": "d6a90a346b"
+      },
+      "4832a15fa3": {
+        "title": ":8080 /omnigent",
+        "metadata": {
+          "trestleEdge": "route:envoy→omnigent:8080"
+        },
+        "source": {
+          "deployment": "ucOntology.envoy"
+        },
+        "target": {
+          "deployment": "ucOntology.omnigent"
+        },
+        "kind": "flows",
+        "id": "4832a15fa3"
+      },
+      "c62ba5b8bd": {
+        "title": ":9000 /",
+        "metadata": {
+          "trestleEdge": "route:envoy→rustfs:9000"
+        },
+        "source": {
+          "deployment": "ucOntology.envoy"
+        },
+        "target": {
+          "deployment": "ucOntology.rustfs"
+        },
+        "kind": "flows",
+        "id": "c62ba5b8bd"
+      },
+      "3d6212345a": {
+        "title": "PostgreSQL",
+        "metadata": {
+          "trestleEdge": "uses:omnigent→postgres:relational_db"
+        },
+        "source": {
+          "deployment": "ucOntology.omnigent"
+        },
+        "target": {
+          "deployment": "ucOntology.postgres"
+        },
+        "kind": "uses",
+        "id": "3d6212345a"
+      },
+      "7d250c1e58": {
+        "title": "HTTP",
+        "metadata": {
+          "trestleEdge": "uses:omnigent→@databricks-ai-gateway:ai_gateway"
+        },
+        "source": {
+          "deployment": "ucOntology.omnigent"
+        },
+        "target": {
+          "deployment": "ucOntology.databricksAiGateway"
+        },
+        "kind": "uses",
+        "id": "7d250c1e58"
       }
     }
   },

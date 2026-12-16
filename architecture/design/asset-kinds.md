@@ -39,6 +39,7 @@ The set, limited to kinds a tracked compatibility journey acts on:
 | **Metric view** | A view that declares measures and dimensions once, so every engine computes a metric the same way. |
 | **Credential** | A catalogued long-lived cloud identity, used only to mint scoped storage credentials. |
 | **External location** | A governed storage path prefix bound to the credential that reaches it. |
+| **Ontology** | Governed business context for agents: curated pages and synced snippets, grouped by domain. `#prototype` until a UC release ships it (`unitycatalog/unitycatalog@ontology`). |
 
 Deferred until a journey acts on them: shares, connections, and MCP servers.
 

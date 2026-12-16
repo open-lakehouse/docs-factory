@@ -1,7 +1,7 @@
 ---
 title: Unity Catalog storage — credentials, external locations, and managed storage
 slug: unity-catalog-storage
-status: draft
+status: ready
 tags: [unity-catalog, governance, lakehouse]
 author: Robert Pack
 target: unitycatalog
@@ -295,7 +295,5 @@ governed access across the whole estate:
   on-prem.
 
 Credential vending is one of three governance patterns I've argued for at the platform
-level; if you want the theory behind *why* the catalog should vend rather than hand out
-keys, see [Trust in your Open Lakehouse](../trust-in-your-open-lakehouse/). Then go
-reach for the handrail: start `uc-local`, register your own bucket, and make vended,
+level. Then go reach for the handrail: start `uc-local`, register your own bucket, and make vended,
 downscoped access the default in your platform.

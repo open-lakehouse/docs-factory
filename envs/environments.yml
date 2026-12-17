@@ -40,3 +40,13 @@ environments:
   uc-ontology/compose.yaml:
     title: Unity Catalog ontology preview with Omnigent, simulated S3, and PostgreSQL
     generated: uc-ontology
+
+  uc-aistor/compose.yaml:
+    title: Unity Catalog 0.8.0 with MinIO AIStor and PostgreSQL
+    guide: how-to/s3-compatible-storage#start-a-store
+    generated: uc-aistor
+
+  uc-vast/compose.yaml:
+    title: Unity Catalog 0.8.0 with PostgreSQL and a VAST cluster
+    guide: how-to/s3-compatible-storage#start-a-store
+    generated: uc-vast

@@ -1,6 +1,92 @@
 {
   "version": 1,
   "environments": {
+    "uc-aistor": {
+      "ports": [
+        8080,
+        9000
+      ],
+      "client-env": {
+        "AWS_ENDPOINT_URL_S3": "http://s3.uc-aistor.localhost:9000",
+        "AWS_REGION": "us-east-1",
+        "UNITY_CATALOG_URL": "http://localhost:8080/api/2.1/unity-catalog"
+      },
+      "services": [
+        {
+          "node": "minio-aistor",
+          "element": "minioAistor",
+          "role": "object_store",
+          "url": "http://s3.uc-aistor.localhost:9000"
+        },
+        {
+          "node": "postgres",
+          "element": "postgresql",
+          "role": "relational_db",
+          "url": null
+        },
+        {
+          "node": "unity-catalog-oss",
+          "element": "unityCatalogServer",
+          "role": "data_catalog",
+          "url": "http://localhost:8080/api/2.1/unity-catalog"
+        }
+      ],
+      "files": [
+        ".env",
+        ".gitignore",
+        "LAYOUT.md",
+        "README.md",
+        "client/container.env",
+        "client/host.env",
+        "compose.yaml",
+        "modules/minio-aistor/.env/minio.env",
+        "modules/minio-aistor/compose.yaml",
+        "modules/minio-aistor/init.sh",
+        "modules/postgres/.env/db.env",
+        "modules/postgres/compose.yaml",
+        "modules/postgres/init-databases.sh",
+        "modules/postgres/secrets/postgres_password",
+        "modules/unity-catalog-oss/compose.yaml",
+        "modules/unity-catalog-oss/secrets/hibernate.properties",
+        "modules/unity-catalog-oss/secrets/server.properties"
+      ],
+      "deploy": [
+        {
+          "order": 1,
+          "phase": "configure",
+          "module": "minio-aistor",
+          "id": "license",
+          "title": "Set the MinIO AIStor license",
+          "instructions": "MinIO AIStor denies every S3 call without a license. Its free license covers a single node,\nwhich is what the stack runs: sign up at [min.io/pricing](https://www.min.io/pricing) (Free),\nthen in [SUBNET](https://subnet.min.io) open Deployments → License Key and copy the key. The\nserver reads it from `AISTOR_LICENSE` in the environment of the process that starts the stack;\nCompose passes it through, and it is never written into this directory.\n\n```sh\nexport AISTOR_LICENSE=\"<the license key>\"\n```\n\nWith `trestle up`, keep it in this machine's keychain instead (`<target>` is the workspace or\nenvironment, as for any `trestle var set`):\n`trestle var set <target> --secret AISTOR_LICENSE`."
+        },
+        {
+          "order": 2,
+          "phase": "configure",
+          "module": "unity-catalog-oss",
+          "id": "credential-key",
+          "title": "Set Unity Catalog's credential encryption key",
+          "instructions": "Unity Catalog seals the secrets of the storage credentials it stores (an S3-compatible store's\nkeys) with a key read from `UC_SERVER_CREDENTIAL_ENCRYPTION_KEY` in the environment of the\nprocess that starts the stack. Compose passes it through to the server, and it is never written\ninto this directory. When the server registers an S3-compatible store, the stack doesn't start\nwithout it. The key is 32 random bytes, base64. Generate one once and keep it: secrets sealed\nunder one can't be read with another.\n\n```sh\nexport UC_SERVER_CREDENTIAL_ENCRYPTION_KEY=\"$(openssl rand -base64 32)\"\n```\n\n`trestle up` generates one the first time and keeps it in this machine's keychain. To set your\nown (`<target>` is the workspace or environment, as for any `trestle var set`):\n`openssl rand -base64 32 | trestle var set <target> --secret UC_SERVER_CREDENTIAL_ENCRYPTION_KEY`."
+        },
+        {
+          "order": 3,
+          "phase": "configure",
+          "id": "local-credentials",
+          "title": "Set the services' own credentials",
+          "instructions": "The services the stack runs use these credentials. Unless `secrets.env` sets them, they are fixed development values, the same in every environment.\n\n| Credential | Name in `secrets.env` |\n| --- | --- |\n| Postgres superuser password | `LOCAL_POSTGRES_PASSWORD` |\n| MinIO AIStor root user | `LOCAL_AISTOR_ROOT_USER` |\n| MinIO AIStor root password | `LOCAL_AISTOR_ROOT_PASSWORD` |\n| MinIO AIStor access key of the stack's user | `LOCAL_AISTOR_ACCESS_KEY` |\n| MinIO AIStor secret key of the stack's user | `LOCAL_AISTOR_SECRET_KEY` |\n\nTo replace them with random ones, add them to `secrets.env` and render again. Rendering writes each value into every file that uses it (`.env`, `modules/*/.env/`, `modules/*/secrets/`):\n\n```bash\ncat >> secrets.env <<EOF\nLOCAL_POSTGRES_PASSWORD=$(openssl rand -hex 32)\nLOCAL_AISTOR_ROOT_USER=$(openssl rand -hex 10)\nLOCAL_AISTOR_ROOT_PASSWORD=$(openssl rand -hex 20)\nLOCAL_AISTOR_ACCESS_KEY=$(openssl rand -hex 10)\nLOCAL_AISTOR_SECRET_KEY=$(openssl rand -hex 20)\nEOF\ntrestle env render .\n```\n\nDo this before the first start. Services keep the credentials they first started with in their persisted data (under the data root, `.data/` by default), so a later change also needs that data removed, or the credential changed inside the service."
+        },
+        {
+          "order": 4,
+          "phase": "start",
+          "id": "up",
+          "title": "Start the stack",
+          "instructions": "Start every service and wait until each one is healthy:\n\n```bash\ndocker compose up -d --wait\n```\n\nEach service is then published on its own host port. [LAYOUT.md](LAYOUT.md) lists every route and address."
+        }
+      ],
+      "deploy-setup": null,
+      "minted-env": [
+        "UC_SERVER_CREDENTIAL_ENCRYPTION_KEY"
+      ]
+    },
     "uc-aws": {
       "ports": [
         8080,
@@ -495,6 +581,93 @@
       ],
       "deploy-setup": null,
       "minted-env": []
+    },
+    "uc-vast": {
+      "ports": [
+        8080
+      ],
+      "client-env": {
+        "AWS_REGION": "us-east-1",
+        "UNITY_CATALOG_URL": "http://localhost:8080/api/2.1/unity-catalog"
+      },
+      "services": [
+        {
+          "node": "postgres",
+          "element": "postgresql",
+          "role": "relational_db",
+          "url": null
+        },
+        {
+          "node": "unity-catalog-oss",
+          "element": "unityCatalogServer",
+          "role": "data_catalog",
+          "url": "http://localhost:8080/api/2.1/unity-catalog"
+        },
+        {
+          "node": "vast",
+          "element": "vastDataStore",
+          "role": "object_store",
+          "url": null
+        }
+      ],
+      "files": [
+        ".gitignore",
+        "LAYOUT.md",
+        "README.md",
+        "client/container.env",
+        "client/host.env",
+        "compose.yaml",
+        "deploy/vast-buckets.sh",
+        "env.toml",
+        "modules/postgres/compose.yaml",
+        "modules/postgres/init-databases.sh",
+        "modules/unity-catalog-oss/compose.yaml"
+      ],
+      "deploy": [
+        {
+          "order": 1,
+          "phase": "provision",
+          "module": "vast",
+          "id": "buckets",
+          "title": "Create the buckets",
+          "instructions": "Create the buckets the stack uses: `lake`, through the S3-compatible API at `${VAST_S3_ENDPOINT}`.\nThe script needs the AWS CLI, signed in with credentials that may create buckets (a profile,\nSSO, or keys); without any, it uses the stack's key. Set `VAST_S3_ACCESS_KEY_ID` and `VAST_S3_SECRET_ACCESS_KEY` to a\nkey that may read and write them. The stack's key must also be allowed to assume `${VAST_S3_ROLE_ARN}`.\n\nOn the VAST cluster, the endpoint is a virtual IP pool of the tenant that owns the buckets,\nwith S3 enabled on its views. VAST answers path-style requests only, and accepts any signing\nregion. The key is an S3 user's, with an identity policy that allows `s3:*` on the buckets. VAST's STS answers only over HTTPS: `${VAST_S3_ENDPOINT}` must be an\n`https://` endpoint, and the role's trust policy must name the S3 user.",
+          "script": "deploy/vast-buckets.sh",
+          "commands": "region='us-east-1'\nendpoint=(--endpoint-url \"${VAST_S3_ENDPOINT}\")\n# A VAST S3 user's key creates its buckets: the stack's, unless the AWS CLI has its own.\nif [ -z \"${AWS_ACCESS_KEY_ID:-}\" ] && [ -z \"${AWS_PROFILE:-}\" ]; then\n  export AWS_ACCESS_KEY_ID=\"${VAST_S3_ACCESS_KEY_ID}\"\n  export AWS_SECRET_ACCESS_KEY=\"${VAST_S3_SECRET_ACCESS_KEY}\"\nfi\nfor bucket in 'lake' ; do\n  if aws s3api head-bucket --bucket \"$bucket\" ${endpoint[@]+\"${endpoint[@]}\"} 2>/dev/null; then\n    echo \"bucket $bucket exists\"\n  elif [ \"$region\" = us-east-1 ]; then\n    aws s3api create-bucket --bucket \"$bucket\" --region \"$region\" \\\n      ${endpoint[@]+\"${endpoint[@]}\"} >/dev/null\n    echo \"created bucket $bucket\"\n  else\n    aws s3api create-bucket --bucket \"$bucket\" --region \"$region\" \\\n      --create-bucket-configuration \"LocationConstraint=$region\" \\\n      ${endpoint[@]+\"${endpoint[@]}\"} >/dev/null\n    echo \"created bucket $bucket\"\n  fi\ndone\n"
+        },
+        {
+          "order": 2,
+          "phase": "configure",
+          "module": "unity-catalog-oss",
+          "id": "credential-key",
+          "title": "Set Unity Catalog's credential encryption key",
+          "instructions": "Unity Catalog seals the secrets of the storage credentials it stores (an S3-compatible store's\nkeys) with a key read from `UC_SERVER_CREDENTIAL_ENCRYPTION_KEY` in the environment of the\nprocess that starts the stack. Compose passes it through to the server, and it is never written\ninto this directory. When the server registers an S3-compatible store, the stack doesn't start\nwithout it. The key is 32 random bytes, base64. Generate one once and keep it: secrets sealed\nunder one can't be read with another.\n\n```sh\nexport UC_SERVER_CREDENTIAL_ENCRYPTION_KEY=\"$(openssl rand -base64 32)\"\n```\n\n`trestle up` generates one the first time and keeps it in this machine's keychain. To set your\nown (`<target>` is the workspace or environment, as for any `trestle var set`):\n`openssl rand -base64 32 | trestle var set <target> --secret UC_SERVER_CREDENTIAL_ENCRYPTION_KEY`."
+        },
+        {
+          "order": 3,
+          "phase": "configure",
+          "id": "secrets",
+          "title": "Supply the hosted resources' secrets",
+          "instructions": "The hosted resources read `VAST_S3_ACCESS_KEY_ID`, `VAST_S3_ENDPOINT`, `VAST_S3_ROLE_ARN`, `VAST_S3_SECRET_ACCESS_KEY`. Set them in `secrets.env` beside `env.toml` (git-ignored; the scripts above save what they create there) or export them, then render again so the stack picks them up:\n\n```bash\ntrestle env render .\n```"
+        },
+        {
+          "order": 4,
+          "phase": "configure",
+          "id": "local-credentials",
+          "title": "Set the services' own credentials",
+          "instructions": "The services the stack runs use these credentials. Unless `secrets.env` sets them, they are fixed development values, the same in every environment.\n\n| Credential | Name in `secrets.env` |\n| --- | --- |\n| Postgres superuser password | `LOCAL_POSTGRES_PASSWORD` |\n\nTo replace them with random ones, add them to `secrets.env` and render again. Rendering writes each value into every file that uses it (`.env`, `modules/*/.env/`, `modules/*/secrets/`, all git-ignored):\n\n```bash\ncat >> secrets.env <<EOF\nLOCAL_POSTGRES_PASSWORD=$(openssl rand -hex 32)\nEOF\ntrestle env render .\n```\n\nDo this before the first start. Services keep the credentials they first started with in their persisted data (under the data root, `.data/` by default), so a later change also needs that data removed, or the credential changed inside the service."
+        },
+        {
+          "order": 5,
+          "phase": "start",
+          "id": "up",
+          "title": "Start the stack",
+          "instructions": "Start every service and wait until each one is healthy:\n\n```bash\ndocker compose up -d --wait\n```\n\nEach service is then published on its own host port. [LAYOUT.md](LAYOUT.md) lists every route and address."
+        }
+      ],
+      "deploy-setup": "# Secrets kept in secrets.env (git-ignored) are read like exported ones.\nif [ -f secrets.env ]; then\n  set -a\n  # shellcheck source=/dev/null\n  . ./secrets.env\n  set +a\nfi\n\n# save_secret NAME VALUE: record NAME in secrets.env (and this shell), unless secrets.env\n# already sets it.\nsave_secret() {\n  if [ -f secrets.env ] && grep -q \"^$1=\" secrets.env; then\n    echo \"secrets.env already sets $1; leaving it as is\"\n  else\n    (umask 077 && printf '%s=%s\\n' \"$1\" \"$2\" >> secrets.env)\n    echo \"saved $1 to secrets.env\"\n  fi\n  export \"$1=$2\"\n}\n",
+      "minted-env": [
+        "UC_SERVER_CREDENTIAL_ENCRYPTION_KEY"
+      ]
     },
     "unitycatalog": {
       "ports": [

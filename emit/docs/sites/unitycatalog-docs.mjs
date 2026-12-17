@@ -70,7 +70,7 @@ export default {
   // extracting into <bundle>/<dir>/, and the page that explains them.
   env: {
     bundle: "uc-docs-env",
-    dirs: ["unitycatalog", "uc-aws", "uc-local", "uc-hybrid"],
+    dirs: ["unitycatalog", "uc-aws", "uc-local", "uc-hybrid", "uc-aistor", "uc-vast"],
     guide: { bucket: "how-to", slug: "run-local-server" },
   },
   // REST API references (emit/docs/api.mjs): uc-website renders each spec in the

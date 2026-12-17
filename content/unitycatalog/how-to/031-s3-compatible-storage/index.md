@@ -60,9 +60,9 @@ Create the bucket:
 ::::
 
 ::::tab[MinIO AIStor]
-MinIO AIStor runs on this machine on its free single-node license. Its setup
-creates the `lake` bucket and a user allowed only that bucket, because MinIO
-refuses `AssumeRole` with the root keys:
+MinIO AIStor runs on this machine on an AIStor Free license, which covers a
+single node. Its setup creates the `lake` bucket and a user allowed only that
+bucket, because MinIO refuses `AssumeRole` with the root keys:
 
 :::deployment{key="uc-aistor/compose.yaml"}
 :::
@@ -75,6 +75,11 @@ export S3_ROLE_ARN=arn:aws:iam:::role/lake
 
 MinIO ignores the role: a session gets the policy of the user who assumed
 it, narrowed to the path the server vends for.
+
+On an [AIStor server](https://www.min.io/download/aistor-server) of your own,
+register a user other than root, with a policy that allows the bucket. Unity
+Catalog calls the endpoint from the server and clients call it from their own
+hosts, so use a host name both resolve, never `localhost`.
 ::::
 
 ::::tab[VAST]

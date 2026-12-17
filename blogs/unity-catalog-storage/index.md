@@ -274,8 +274,11 @@ to the table's path.
 ```
 ::::
 
-`uc table read` prints the rows back. To point the same steps at MinIO AIStor or
-another store you run, use its endpoint and keys. For those steps from Python, a store
+`uc table read` prints the rows back. To run the same steps on MinIO AIStor, start
+[`uc-aistor`](../../content/unitycatalog/how-to/031-s3-compatible-storage/index.md#start-a-store)
+in place of `uc-local`: it needs an AIStor Free license, and its store answers at
+`http://s3.uc-aistor.localhost:9000`. For another store you run, use its endpoint and
+keys. For those steps from Python, a store
 without STS, or every option a location takes, read
 [Configure S3-compatible storage](../../content/unitycatalog/how-to/031-s3-compatible-storage/index.md).
 

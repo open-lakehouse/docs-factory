@@ -3,6 +3,8 @@ title: One business, one meaning, any agent
 slug: uc-ontology-agents
 status: draft
 tags: [unity-catalog, agents, ontology]
+series: The Agentic Context Stack
+series_order: 2
 author: Robert Pack
 target: [unitycatalog, openlakehouse]
 post_type: how-to

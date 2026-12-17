@@ -273,6 +273,30 @@ referenced by a pinned ref (never copied). See [`CONVENTIONS.md`](./CONVENTIONS.
   fewer-guarantees posture. Estate: mangrove catalog plane + the `composition` pattern;
   cross-links the "Volumes" application entry.
 
+- [x] **Agents: context and trust (Q1 2027 pillars)** — the strategy session of
+  2026-12-17 graduated four idea folders: `blogs/agentic-context-stack/`,
+  `blogs/metadata-as-context/`, `blogs/architecture-ontology/` and
+  `blogs/one-pdp-three-decisions/`. See [`STRATEGY-2027Q1.md`](./STRATEGY-2027Q1.md).
+
+- [ ] **Encryption keys you can rotate** — the production-shaped thread of Trust for
+  Agents: UC 0.8's credential encryption key (one key, no rotation), next to the
+  estate's envelope encryption (Trestle's key service and secret server, the Rust
+  catalog's DEK wrapping and its KEK rotation runbook). What rotating a key costs,
+  and what the reader should do today. `repos:` trestle (`crates/key-service`,
+  `crates/secret-server`), mangrove (`crates/server/docs/kek-rotation.md`) · docs:
+  H56 · note: name the Rust catalog by role while it moves to unitycatalog-rs.
+
+- [ ] **Upgrading Unity Catalog OSS without surprises** — 0.8 refuses to start on a
+  database below its schema version; the schema step, what Trestle's environments
+  do about it, and a checklist for an upgrade. `src:` UC `docs/server/upgrades.md`,
+  trestle #581 · docs: the release-review process (`docs/design/docs-versioning.md`).
+
+- [ ] **Walkthroughs the factory writes** — the generated feature walkthroughs of
+  the Q1 cadence: a factory task kind turns a `ready` docs page and its tested
+  scripts into a short post with a canonical link back, reviewed in the review app.
+  Doubles as a factory post (Trust for Agents, layer 3). `repos:` luminescent-lakehouse
+  (factory), docs-factory (emit, review app).
+
 ### Feature walkthroughs
 
 A register of their own: teach one Delta / Unity Catalog feature by *showing it

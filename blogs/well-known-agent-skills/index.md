@@ -3,6 +3,8 @@ title: "Teach the agent at the front door: lakehouse skills at /.well-known"
 slug: well-known-agent-skills
 status: idea
 tags: [agents, lakehouse]
+series: The Agentic Context Stack
+series_order: 6
 author: Robert Pack
 post_type: announcement
 audience: platform and DevRel engineers who already publish llms.txt and want agents to build on their stack, not just read about it

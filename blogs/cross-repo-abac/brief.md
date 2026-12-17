@@ -3,8 +3,8 @@ title: Fine-grained access control is a cross-service contract
 slug: cross-repo-abac
 status: draft
 tags: [governance, unity-catalog, datafusion, lakehouse, rust]
-series: Building the Open Lakehouse
-series_order: 2
+series: Trust for Agents
+series_order: 4
 author: Robert Pack
 target: openlakehouse
 ---

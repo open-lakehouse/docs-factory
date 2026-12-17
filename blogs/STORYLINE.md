@@ -7,7 +7,9 @@ is fixed. It is opinionated and dated on purpose: it reconciles framing that
 diverges across the repos, and that reconciliation is a decision, not a static fact._
 
 **Last consolidated: 2026-07-13** (structured interview resolved all seven open
-conflicts; see [conflicts.md](./conflicts.md) → Resolved).
+conflicts; see [conflicts.md](./conflicts.md) → Resolved). **Reframed 2026-12-17**
+around agents (see [Agents: context and trust](#agents-context-and-trust) and
+[`STRATEGY-2027Q1.md`](./STRATEGY-2027Q1.md)).
 
 ## The through-line
 
@@ -144,6 +146,38 @@ The named "Open Lakehouse" desktop app is its **demonstrable face**, not the hea
 and — like the rest of hydrofoil — is **never presented as shipped or stable**: it
 depends on personal forks (`roeap/delta-rs`, a delta-kernel fork) and unpublished app
 crates (CONVENTIONS.md §6).
+
+## Agents: context and trust
+
+_Added 2026-12-17._ The architecture-first frame below still holds, but since
+Q1 2027 the estate's public story leads with what the assembled lakehouse does
+for agents. Two pillars carry it:
+
+- **Context.** An agent is only as effective as its context, and the lakehouse
+  holds most of a business's: data in open formats (read through embeddable
+  engines and SQL endpoints), the catalog's metadata (comments, tags, Iceberg
+  REST Catalog labels, lineage), semantics (metric views, the Unity Catalog
+  ontology), and procedures and tools (functions, skills, MCP). Each layer is
+  governed, and delivered with precision.
+- **Trust.** One identity layer (workload identity, mTLS, attribution rather
+  than bare tokens) and one policy engine (the Cedar PDP) govern decisions on
+  data, on an agent's actions, and on the work the agentic factory runs.
+
+Pieces of the estate that arrived since July:
+
+- **Luminescent Lakehouse:** the Neon Functions host (Rust services as Node
+  addons; each Neon branch forks database, bucket and functions together) and
+  the home of the **agentic factory**'s control plane.
+- **Omnigent:** the agent harness the factory drives and the demos run on.
+- **The Unity Catalog ontology:** pages, snippets and domains in UC OSS, served
+  to agents over MCP; experimental in 0.9, stabilizing in 1.0.
+- **The Rust catalog:** content names it by role. The deployed Rust UC is
+  moving from mangrove to unitycatalog-rs, an implementation workstream tracked
+  outside the blog plan; until it lands, don't present either repo as the
+  settled one.
+
+Casper's Kitchens is the example business for both pillars; our own LikeC4
+lakehouse model is the dogfood ontology.
 
 ## Top-framing note
 

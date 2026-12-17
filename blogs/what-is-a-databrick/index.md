@@ -3,8 +3,7 @@ title: What is a Databrick?
 slug: what-is-a-databrick
 status: idea
 tags: [lakehouse, table-formats, unity-catalog]
-series: The Composable Lakehouse
-series_order: 1
+series: The Agentic Context Stack
 author: Robert Pack
 target: openlakehouse
 ---

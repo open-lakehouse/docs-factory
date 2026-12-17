@@ -2,8 +2,8 @@
   "format": "docs-factory-trestle-context",
   "version": 1,
   "catalog": {
-    "baseline": "olai-stack-topology@0.0.35",
-    "digest": "sha256:d6b644f7fb3a9bb3669185f1b2256cb97e1e38db96d2255de63b3eadda8ed2ef"
+    "baseline": "olai-stack-topology@0.0.36",
+    "digest": "sha256:be7b5fbf3a36232ca8951aa3d06adf48706fdb8dff4a89eff80f9e9d9263308e"
   },
   "modules": {
     "authelia": {
@@ -86,6 +86,14 @@
       "role": "notebooks",
       "model": "marimo"
     },
+    "minio-aistor": {
+      "title": "MinIO AIStor",
+      "role": "object_store",
+      "model": "minioAistor",
+      "implements": [
+        "s3Spec"
+      ]
+    },
     "mlflow": {
       "title": "MLflow",
       "role": "experiment_tracking",
@@ -166,6 +174,14 @@
       "implements": [
         "unityCatalogDeltaApiSpec",
         "unityCatalogSpec"
+      ]
+    },
+    "vast": {
+      "title": "VAST DataStore",
+      "role": "object_store",
+      "model": "vastDataStore",
+      "implements": [
+        "s3Spec"
       ]
     }
   },
@@ -483,6 +499,14 @@
         "https://marimo.io"
       ]
     },
+    "minioAistor": {
+      "kind": "implementation",
+      "title": "MinIO AIStor",
+      "description": "MinIO's maintained, licensed S3-compatible object store with its own STS; a free license covers a single node.",
+      "links": [
+        "https://www.min.io/product/aistor"
+      ]
+    },
     "mlflow": {
       "kind": "implementation",
       "title": "MLflow",
@@ -628,6 +652,14 @@
       "description": "Open catalog specification for data & AI:\na catalog governing tables, files, functions, and models across engines.",
       "links": [
         "https://www.unitycatalog.io"
+      ]
+    },
+    "vastDataStore": {
+      "kind": "implementation",
+      "title": "VAST DataStore",
+      "description": "The S3-compatible object store of a VAST Data cluster, reached at a tenant's virtual IP, with an STS that answers over HTTPS.",
+      "links": [
+        "https://www.vastdata.com"
       ]
     }
   }

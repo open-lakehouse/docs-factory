@@ -1,8 +1,7 @@
 # The Trestle revision that renders the docs environments and the committed
 # catalog snapshot (architecture/dist/trestle-catalog.json): the olai-trestle
-# v0.0.49 release plus trestle#587 (Omnigent's database password out of its URI),
-# until the next release ships it; `just trestle-catalog` installs it.
+# v0.0.50 release; `just trestle-catalog` installs it.
 [trestle]
 git = "https://github.com/open-lakehouse/trestle"
-rev = "f3a1aee2426a53359ee1b3af41408784f2800abd"
+rev = "bd74891c34283d02efa32ed6dc03cfd14eb8acdb"
 package = "olai-trestle"

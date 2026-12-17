@@ -1718,6 +1718,48 @@
       "kind": "implementation",
       "id": "neonObjectStorage"
     },
+    "minioAistor": {
+      "notation": "Implementation (software / service)",
+      "style": {
+        "shape": "cylinder",
+        "color": "muted"
+      },
+      "links": [
+        {
+          "url": "https://www.min.io/product/aistor"
+        }
+      ],
+      "tags": [
+        "infra"
+      ],
+      "description": {
+        "txt": "MinIO's maintained, licensed S3-compatible object store with its own STS; a free license covers a single node."
+      },
+      "title": "MinIO AIStor",
+      "kind": "implementation",
+      "id": "minioAistor"
+    },
+    "vastDataStore": {
+      "notation": "Implementation (software / service)",
+      "style": {
+        "shape": "cylinder",
+        "color": "muted"
+      },
+      "links": [
+        {
+          "url": "https://www.vastdata.com"
+        }
+      ],
+      "tags": [
+        "infra"
+      ],
+      "description": {
+        "txt": "The S3-compatible object store of a VAST Data cluster, reached at a tenant's virtual IP, with an STS that answers over HTTPS."
+      },
+      "title": "VAST DataStore",
+      "kind": "implementation",
+      "id": "vastDataStore"
+    },
     "lakebase": {
       "notation": "Implementation (software / service)",
       "style": {
@@ -4385,6 +4427,54 @@
       "kind": "realizes",
       "id": "4be2b13991"
     },
+    "4ff1dbec06": {
+      "line": "dotted",
+      "title": "",
+      "source": {
+        "model": "minioAistor"
+      },
+      "target": {
+        "model": "s3Spec"
+      },
+      "kind": "implements",
+      "id": "4ff1dbec06"
+    },
+    "8a70aee6b3": {
+      "line": "dotted",
+      "title": "",
+      "source": {
+        "model": "minioAistor"
+      },
+      "target": {
+        "model": "lakehouse.objectStorage"
+      },
+      "kind": "realizes",
+      "id": "8a70aee6b3"
+    },
+    "bf580f2421": {
+      "line": "dotted",
+      "title": "",
+      "source": {
+        "model": "vastDataStore"
+      },
+      "target": {
+        "model": "s3Spec"
+      },
+      "kind": "implements",
+      "id": "bf580f2421"
+    },
+    "faf9e36674": {
+      "line": "dotted",
+      "title": "",
+      "source": {
+        "model": "vastDataStore"
+      },
+      "target": {
+        "model": "lakehouse.objectStorage"
+      },
+      "kind": "realizes",
+      "id": "faf9e36674"
+    },
     "6845499968": {
       "line": "dotted",
       "title": "",
@@ -5837,6 +5927,34 @@
           "kind": "realizes"
         },
         {
+          "id": "6rnbbn",
+          "parent": null,
+          "source": "minioAistor",
+          "target": "lakehouse",
+          "label": null,
+          "relations": [
+            "8a70aee6b3"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "realizes"
+        },
+        {
+          "id": "wd9eb6",
+          "parent": null,
+          "source": "vastDataStore",
+          "target": "lakehouse",
+          "label": null,
+          "relations": [
+            "faf9e36674"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "realizes"
+        },
+        {
           "id": "1276ptn",
           "parent": null,
           "source": "lakebase",
@@ -6900,6 +7018,34 @@
           "label": null,
           "relations": [
             "eafccd6522"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "implements"
+        },
+        {
+          "id": "q4rl0x",
+          "parent": null,
+          "source": "minioAistor",
+          "target": "s3Spec",
+          "label": null,
+          "relations": [
+            "4ff1dbec06"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "implements"
+        },
+        {
+          "id": "1828nzk",
+          "parent": null,
+          "source": "vastDataStore",
+          "target": "s3Spec",
+          "label": null,
+          "relations": [
+            "bf580f2421"
           ],
           "color": "gray",
           "line": "dotted",
@@ -8304,6 +8450,70 @@
           "kind": "implementation"
         },
         {
+          "id": "minioAistor",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [],
+          "outEdges": [
+            "6rnbbn",
+            "q4rl0x"
+          ],
+          "title": "MinIO AIStor",
+          "modelRef": "minioAistor",
+          "shape": "cylinder",
+          "color": "muted",
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "description": {
+            "txt": "MinIO's maintained, licensed S3-compatible object store with its own STS; a free license covers a single node."
+          },
+          "tags": [
+            "infra"
+          ],
+          "notation": "Implementation (software / service)",
+          "links": [
+            {
+              "url": "https://www.min.io/product/aistor"
+            }
+          ],
+          "kind": "implementation"
+        },
+        {
+          "id": "vastDataStore",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [],
+          "outEdges": [
+            "wd9eb6",
+            "1828nzk"
+          ],
+          "title": "VAST DataStore",
+          "modelRef": "vastDataStore",
+          "shape": "cylinder",
+          "color": "muted",
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "description": {
+            "txt": "The S3-compatible object store of a VAST Data cluster, reached at a tenant's virtual IP, with an STS that answers over HTTPS."
+          },
+          "tags": [
+            "infra"
+          ],
+          "notation": "Implementation (software / service)",
+          "links": [
+            {
+              "url": "https://www.vastdata.com"
+            }
+          ],
+          "kind": "implementation"
+        },
+        {
           "id": "lakebase",
           "parent": null,
           "level": 0,
@@ -9580,6 +9790,8 @@
             "pkqp96",
             "1g9xi2h",
             "1sj783t",
+            "q4rl0x",
+            "1828nzk",
             "1nj8xph",
             "1vxufpy",
             "6pknzm"
@@ -9652,6 +9864,8 @@
             "98b8qx",
             "1aexgha",
             "6473cb",
+            "6rnbbn",
+            "wd9eb6",
             "1276ptn",
             "1sk4qke",
             "1hldd14",
@@ -9717,7 +9931,7 @@
           }
         ]
       },
-      "hash": "F9TIxr6ocFTDwes-zRmYWOU68PpbKkY82ujmplCRXqg"
+      "hash": "JVFqkWU6Z2zwN-wFS98LZACpYIWMbUtNF7jQZ1j73rA"
     },
     "ucAwsDeploy": {
       "_type": "deployment",
@@ -17259,6 +17473,34 @@
           "kind": "implements"
         },
         {
+          "id": "11k5s4x",
+          "parent": null,
+          "source": "minioAistor",
+          "target": "lakehouse.objectStorage",
+          "label": null,
+          "relations": [
+            "8a70aee6b3"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "realizes"
+        },
+        {
+          "id": "q4rl0x",
+          "parent": null,
+          "source": "minioAistor",
+          "target": "s3Spec",
+          "label": null,
+          "relations": [
+            "4ff1dbec06"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "implements"
+        },
+        {
           "id": "kwgd2x",
           "parent": null,
           "source": "amazonS3",
@@ -17280,6 +17522,34 @@
           "label": null,
           "relations": [
             "93a4c8db06"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "implements"
+        },
+        {
+          "id": "1dmmm4w",
+          "parent": null,
+          "source": "vastDataStore",
+          "target": "lakehouse.objectStorage",
+          "label": null,
+          "relations": [
+            "faf9e36674"
+          ],
+          "color": "gray",
+          "line": "dotted",
+          "head": "normal",
+          "kind": "realizes"
+        },
+        {
+          "id": "1828nzk",
+          "parent": null,
+          "source": "vastDataStore",
+          "target": "s3Spec",
+          "label": null,
+          "relations": [
+            "bf580f2421"
           ],
           "color": "gray",
           "line": "dotted",
@@ -17761,6 +18031,38 @@
           "kind": "implementation"
         },
         {
+          "id": "minioAistor",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [],
+          "outEdges": [
+            "11k5s4x",
+            "q4rl0x"
+          ],
+          "title": "MinIO AIStor",
+          "modelRef": "minioAistor",
+          "shape": "cylinder",
+          "color": "muted",
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "description": {
+            "txt": "MinIO's maintained, licensed S3-compatible object store with its own STS; a free license covers a single node."
+          },
+          "tags": [
+            "infra"
+          ],
+          "notation": "Implementation (software / service)",
+          "links": [
+            {
+              "url": "https://www.min.io/product/aistor"
+            }
+          ],
+          "kind": "implementation"
+        },
+        {
           "id": "amazonS3",
           "parent": null,
           "level": 0,
@@ -17788,6 +18090,38 @@
           "links": [
             {
               "url": "https://aws.amazon.com/s3/"
+            }
+          ],
+          "kind": "implementation"
+        },
+        {
+          "id": "vastDataStore",
+          "parent": null,
+          "level": 0,
+          "children": [],
+          "inEdges": [],
+          "outEdges": [
+            "1dmmm4w",
+            "1828nzk"
+          ],
+          "title": "VAST DataStore",
+          "modelRef": "vastDataStore",
+          "shape": "cylinder",
+          "color": "muted",
+          "style": {
+            "opacity": 15,
+            "size": "md"
+          },
+          "description": {
+            "txt": "The S3-compatible object store of a VAST Data cluster, reached at a tenant's virtual IP, with an STS that answers over HTTPS."
+          },
+          "tags": [
+            "infra"
+          ],
+          "notation": "Implementation (software / service)",
+          "links": [
+            {
+              "url": "https://www.vastdata.com"
             }
           ],
           "kind": "implementation"
@@ -18018,7 +18352,9 @@
             "6pknzm",
             "1nj8xph",
             "pkqp96",
+            "q4rl0x",
             "1g9xi2h",
+            "1828nzk",
             "1sj783t"
           ],
           "outEdges": [
@@ -18134,7 +18470,9 @@
             "c3f35l",
             "1qfqgzg",
             "170rwje",
+            "11k5s4x",
             "kwgd2x",
+            "1dmmm4w",
             "1qxey3v",
             "1oezqmk",
             "1hencw9"
@@ -18234,7 +18572,9 @@
             "zbgc40",
             "1sx0c59",
             "170rwje",
+            "11k5s4x",
             "kwgd2x",
+            "1dmmm4w",
             "1qxey3v",
             "1oezqmk",
             "1hencw9"
@@ -18277,7 +18617,7 @@
           }
         ]
       },
-      "hash": "o7LT6wtppnFYvN0BnzgQHMRowvrE_3zECkyi4JUp5oU"
+      "hash": "ot3vpf5FUA7LDnuudTg2I-DkCgKjZ2TagyqtGxYQmkU"
     },
     "techConcerns": {
       "_type": "element",

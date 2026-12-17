@@ -1,6 +1,6 @@
 ---
 title: Configure S3-compatible storage
-summary: Register MinIO, Ceph, RustFS, or another S3-compatible store with an access key credential and an external location that names its endpoint, then vend path-scoped sessions.
+summary: Register MinIO AIStor, VAST, RustFS, or another S3-compatible store with an access key credential and an external location that names its endpoint, then vend path-scoped sessions.
 diataxis: how-to
 project: unitycatalog
 references:
@@ -12,7 +12,7 @@ status: ready
 ---
 
 A [Unity Catalog](model:unityCatalogServer) server reaches S3-compatible
-storage, such as MinIO, Ceph, or RustFS, with an access key pair of the store
+storage, such as MinIO AIStor, VAST, Ceph, or RustFS, with an access key pair of the store
 instead of an IAM role. With the store's Security Token Service (STS), the
 server vends short-lived sessions scoped to a path. Two catalog objects are involved:
 
@@ -30,16 +30,74 @@ carries that endpoint, so clients don't need their own endpoint setting.
   Python examples, and the [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html).
 - A server with a credential encryption key:
   [Set and rotate the credential encryption key](../credential-encryption-key/index.md).
-- A bucket named `lake` on the store, and the store's access key pair in
-  `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`.
+- A bucket named `lake` on the store.
 :::
 
-The local environment's store takes the key pair `rustfs-root` and
-`rustfs-root-secret`. Export them as `S3_ACCESS_KEY_ID` and
-`S3_SECRET_ACCESS_KEY`, then create the bucket:
+## Start a store
+
+The steps below read the store from four variables: its S3 endpoint in
+`S3_ENDPOINT`, its access key pair in `S3_ACCESS_KEY_ID` and
+`S3_SECRET_ACCESS_KEY`, and the role to assume on its STS in `S3_ROLE_ARN`.
+Export them for your own store, or start one of the docs' environments, each
+with Unity Catalog and a PostgreSQL metastore beside the store:
+
+::::tab[RustFS]
+RustFS runs on this machine, and its root key pair can assume any role:
+
+:::environment{key="uc-local/compose.yaml"}
+:::
+
+```bash
+export S3_ENDPOINT=http://s3.uc-local.localhost:9000
+export S3_ACCESS_KEY_ID=rustfs-root S3_SECRET_ACCESS_KEY=rustfs-root-secret
+export S3_ROLE_ARN=arn:aws:iam:::role/lake
+```
+
+Create the bucket:
 
 ```bash file=./snippets/s3_compatible.sh start=start:bucket end=end:bucket
 ```
+::::
+
+::::tab[MinIO AIStor]
+MinIO AIStor runs on this machine on its free single-node license. Its setup
+creates the `lake` bucket and a user allowed only that bucket, because MinIO
+refuses `AssumeRole` with the root keys:
+
+:::deployment{key="uc-aistor/compose.yaml"}
+:::
+
+```bash
+export S3_ENDPOINT=http://s3.uc-aistor.localhost:9000
+export S3_ACCESS_KEY_ID=aistor-stack S3_SECRET_ACCESS_KEY=aistor-stack-secret
+export S3_ROLE_ARN=arn:aws:iam:::role/lake
+```
+
+MinIO ignores the role: a session gets the policy of the user who assumed
+it, narrowed to the path the server vends for.
+::::
+
+::::tab[VAST]
+A VAST cluster serves S3 at a virtual IP pool of the tenant that owns the
+bucket. Unity Catalog and PostgreSQL run on this machine, and the setup creates
+the `lake` bucket on the cluster with an S3 user's key pair. Export the
+cluster's `VAST_S3_ENDPOINT`, `VAST_S3_ACCESS_KEY_ID`,
+`VAST_S3_SECRET_ACCESS_KEY`, and `VAST_S3_ROLE_ARN` before the bucket step.
+Only that step reads them, so the stack starts without rendering again:
+
+:::deployment{key="uc-vast/compose.yaml"}
+:::
+
+```bash
+export S3_ENDPOINT=$VAST_S3_ENDPOINT
+export S3_ACCESS_KEY_ID=$VAST_S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY=$VAST_S3_SECRET_ACCESS_KEY
+export S3_ROLE_ARN=$VAST_S3_ROLE_ARN
+```
+
+VAST's STS answers only over HTTPS, so `S3_ENDPOINT` is an `https://` URL, and
+the role's trust policy names the S3 user. For a cluster without a role, create
+the credential as in [Vend without STS](#vend-without-sts).
+::::
 
 ## Set up the client
 

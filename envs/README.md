@@ -13,11 +13,14 @@ files (`compose.yaml`, `modules/`, `client/`, `deploy/`, `LAYOUT.md`,
 | [`uc-mlflow`](uc-mlflow/env.toml) | UC and an MLflow tracking server behind an Envoy gateway on `:8080`, RustFS as S3 on `:9000`, metadata in PostgreSQL; MLflow's model registry is UC, in a `unity` catalog with managed storage | the MLflow model pages (T07) |
 | [`uc-local`](uc-local/env.toml) | UC, PostgreSQL, and RustFS on one machine with no gateway: UC on `:8080`, S3 on `:9000` | the deployment patterns page |
 | [`uc-hybrid`](uc-hybrid/env.toml) | UC on `:8080` with no gateway, metadata in a Neon project, data in an S3-compatible bucket | the deployment patterns page; rendered and diagrammed, never run |
+| [`uc-aistor`](uc-aistor/env.toml) | UC, PostgreSQL, and MinIO AIStor on one machine with no gateway: UC on `:8080`, S3 on `:9000`; AIStor needs `AISTOR_LICENSE` (its free single-node license) | the S3-compatible storage page's AIStor tab; run by hand, never in CI |
+| [`uc-vast`](uc-vast/env.toml) | UC on `:8080` with no gateway, metadata in PostgreSQL, data in a bucket on a VAST cluster | the S3-compatible storage page's VAST tab; rendered and diagrammed, never run |
 
-`uc-hybrid` needs accounts, so `just env-render` renders it against the stand-in
-connection in [`uc-hybrid/placeholders.sh`](uc-hybrid/placeholders.sh), and its
-bundle ships `env.toml` and leaves out the files Trestle marks sensitive: a
-reader follows its `README.md`, then re-renders with their own secrets.
+`uc-hybrid` and `uc-vast` need accounts, so `just env-render` renders each
+against the stand-in connection in its `placeholders.sh`, and its bundle ships
+`env.toml` and leaves out the files Trestle marks sensitive: a reader follows
+its `README.md`, then re-renders with their own secrets. `uc-aistor` runs
+locally but needs a MinIO license, so no script that gates CI uses it.
 
 Readers download the first two as described in
 [Run a local Unity Catalog server](../content/unitycatalog/how-to/011-run-local-server/index.md).

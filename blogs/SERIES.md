@@ -44,8 +44,8 @@ already holds most of a business's context: data, metadata, semantics, and the
 procedures and tools to act on them. Expose it in layers, govern every layer, and
 deliver the slice a task needs. Each post names the layer it serves (1 data, 2
 metadata, 3 semantics, 4 procedures and tools).
-**Cross-links:** layer 1 ↔ the Kernel Inside arc (formats get agent-ready through their
-clients); governed context ↔ Trust for Agents.
+**Cross-links:** layer 1 ↔ the Open Formats for Agents sub-arc (the deep dives the
+opener links out to); governed context ↔ Trust for Agents.
 
 **Posts (in order):**
 1. The agentic context stack — `blogs/agentic-context-stack/` — idea — the opener: the
@@ -121,18 +121,30 @@ and examples that leverage the different UC surfaces to create enhanced experien
 2. BYO-QE - volume based Files API
 3. BYO-QE - query execution + bytes proxy
 
-## Kernel Inside
+## Open Formats for Agents
 
-**Register:** practical integrations with Unity Catalog and query engines
-**Through-line:** The kernel architecture is simplifying how
-Engines integrate with open table formats. Showcase how.
+**Register:** essays and deep dives for engine builders and data engineers, on delta.io
+and openlakehouse.io.
+**Through-line:** the layer-1 sub-arc of The Agentic Context Stack. For data to be
+context, an agent has to read it correctly wherever it runs, and fragmentation breaks
+that. Implement the protocol once (the kernel), leave the bytes to the engine
+(Parquet), and extend the formats for data beyond rows. Each post keeps its own
+audience and links back to `agentic-context-stack` in one closing paragraph; the
+opener links forward to all of them. Replaces the Kernel Inside arc.
 
 **Posts (in order):**
-1. Bytes Proxy and the in-browser wasm query engine
-2. Volumes + Files API.
-3. Parquet is engine territory, and Delta Kernel knows it —
-   `blogs/parquet-is-engine-territory/` — draft — engines own Parquet; kernel
-   keeps it that way
+1. How a Kernel becomes a (AS)Tree — `blogs/kernel-becomes-tree/` — idea — implement
+   the protocol once: the C-shaped API, declarative plans and where they stand, and the
+   Unified Kernel (the same Rust core in the JVM) as the proof.
+2. Parquet is engine territory, and Delta Kernel knows it —
+   `blogs/parquet-is-engine-territory/` — draft — leave the bytes to the engine.
+3. Parquet and open table formats for GenAI workloads — `blogs/parquet-for-genai/` —
+   idea — data beyond rows: the FILE type, efficient column updates, the vector type,
+   Parquet improvements, and the proposed Iceberg secondary indexes.
+
+**Later candidates:** a Unified Kernel hands-on (once it publishes a release
+artifact); the bytes proxy and the in-browser wasm engine
+(`blogs/wasm-lakehouse-preview/`); the Volumes Files API.
 
 ## Chef Casper's Ghost Kitchen
 

@@ -42,9 +42,13 @@ layer, and deliver the slice a task needs, no more.
 | 4. Procedures and tools | How to act | UC functions, MCP (the ontology MCP, the UC server's MCP), agent skills, instructions |
 | Across all layers | The right slice, safely | Read permissions on context, progressive disclosure, task-shaped CLI verbs, search quality |
 
-- Layer 1 carries the formats story: formats become agent-ready mostly through
-  their clients (kernels, catalog-managed commits, engines an agent can embed).
-  That's where our Delta and kernel content belongs.
+- Layer 1 carries the formats story. The opener argues it in a paragraph and
+  links out to the **Open Formats for Agents** deep dives: implement the
+  protocol once (`kernel-becomes-tree`, with declarative plans and the Unified
+  Kernel), leave the bytes to the engine (`parquet-is-engine-territory`), and
+  extend the formats for data beyond rows (`parquet-for-genai`: the FILE type,
+  column updates, vectors, secondary indexes). The deep dives keep their
+  engine-builder audience and link back once.
 - Seams worth a post each: the ontology's snippet generator turns table and
   column comments into snippets (layer 2 into 3), and the ontology is itself an
   MCP (layer 3 into 4).
@@ -93,18 +97,37 @@ works with what, and where's the proof?" from the catalog's MCP.
   - it carries a canonical link to the docs page it recycles;
   - it never ships without a person's approval.
 
-## Calendar
+## Order
 
-| When | Marquee | Pillar · layer |
-|---|---|---|
-| ~2026-12-30 / early Jan | `uc-ontology-agents` on the branch preview, labeled preview; re-pin to 0.9 | Context · 3 |
-| January | `agentic-context-stack` (opener); `uc-functions`; `true-unity-catalog-docs` refreshed to 0.8 | Context |
-| Late January (UC 1.0) | Release set: the ontology stabilized, `uc-authorization` (privileges + external Cedar PDP), Open Sharing if it lands | Both |
-| Late Jan / February | `trusted-lakehouse`: SPIRE and mTLS on Trestle, attribution versus tokens | Trust · 1 |
-| February | `architecture-ontology` (dogfood); `metadata-as-context` | Context · 2–3 |
-| February–March | `one-pdp-three-decisions`; ops pieces on keys, upgrades and signed releases | Trust · 2–4 |
-| March | `agentic-factory` part 1 (decide before you dispatch, PDP-governed work); `luminescent-lakehouse` with its video | Trust · 3 |
-| Rolling | Generated walkthroughs from the factory, once the pipeline runs | Release cadence |
+Ordering, not dates: each post ships when it's ready and its dependencies have
+landed. Only two anchors are external: the ontology announcement (around
+2026-12-30) and the UC 1.0 release (planned for late January 2027).
+
+**The Agentic Context Stack**
+
+1. `uc-ontology-agents`: rides the announcement; preview-labeled, then
+   re-pinned to 0.9.
+2. `agentic-context-stack`: the opener. Links out to every layer's post,
+   including the ones still to come.
+3. `uc-functions` and `true-unity-catalog-docs` (refreshed to 0.8): ready now,
+   in either order.
+4. Layer 1, the Open Formats for Agents sub-arc, in order:
+   `kernel-becomes-tree` → `parquet-is-engine-territory` → `parquet-for-genai`.
+   The tree post waits on the engineering team's sign-off for its Unified
+   Kernel claims.
+5. `metadata-as-context`, then `architecture-ontology` (waits on the emitter).
+6. `well-known-agent-skills`.
+
+**Trust for Agents**
+
+1. `uc-authorization`: with the UC 1.0 release set.
+2. `trusted-lakehouse`: waits on Trestle workload identity and mTLS.
+3. `one-pdp-three-decisions`: waits on the Omnigent ↔ PDP integration.
+4. `agentic-factory` part 1, then `luminescent-lakehouse` with its video.
+5. `agentic-lakehouse`: the finale of both pillars, last.
+
+Ops pieces (keys, upgrades, signed releases) and the generated walkthroughs
+slot in between, as capacity allows.
 
 ## Talk tracks
 
@@ -152,11 +175,13 @@ Track these outside this file. Content only states what's built (CONVENTIONS §6
   Blocks `architecture-ontology`.
 - **Walkthrough task kind in the factory:** blocks the generated walkthroughs.
 - **UC 0.9 / 1.0 tags:** re-pin `uc-ontology` and the ontology docs.
+- **Unified Kernel claims:** validate adoption statements (Spark, other JVM
+  engines) with the engineering team before `kernel-becomes-tree` states them.
 
 ## Parked for Q1
 
 `interoperable-lakehouse`, `portable-lakehouse`, `interactive-lakehouse`,
 `observable-lakehouse` (its lineage-as-context half moves into
-`metadata-as-context`), `kernel-becomes-tree`, `lakekeeper-delta-api`,
-`file-type`, `headless-lakehouse-ui`, `wasm-lakehouse-preview`. Parked means
+`metadata-as-context`), `lakekeeper-delta-api`, `headless-lakehouse-ui`,
+`wasm-lakehouse-preview`. Parked means
 not scheduled, not deleted.

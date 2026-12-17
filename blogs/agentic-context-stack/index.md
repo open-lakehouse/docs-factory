@@ -53,7 +53,11 @@ to the tool the agent calls.
 ## Cross-links
 
 - Trust for Agents: governed context is a policy decision about an identity.
-- Kernel Inside: layer 1's client story.
+- Open Formats for Agents, the layer-1 deep dives this post links out to:
+  `kernel-becomes-tree` (one protocol implementation in every runtime,
+  including the JVM through the Unified Kernel), `parquet-is-engine-territory`
+  (the engine owns the bytes) and `parquet-for-genai` (files, vectors,
+  column updates and indexes for GenAI data).
 
 ## Open questions
 

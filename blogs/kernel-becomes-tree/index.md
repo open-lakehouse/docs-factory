@@ -3,6 +3,8 @@ title: How a Kernel becomes a (AS)Tree
 slug: kernel-becomes-tree
 status: idea
 tags: [delta-lake, delta-kernel, table-formats, rust, datafusion]
+series: Open Formats for Agents
+series_order: 1
 author: Robert Pack
 target: delta
 ---
@@ -50,6 +52,30 @@ solve as one might think.
 
 - Plans + State Machine
 - recent experience: wasm query engine
+
+<!-- OUTLINE UPDATE (2026-12-17). The arc is past -> present -> proof:
+1. Past: the C-shaped kernel API and its spawn-blocking chokepoint (the Good,
+   the Bad, and the Ugly section above).
+2. Present: declarative plans. The kernel describes its work as a plan and the
+   engine executes it with its own operators. "Where the ecosystem stands":
+   merged (behind the declarative-plans flag) are the plan IR and PlanExecutor
+   (delta-kernel-rs#2590, #2613), PlanBasedEngine (#2621), the FFI-backed
+   executor (#2685), the proto wire format (#2629, #2802) with a java_package
+   option (#2817), the fluent PlanBuilder (#2772), and checkpoint-shape
+   resolution through plans (#2779). Open on 2026-12-17: v2 checkpoint writes
+   (#3853, #3930), CRC (#4558), duplicate-file and DV checks (#4513), an SSA
+   variant (#2780). Re-read every item at draft time.
+3. Proof: the Unified Kernel. Java 17 bindings (delta.io.unified) over the
+   kernel's C ABI, imported and open-sourced in delta-kernel-rs#4358
+   (2026-12-05), JMH benchmarks in #4499. It pins the kernel commit it builds
+   (unified-kernel/rust-kernel-revision). The point: a plan IR with a wire
+   format and a stable ABI is what lets a second language host the same
+   kernel. Adoption claims (Spark or other JVM engines) need sign-off from
+   the engineering team before the post states them.
+4. Second example: the wasm query engine (the bullet above).
+Close with one paragraph linking back to agentic-context-stack: one protocol
+implementation in every runtime is what lets an agent read the same table
+correctly wherever it runs. Keep the agent framing to that paragraph. -->
 
 [defrag-reddit]: https://www.reddit.com/r/oddlysatisfying/comments/17zrhy6/disk_defragment_on_old_pc_was_incredibly/
 [delta-protocol]: https://github.com/delta-io/delta/blob/master/PROTOCOL.md

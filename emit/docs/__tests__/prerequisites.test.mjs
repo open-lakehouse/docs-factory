@@ -320,3 +320,18 @@ test("a :::deployment without a resolver is dropped", async () => {
   expect(out).not.toContain(":::deployment");
   expect(out).not.toContain("Download the environment");
 });
+
+test("a :::deployment ends with its stack's diagram, like :::environment", async () => {
+  const resolve = (key) => registryEnvironment(key, HOSTED);
+  const out = await render(raw, DEPLOYED, {
+    environment: null,
+    diataxis: "explanation",
+    resolve,
+    diagram: true,
+  });
+  const diagram = out.indexOf(
+    "```trestle uc\nThe services UC with hosted state runs and how clients reach them\n```",
+  );
+  expect(diagram).toBeGreaterThan(out.indexOf("export UNITY_CATALOG_URL="));
+  expect(diagram).toBeLessThan(out.indexOf("That's all."));
+});

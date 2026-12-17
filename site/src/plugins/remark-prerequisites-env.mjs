@@ -158,16 +158,22 @@ function deploymentList(env) {
   };
 }
 
-/** Replace each `:::deployment{key}` marker under `node`; drop them without `resolve`. */
-function replaceDeployments(node, resolve) {
+/**
+ * Replace each `:::deployment{key}` marker under `node` with the stack's steps, then its
+ * diagram, as `:::environment` places it below the start commands; drop them without
+ * `resolve`.
+ */
+function replaceDeployments(node, resolve, envsDir) {
   if (!node.children) return;
   node.children = node.children.flatMap((child) => {
     if (!isDirective("deployment")(child)) {
-      replaceDeployments(child, resolve);
+      replaceDeployments(child, resolve, envsDir);
       return [child];
     }
     const key = child.attributes?.key;
-    return key && resolve ? [deploymentList(resolve(key))] : [];
+    if (!key || !resolve) return [];
+    const env = resolve(key);
+    return [deploymentList(env), ...diagramNodes(env, envsDir)];
   });
 }
 
@@ -210,7 +216,7 @@ export default function remarkPrerequisitesEnv({
   envsDir = null,
 }) {
   return (tree) => {
-    replaceDeployments(tree, resolve);
+    replaceDeployments(tree, resolve, envsDir);
     const nodesFor = (key) => {
       if (key) {
         if (!resolve) return [];

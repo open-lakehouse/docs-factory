@@ -270,7 +270,8 @@ Diátaxis type wants them:
   download the environment's archive and open bash in its folder, load the
   helpers the steps use, then each of Trestle's steps from the environment's
   `plan.json` with its instructions and the commands its script runs, so the
-  reader sees and can copy them, closing with the `export` lines. Its key must be a generated environment. Don't restate the steps in
+  reader sees and can copy them, closing with the `export` lines, then the
+  stack's diagram. Its key must be a generated environment. Don't restate the steps in
   prose; change the recipe and re-render instead.
 
 - **An explanation** shows no steps, so it gets no box and no start

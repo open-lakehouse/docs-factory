@@ -73,4 +73,7 @@ data-sharing:
   element: openSharingSpec
 formal-methods:
   description: "Model checking, property-based testing and proofs of protocols and code"
+ontology:
+  description: "Governed business context for agents: ontologies, pages, snippets, and knowledge graphs"
+  element: lakehouse.ontology
 # add new tags above this line

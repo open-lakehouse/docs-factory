@@ -56,6 +56,10 @@ model {
   unityCatalogSpec -[governs]-> lakehouse.metricView
   unityCatalogSpec -[governs]-> lakehouse.credential
   unityCatalogSpec -[governs]-> lakehouse.externalLocation
+  // On unitycatalog/unitycatalog@ontology, in no release yet.
+  unityCatalogSpec -[governs]-> lakehouse.ontology {
+    #prototype
+  }
 
   // Its own spec beside the Unity Catalog REST spec, the way the Iceberg REST
   // Catalog sits beside Iceberg: the API catalog-managed Delta tables commit

@@ -96,6 +96,7 @@ model {
     governance.authorization -[appliesTo]-> function "grants access to"
     governance.authorization -[appliesTo]-> mlModel "grants access to"
     governance.authorization -[appliesTo]-> agentSkill "grants access to"
+    governance.authorization -[appliesTo]-> ontology "filters pages, snippets, and links by"
     governance.authorization -[appliesTo]-> credential "grants access to"
     governance.authorization -[appliesTo]-> externalLocation "grants access to"
 

@@ -296,7 +296,8 @@
         "lakehouse.mlModel",
         "lakehouse.agentSkill",
         "lakehouse.credential",
-        "lakehouse.externalLocation"
+        "lakehouse.externalLocation",
+        "lakehouse.ontology"
       ]
     },
     "envoy": {
@@ -420,6 +421,14 @@
       "title": "Observability",
       "description": "Observability is the concern that makes the running platform legible: distributed traces, metrics, and logs emitted by the\nquery engine and services, so operators can reason about latency,\nfailures, and cost.\n\nLike governance and lineage it attaches across the stack rather than\nsitting in the query path."
     },
+    "lakehouse.ontology": {
+      "kind": "asset",
+      "title": "Ontology",
+      "description": "The ontology holds what a business term means, which rule applies, and\nwhere the data behind it lives. Curated pages are the modeled layer and\nsnippets synced from wikis and glossaries are the learned layer; domains\ngroup both, and agents read them over MCP as the calling user.",
+      "links": [
+        "https://github.com/unitycatalog/unitycatalog/blob/6443f5a9c6afbedef025c00716ca90c40af55003/docs/usage/ontology.md"
+      ]
+    },
     "lakehouse.orchestration": {
       "kind": "capability",
       "title": "Orchestration",
@@ -462,7 +471,8 @@
         "lakehouse.mlModel",
         "lakehouse.agentSkill",
         "lakehouse.credential",
-        "lakehouse.externalLocation"
+        "lakehouse.externalLocation",
+        "lakehouse.ontology"
       ]
     },
     "marimo": {
@@ -608,7 +618,8 @@
         "lakehouse.mlModel",
         "lakehouse.agentSkill",
         "lakehouse.credential",
-        "lakehouse.externalLocation"
+        "lakehouse.externalLocation",
+        "lakehouse.ontology"
       ]
     },
     "unityCatalogSpec": {

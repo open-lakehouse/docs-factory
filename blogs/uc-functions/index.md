@@ -3,6 +3,8 @@ title: "Unity Catalog Functions for agents, apps, and engines"
 slug: uc-functions
 status: draft
 tags: [unity-catalog, lakehouse, agents]
+series: The Agentic Context Stack
+series_order: 3
 author: Robert Pack
 target: unitycatalog
 post_type: essay

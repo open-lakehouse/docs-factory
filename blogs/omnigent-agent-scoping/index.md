@@ -3,6 +3,8 @@ title: Whose agent is it anyway?
 slug: omnigent-agent-scoping
 status: draft
 tags: [agents, governance]
+series: Trust for Agents
+series_order: 5
 author: Robert Pack
 target: openlakehouse
 post_type: essay

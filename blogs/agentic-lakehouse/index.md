@@ -3,8 +3,8 @@ title: The Agentic Lakehouse
 slug: agentic-lakehouse
 status: idea
 tags: [lakehouse, agents, governance, observability]
-series: The Composable Lakehouse
-series_order: 9
+series: Trust for Agents
+series_order: 8
 author: Robert Pack
 ---
 

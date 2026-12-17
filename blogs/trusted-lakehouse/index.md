@@ -3,8 +3,8 @@ title: The Trusted Lakehouse
 slug: trusted-lakehouse
 status: idea
 tags: [lakehouse, governance]
-series: The Composable Lakehouse
-series_order: 4
+series: Trust for Agents
+series_order: 3
 author: Robert Pack
 ---
 

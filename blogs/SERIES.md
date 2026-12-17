@@ -15,16 +15,16 @@ landing mid-arc shouldn't be lost — while advancing the arc. Keep each arc's
 through-line here so individual briefs don't drift from it. See
 [`CONVENTIONS.md`](./CONVENTIONS.md) §7.
 
-**Arcs differ by register, not topic.** The two arcs below split by *intent*:
-**Building the Open Lakehouse** is architecture / technology walkthrough (the *why*
-+ how we build it — argues a thesis and walks through the components, uses
-diagrams), **Chef Casper's Ghost Kitchen** is hands-on how-to (the *how* — told
-through one running fictional company). **Topic overlap across the two arcs is
-expected and fine**: the same subject (governance, the store, the WASM engine) can
-be *argued / walked through* in Building and *shown working* in Casper. When a post
-reuses a topic covered in the other arc, **cross-link the counterpart** ("we argued
-the why in X; here we build it") rather than duplicate it. Sort a brief into an arc
-by intent, not by what it's about.
+**Two pillars, then registers.** Since Q1 2027 the thesis-carrying posts sit in two
+pillar arcs, **The Agentic Context Stack** and **Trust for Agents**, which replace
+Building the Open Lakehouse and The Composable Lakehouse (see
+[`STRATEGY-2027Q1.md`](./STRATEGY-2027Q1.md)). Inside a pillar, posts still differ by
+register: an essay argues the layer, a how-to shows it working. **Chef Casper's Ghost
+Kitchen** is the hands-on thread: Casper's is the example business in both pillars.
+**Topic overlap across arcs is expected and fine**: when a post reuses a topic another
+arc covers, **cross-link the counterpart** ("we argued the why in X; here we build it")
+rather than duplicate it. Sort a post into an arc by what it argues, not by what it's
+about.
 
 Entry format:
 
@@ -36,80 +36,78 @@ Entry format:
 2. …
 ```
 
-## Building the Open Lakehouse
+## The Agentic Context Stack
 
-**Register:** architecture / technology walkthrough (the *why* + how we build it).
-**Through-line:** how we build the open lakehouse stack — assembling open-source
-engines and formats with our own custom components and frameworks (Trestle,
-`olai-store`, the query/governance services). **Trust and security are first-class
-threads throughout**, not the sole thesis: governance is argued as a platform-level
-responsibility *and* the pieces that deliver it are walked through as architecture.
-The governance foundation posts anchor the arc; the technology deep-dives (the
-store, the codegen, the services) extend it; the DAIS demos continue the storyline.
-
-**Posts (in order):**
-1. Trust in your Open Lakehouse — `blogs/trust-in-your-open-lakehouse/` —
-   drafting — the foundation: the three governance patterns (credential
-   vending, server-side planning, trusted compute) and why agents force
-   governance to the platform level.
-2. Fine-grained access control is a cross-service contract —
-   `blogs/cross-repo-abac/` — brief — the ABAC deep-dive: how policy travels
-   catalog → query service → neutral engine (author / serve / resolve / enforce),
-   defending the "plug in, don't fork" architecture the foundation post's thesis
-   implies.
-3. _(open — further follow-ons and the DAIS demos; likely the crawl/walk/run to
-   cross-catalog governance and/or the IRC labels proposal.)_
-
-**Candidate future entry (not yet an arc member):** the `olai-store` architecture
-idea (`IDEAS.md`) — a TAO-inspired resource store adjusted for the lakehouse, with
-security handled by default — is a natural fit for the broadened arc: a custom
-component of the stack walked through as architecture, with the security-by-default
-thread running through it. It is the design-side counterpart to the Casper
-golden-path post that *uses* the store; if promoted, cross-link the two rather than
-duplicate.
-
-## The Composable Lakehouse
-
-**Register:** architecture walkthrough backed by a runnable configuration. Each
-post is one Trestle environment selection, the model view it realizes, and one
-thing it lets you do that the previous configuration couldn't.
-**Through-line:** a lakehouse decomposes into capabilities with open interfaces
-between them. Trestle assembles a configuration from roles, and each post adds
-roles to the same stack until it is the full agentic lakehouse, deployed end
-to end. Facts come from `architecture/` (capabilities, concerns, asset kinds)
-and Trestle's `stack-topology` module catalog; the role → capability mapping
-is in `docs/design/trestle-integration.md` §4.
-**Cross-links:** Governed ↔ *Trust in your Open Lakehouse* / *cross-repo-abac*
-(the argument lives there; this arc is the configuration); Trusted ↔ *Trust
-in your Open Lakehouse* §Trusted Compute / the IDEAS attestation entry;
-Interoperable ↔
-`uc-iceberg-rest`; Agentic ↔ the Chef Casper arc.
+**Register:** essays that argue a layer, and how-tos that run it on Casper's.
+**Through-line:** an agent is only as effective as the context it gets. The lakehouse
+already holds most of a business's context: data, metadata, semantics, and the
+procedures and tools to act on them. Expose it in layers, govern every layer, and
+deliver the slice a task needs. Each post names the layer it serves (1 data, 2
+metadata, 3 semantics, 4 procedures and tools).
+**Cross-links:** layer 1 ↔ the Open Formats for Agents sub-arc (the deep dives the
+opener links out to); governed context ↔ Trust for Agents.
 
 **Posts (in order):**
-1. What is a Databrick? — `blogs/what-is-a-databrick/` — idea — the opener:
-   lakehouse + composable data systems, the capability chain, the series map.
-2. The Composable Lakehouse — `blogs/composable-lakehouse/` — idea — catalog +
-   object store + gateway; roles vs. implementations, swapping a brick.
-3. The Governed Lakehouse — `blogs/governed-lakehouse/` — idea — + auth + policy;
-   PDP/PEP placement, credential vending.
-4. The Trusted Lakehouse — `blogs/trusted-lakehouse/` — idea — + workload
-   identity; SPIFFE/SPIRE, mTLS between bricks, no standing secrets.
-5. The Observable Lakehouse — `blogs/observable-lakehouse/` — idea — + tracing +
-   lineage; concerns that span capabilities.
-6. The Interoperable Lakehouse — `blogs/interoperable-lakehouse/` — idea — peer
-   formats, Iceberg REST, many engines on one table.
-7. The Portable Lakehouse — `blogs/portable-lakehouse/` — idea — in-stack vs.
-   hosted providers, deploy targets.
-8. The Interactive Lakehouse — `blogs/interactive-lakehouse/` — idea — notebooks
-   + experiment tracking; AI asset kinds.
-9. The Agentic Lakehouse — `blogs/agentic-lakehouse/` — idea — the finale: agent
-   platform + everything above, deployed A to Z.
-10. The Luminescent Lakehouse — `blogs/luminescent-lakehouse/` — idea — spin-off
-    of 7: a basic lakehouse on one serverless platform (Neon Postgres + object
-    storage + Functions running Rust services as a Node addon).
+1. The agentic context stack — `blogs/agentic-context-stack/` — idea — the opener: the
+   layer map, why each layer needs governing, and why precision beats volume.
+2. One business, one meaning, any agent — `blogs/uc-ontology-agents/` — draft — layer 3:
+   the UC ontology on Casper's, served to an Omnigent agent over MCP.
+3. Unity Catalog Functions for agents, apps, and engines — `blogs/uc-functions/` —
+   draft — layer 4: one governed function as an agent tool.
+4. Metadata is the first context — `blogs/metadata-as-context/` — idea — layer 2:
+   comments, tags, Iceberg REST Catalog labels and lineage, and the snippet generator
+   that turns them into ontology snippets.
+5. Your architecture is an ontology — `blogs/architecture-ontology/` — idea — layer 3,
+   dogfood: our LikeC4 lakehouse model emitted into the UC ontology.
+6. Teach the agent at the front door — `blogs/well-known-agent-skills/` — idea — layer
+   4: skills published at `/.well-known`.
 
-Adjectives for 6–8 are still open; reorder or replace freely, but keep 1–5 and
-the agentic finale as the spine.
+**Prequel (optional):** What is a Databrick? — `blogs/what-is-a-databrick/` — idea —
+composability is why context sources can keep being added; publish only if the opener
+needs the background split out.
+
+## Trust for Agents
+
+**Register:** architecture walkthroughs backed by a runnable stack, plus release posts.
+**Through-line:** one identity layer and one policy engine govern three kinds of
+decision: on data (UC assets), on actions (an agent's tool calls), and on work (what the
+factory runs). A decision is only as good as the identity it acts on, and the supply
+chain earns that identity. Layers: 1 workload identity, 2 policy on assets, 3 policy on
+decisions, 4 earned identity.
+**Cross-links:** governed context ↔ The Agentic Context Stack; the hands-on versions ↔
+Chef Casper.
+
+**Posts (in order):**
+1. Trust in your Open Lakehouse — `blogs/trust-in-your-open-lakehouse/` — draft — the
+   foundation: PEP/PDP/PIP vocabulary, credential vending, trusted compute, and why
+   agents push governance to the platform.
+2. Unity Catalog 0.8: finer privileges, movable ownership, and an external policy
+   engine — `blogs/uc-authorization/` — idea — layer 2, the release post.
+3. The Trusted Lakehouse — `blogs/trusted-lakehouse/` — idea — layer 1: SPIRE and mTLS
+   on Trestle, attribution versus token acquisition.
+4. Fine-grained access control is a cross-service contract — `blogs/cross-repo-abac/` —
+   draft — layer 2 deep-dive: policy travels catalog → query service → engine.
+5. Whose agent is it anyway? — `blogs/omnigent-agent-scoping/` — draft — who an agent
+   acts for, the identity that layer 3 decides on.
+6. One PDP, three decisions — `blogs/one-pdp-three-decisions/` — idea — layer 3: the
+   same Cedar PDP decides UC access, Omnigent tool calls and factory work.
+7. The agentic factory is a distributed system — `blogs/agentic-factory/` — idea — layer
+   3 at scale, and later the checked control plane.
+8. The Agentic Lakehouse — `blogs/agentic-lakehouse/` — idea — the finale of both
+   pillars: one environment, every layer, an agent under policy.
+
+**Candidate entries (in `IDEAS.md`):** credential-less releases and attestation over
+artifact facts (layer 4); encryption keys and KEK rotation, and upgrading UC OSS (the
+production-shaped thread).
+
+## The Composable Lakehouse (retired 2026-12-17)
+
+Retired in favour of the two pillars. Its posts were re-homed: `governed` → Trust layer
+2, `trusted` → Trust layer 1, `agentic` → the finale of both, `what-is-a-databrick` →
+prequel to the context stack, `luminescent-lakehouse` → standalone. Still parked here,
+not scheduled: `composable-lakehouse`, `governed-lakehouse`, `observable-lakehouse`
+(its lineage-as-context half moves into `metadata-as-context`), `interoperable-lakehouse`,
+`portable-lakehouse`, `interactive-lakehouse`.
 
 ## Build on Unity Catalog
 
@@ -123,18 +121,30 @@ and examples that leverage the different UC surfaces to create enhanced experien
 2. BYO-QE - volume based Files API
 3. BYO-QE - query execution + bytes proxy
 
-## Kernel Inside
+## Open Formats for Agents
 
-**Register:** practical integrations with Unity Catalog and query engines
-**Through-line:** The kernel architecture is simplifying how
-Engines integrate with open table formats. Showcase how.
+**Register:** essays and deep dives for engine builders and data engineers, on delta.io
+and openlakehouse.io.
+**Through-line:** the layer-1 sub-arc of The Agentic Context Stack. For data to be
+context, an agent has to read it correctly wherever it runs, and fragmentation breaks
+that. Implement the protocol once (the kernel), leave the bytes to the engine
+(Parquet), and extend the formats for data beyond rows. Each post keeps its own
+audience and links back to `agentic-context-stack` in one closing paragraph; the
+opener links forward to all of them. Replaces the Kernel Inside arc.
 
 **Posts (in order):**
-1. Bytes Proxy and the in-browser wasm query engine
-2. Volumes + Files API.
-3. Parquet is engine territory, and Delta Kernel knows it —
-   `blogs/parquet-is-engine-territory/` — draft — engines own Parquet; kernel
-   keeps it that way
+1. How a Kernel becomes a (AS)Tree — `blogs/kernel-becomes-tree/` — idea — implement
+   the protocol once: the C-shaped API, declarative plans and where they stand, and the
+   Unified Kernel (the same Rust core in the JVM) as the proof.
+2. Parquet is engine territory, and Delta Kernel knows it —
+   `blogs/parquet-is-engine-territory/` — draft — leave the bytes to the engine.
+3. Parquet and open table formats for GenAI workloads — `blogs/parquet-for-genai/` —
+   idea — data beyond rows: the FILE type, efficient column updates, the vector type,
+   Parquet improvements, and the proposed Iceberg secondary indexes.
+
+**Later candidates:** a Unified Kernel hands-on (once it publishes a release
+artifact); the bytes proxy and the in-browser wasm engine
+(`blogs/wasm-lakehouse-preview/`); the Volumes Files API.
 
 ## Chef Casper's Ghost Kitchen
 

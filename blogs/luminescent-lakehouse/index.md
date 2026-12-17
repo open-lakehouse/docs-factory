@@ -3,8 +3,6 @@ title: The Luminescent Lakehouse
 slug: luminescent-lakehouse
 status: idea
 tags: [lakehouse, rust, datafusion, unity-catalog]
-series: The Composable Lakehouse
-series_order: 10
 author: Robert Pack
 ---
 

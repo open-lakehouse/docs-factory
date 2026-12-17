@@ -3,6 +3,8 @@ title: "Unity Catalog 0.8: finer privileges, movable ownership, and an external 
 slug: uc-authorization
 status: idea
 tags: [unity-catalog, governance]
+series: Trust for Agents
+series_order: 2
 author: Robert Pack
 post_type: deep-dive
 audience: Platform engineers running OSS Unity Catalog who know GRANT and the catalog hierarchy, and want to know what 0.8 changes about who may do what.

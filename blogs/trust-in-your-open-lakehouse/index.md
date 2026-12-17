@@ -3,8 +3,8 @@ title: Trust in your Open Lakehouse
 slug: trust-in-your-open-lakehouse
 status: draft
 tags: [governance, lakehouse, agents, unity-catalog, delta-lake, data-lineage]
-series: Building the Open Lakehouse
-series_order: 2
+series: Trust for Agents
+series_order: 1
 author: Robert Pack
 target: openlakehouse
 ---

@@ -3,8 +3,8 @@ title: Parquet is engine territory, and Delta Kernel knows it
 slug: parquet-is-engine-territory
 status: draft
 tags: [file-formats, delta-kernel, datafusion, delta-lake, rust]
-series: Kernel Inside
-series_order: 3
+series: Open Formats for Agents
+series_order: 2
 author: Robert Pack
 target: delta
 post_type: essay
@@ -26,11 +26,12 @@ engine. Delta Kernel deliberately hands Parquet to the engine, so when
 DataFusion gains something like Bloom filter folding or content-defined
 chunking, delta-rs can pick it up without any change to the Delta table format.
 
-*Where this fits:* this is the third post in **Kernel Inside**, a series on how
-the kernel architecture is simplifying the way engines integrate with open
-table formats. It stands on its own; the earlier posts cover the bytes proxy
-and the Volumes Files API.
-<!-- TODO: link posts 1 and 2 once they have slugs in blogs/SERIES.md. -->
+*Where this fits:* this is the second post in **Open Formats for Agents**, a
+series on how open table formats become a substrate any engine, and any agent,
+can read. It stands on its own; the first post,
+[How a Kernel becomes a (AS)Tree](../kernel-becomes-tree/), covers why the
+kernel exists.
+<!-- TODO: link post 3 (parquet-for-genai) once it has a title. -->
 
 :::tldr
 - Modern Parquet readers prune with page indexes and Bloom filters, push
@@ -310,9 +311,8 @@ The fragmentation argument, why every engine re-implementing the protocol is
 the real cost, is in
 [How a Kernel becomes a (AS)Tree](../kernel-becomes-tree/), so I won't repeat
 it here.
-<!-- TODO: kernel-becomes-tree is status: idea and not in this series. Check
-the link target and the title before publish, and decide if it joins Kernel
-Inside. -->
+<!-- TODO: kernel-becomes-tree is status: idea. Check the link target and the
+title before publish. -->
 
 ## DataFusion's reader doing the kernel's work
 
@@ -407,7 +407,7 @@ CDC through DataFusion's writer and watch
 [delta-rs#4590](https://github.com/delta-io/delta-rs/pull/4590) for the Delta
 side.
 
-<!-- TODO: prev/next links within Kernel Inside (post 2: Volumes + Files API;
+<!-- TODO: prev/next links within Open Formats for Agents (post 2: Volumes + Files API;
 no post 4 yet). -->
 <!-- TODO: once the session-config question is settled (is ignoring
 execution.parquet on writes a gap?), the CTA may become "set it on the

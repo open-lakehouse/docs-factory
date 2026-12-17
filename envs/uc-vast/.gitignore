@@ -1,5 +1,2 @@
 .data/
-.env
 secrets.env
-modules/*/.env/
-modules/*/secrets/

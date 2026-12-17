@@ -4,16 +4,16 @@
   "state": "planned",
   "generator": {
     "name": "trestle",
-    "version": "0.0.50",
-    "revision": "bd74891c34283d02efa32ed6dc03cfd14eb8acdb"
+    "version": "0.0.51",
+    "revision": "4d09fc41687517d6068d55f518f16ddeae7ad6d9"
   },
   "catalog": {
-    "baseline": "olai-stack-topology@0.0.36",
+    "baseline": "olai-stack-topology@0.0.37",
     "manifests": [],
     "digest": "sha256:be7b5fbf3a36232ca8951aa3d06adf48706fdb8dff4a89eff80f9e9d9263308e"
   },
   "recipe": {
-    "digest": "sha256:c58b216a4725586f62edd72312bc881fdaa5cc493e4129cb1bbb0f799b37becb"
+    "digest": "sha256:7c8cb5b72001b228a830a963413953c0f03703ec5fcb121787a7eae46c8671bc"
   },
   "context": {
     "env_name": "uc-docs",
@@ -26,7 +26,8 @@
     "dedicated_listener_port_base": 9100,
     "provider_preference": {},
     "data_root": "./.data",
-    "local_secrets": "inline"
+    "local_secrets": "inline",
+    "instructions": "standalone"
   },
   "graph": {
     "nodes": [

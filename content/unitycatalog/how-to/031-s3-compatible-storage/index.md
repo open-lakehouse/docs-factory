@@ -87,8 +87,7 @@ A VAST cluster serves S3 at a virtual IP pool of the tenant that owns the
 bucket. Unity Catalog and PostgreSQL run on this machine, and the setup creates
 the `lake` bucket on the cluster with an S3 user's key pair. Export the
 cluster's `VAST_S3_ENDPOINT`, `VAST_S3_ACCESS_KEY_ID`,
-`VAST_S3_SECRET_ACCESS_KEY`, and `VAST_S3_ROLE_ARN` before the bucket step.
-Only that step reads them, so the stack starts without rendering again:
+`VAST_S3_SECRET_ACCESS_KEY`, and `VAST_S3_ROLE_ARN` before the bucket step:
 
 :::deployment{key="uc-vast/compose.yaml"}
 :::

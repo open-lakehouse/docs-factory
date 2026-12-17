@@ -2,7 +2,7 @@
   "format": "docs-factory-trestle-context",
   "version": 1,
   "catalog": {
-    "baseline": "olai-stack-topology@0.0.36",
+    "baseline": "olai-stack-topology@0.0.37",
     "digest": "sha256:be7b5fbf3a36232ca8951aa3d06adf48706fdb8dff4a89eff80f9e9d9263308e"
   },
   "modules": {

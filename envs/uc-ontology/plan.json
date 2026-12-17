@@ -5,7 +5,7 @@
   "generator": {
     "name": "trestle",
     "version": "0.0.50",
-    "revision": "bd74891c34283d02efa32ed6dc03cfd14eb8acdb"
+    "revision": "0727bd1ae871981ecb9933d3c383493a3c5cd829"
   },
   "catalog": {
     "baseline": "olai-stack-topology@0.0.36",
@@ -13,7 +13,7 @@
     "digest": "sha256:be7b5fbf3a36232ca8951aa3d06adf48706fdb8dff4a89eff80f9e9d9263308e"
   },
   "recipe": {
-    "digest": "sha256:fae377714a2899c5fcbaa6c29fbc97b61c7a6e4c4418cb43810f0a0ccc0eac76"
+    "digest": "sha256:dda77855ed0bbe92e1c7a0c3a32f307641337b4982f207800404aae49e2bd7cb"
   },
   "context": {
     "env_name": "uc-docs",
@@ -28,7 +28,8 @@
     "dedicated_listener_port_base": 9100,
     "provider_preference": {},
     "data_root": "./.data",
-    "local_secrets": "inline"
+    "local_secrets": "inline",
+    "instructions": "standalone"
   },
   "graph": {
     "nodes": [
@@ -640,7 +641,7 @@
       "phase": "configure",
       "id": "local-credentials",
       "title": "Set the services' own credentials",
-      "instructions": "The services the stack runs use these credentials. Unless `secrets.env` sets them, they are fixed development values, the same in every environment.\n\n| Credential | Name in `secrets.env` |\n| --- | --- |\n| Postgres superuser password | `LOCAL_POSTGRES_PASSWORD` |\n| RustFS root access key | `LOCAL_RUSTFS_ACCESS_KEY` |\n| RustFS root secret key | `LOCAL_RUSTFS_SECRET_KEY` |\n\nTo replace them with random ones, add them to `secrets.env` and render again. Rendering writes each value into every file that uses it (`.env`, `modules/*/.env/`, `modules/*/secrets/`):\n\n```bash\ncat >> secrets.env <<EOF\nLOCAL_POSTGRES_PASSWORD=$(openssl rand -hex 32)\nLOCAL_RUSTFS_ACCESS_KEY=$(openssl rand -hex 10)\nLOCAL_RUSTFS_SECRET_KEY=$(openssl rand -hex 20)\nEOF\ntrestle env render .\n```\n\nDo this before the first start. Services keep the credentials they first started with in their persisted data (under the data root, `.data/` by default), so a later change also needs that data removed, or the credential changed inside the service."
+      "instructions": "The services the stack runs use these credentials, fixed development values that are the same in every environment:\n\n- Postgres superuser password\n- RustFS root access key\n- RustFS root secret key\n\nTo use your own, change a value in every file that holds it (`.env`, `modules/*/.env/`, `modules/*/secrets/`); `grep -rlF '<current value>' .` lists them.\n\nDo this before the first start. Services keep the credentials they first started with in their persisted data (under the data root, `.data/` by default), so a later change also needs that data removed, or the credential changed inside the service."
     },
     {
       "order": 2,

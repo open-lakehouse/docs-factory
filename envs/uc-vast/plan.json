@@ -5,7 +5,7 @@
   "generator": {
     "name": "trestle",
     "version": "0.0.50",
-    "revision": "bd74891c34283d02efa32ed6dc03cfd14eb8acdb"
+    "revision": "0727bd1ae871981ecb9933d3c383493a3c5cd829"
   },
   "catalog": {
     "baseline": "olai-stack-topology@0.0.36",
@@ -13,7 +13,7 @@
     "digest": "sha256:be7b5fbf3a36232ca8951aa3d06adf48706fdb8dff4a89eff80f9e9d9263308e"
   },
   "recipe": {
-    "digest": "sha256:b46713b6a36c770052d26ff7d460ead3a82dd816d2be11265191a840279129a1"
+    "digest": "sha256:d5e3bffb7d84a177ed176fe9a7fd28b128c20026b5df6e210bb64a8cd4c2ed05"
   },
   "context": {
     "env_name": "uc-vast",
@@ -25,7 +25,9 @@
     "dedicated_listener_ports": [],
     "dedicated_listener_port_base": 9100,
     "provider_preference": {},
-    "data_root": "./.data"
+    "data_root": "./.data",
+    "local_secrets": "inline",
+    "instructions": "standalone"
   },
   "graph": {
     "nodes": [
@@ -294,7 +296,7 @@
     },
     {
       "path": ".env",
-      "sensitive": true
+      "sensitive": false
     },
     {
       "path": ".gitignore",
@@ -326,11 +328,11 @@
     },
     {
       "path": "modules/postgres/.env/db.env",
-      "sensitive": true
+      "sensitive": false
     },
     {
       "path": "modules/postgres/secrets/postgres_password",
-      "sensitive": true
+      "sensitive": false
     },
     {
       "path": "modules/unity-catalog-oss/compose.yaml",
@@ -338,11 +340,11 @@
     },
     {
       "path": "modules/unity-catalog-oss/secrets/server.properties",
-      "sensitive": true
+      "sensitive": false
     },
     {
       "path": "modules/unity-catalog-oss/secrets/hibernate.properties",
-      "sensitive": true
+      "sensitive": false
     },
     {
       "path": "deploy/vast-buckets.sh",
@@ -366,21 +368,21 @@
       "module": "unity-catalog-oss",
       "id": "credential-key",
       "title": "Set Unity Catalog's credential encryption key",
-      "instructions": "Unity Catalog seals the secrets of the storage credentials it stores (an S3-compatible store's\nkeys) with a key read from `UC_SERVER_CREDENTIAL_ENCRYPTION_KEY` in the environment of the\nprocess that starts the stack. Compose passes it through to the server, and it is never written\ninto this directory. When the server registers an S3-compatible store, the stack doesn't start\nwithout it. The key is 32 random bytes, base64. Generate one once and keep it: secrets sealed\nunder one can't be read with another.\n\n```sh\nexport UC_SERVER_CREDENTIAL_ENCRYPTION_KEY=\"$(openssl rand -base64 32)\"\n```\n\n`trestle up` generates one the first time and keeps it in this machine's keychain. To set your\nown (`<target>` is the workspace or environment, as for any `trestle var set`):\n`openssl rand -base64 32 | trestle var set <target> --secret UC_SERVER_CREDENTIAL_ENCRYPTION_KEY`."
+      "instructions": "Unity Catalog seals the secrets of the storage credentials it stores (an S3-compatible store's\nkeys) with a key read from `UC_SERVER_CREDENTIAL_ENCRYPTION_KEY` in the environment of the\nprocess that starts the stack. Compose passes it through to the server, and it is never written\ninto this directory. When the server registers an S3-compatible store, the stack doesn't start\nwithout it. The key is 32 random bytes, base64. Generate one once and keep it: secrets sealed\nunder one can't be read with another.\n\n```sh\nexport UC_SERVER_CREDENTIAL_ENCRYPTION_KEY=\"$(openssl rand -base64 32)\"\n```"
     },
     {
       "order": 3,
       "phase": "configure",
       "id": "secrets",
       "title": "Supply the hosted resources' secrets",
-      "instructions": "The hosted resources read `VAST_S3_ACCESS_KEY_ID`, `VAST_S3_ENDPOINT`, `VAST_S3_ROLE_ARN`, `VAST_S3_SECRET_ACCESS_KEY`. Set them in `secrets.env` beside `env.toml` (git-ignored; the scripts above save what they create there) or export them, then render again so the stack picks them up:\n\n```bash\ntrestle env render .\n```"
+      "instructions": "The hosted resources read `VAST_S3_ACCESS_KEY_ID`, `VAST_S3_ENDPOINT`, `VAST_S3_ROLE_ARN`, `VAST_S3_SECRET_ACCESS_KEY`. Set them in `secrets.env` beside `env.toml` (git-ignored; the scripts above save what they create there) or export them. Every step's script reads them from there when it runs, and no other file holds them, so nothing needs rendering again."
     },
     {
       "order": 4,
       "phase": "configure",
       "id": "local-credentials",
       "title": "Set the services' own credentials",
-      "instructions": "The services the stack runs use these credentials. Unless `secrets.env` sets them, they are fixed development values, the same in every environment.\n\n| Credential | Name in `secrets.env` |\n| --- | --- |\n| Postgres superuser password | `LOCAL_POSTGRES_PASSWORD` |\n\nTo replace them with random ones, add them to `secrets.env` and render again. Rendering writes each value into every file that uses it (`.env`, `modules/*/.env/`, `modules/*/secrets/`, all git-ignored):\n\n```bash\ncat >> secrets.env <<EOF\nLOCAL_POSTGRES_PASSWORD=$(openssl rand -hex 32)\nEOF\ntrestle env render .\n```\n\nDo this before the first start. Services keep the credentials they first started with in their persisted data (under the data root, `.data/` by default), so a later change also needs that data removed, or the credential changed inside the service."
+      "instructions": "The services the stack runs use these credentials, fixed development values that are the same in every environment:\n\n- Postgres superuser password\n\nTo use your own, change a value in every file that holds it (`.env`, `modules/*/.env/`, `modules/*/secrets/`); `grep -rlF '<current value>' .` lists them.\n\nDo this before the first start. Services keep the credentials they first started with in their persisted data (under the data root, `.data/` by default), so a later change also needs that data removed, or the credential changed inside the service."
     },
     {
       "order": 5,

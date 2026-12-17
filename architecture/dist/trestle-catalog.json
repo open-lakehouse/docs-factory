@@ -4,7 +4,7 @@
   "generator": {
     "name": "trestle",
     "version": "0.0.50",
-    "revision": "bd74891c34283d02efa32ed6dc03cfd14eb8acdb"
+    "revision": "0727bd1ae871981ecb9933d3c383493a3c5cd829"
   },
   "catalog": {
     "baseline": "olai-stack-topology@0.0.36",

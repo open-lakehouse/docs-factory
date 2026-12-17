@@ -36,6 +36,8 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { fromMarkdown } from "mdast-util-from-markdown";
+import { gfmFromMarkdown } from "mdast-util-gfm";
+import { gfm } from "micromark-extension-gfm";
 import { composeParts, deploymentSteps } from "../content-core/environment.mjs";
 import { ENV_SNAPSHOT, markerNode } from "./lib/trestle-ref.mjs";
 
@@ -133,7 +135,11 @@ function stepBlocks(markdown) {
       return child;
     });
   };
-  const root = fromMarkdown(markdown);
+  // Trestle's step instructions hold GFM tables (a stack's own credentials).
+  const root = fromMarkdown(markdown, {
+    extensions: [gfm()],
+    mdastExtensions: [gfmFromMarkdown()],
+  });
   unlink(root);
   return root.children;
 }

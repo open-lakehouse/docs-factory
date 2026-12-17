@@ -79,7 +79,7 @@ views {
       deltaSpec, icebergSpec, parquetSpec, s3Spec, azureBlobSpec, gcsSpec,
       deltaRs, pyIceberg, icebergRust, deltaSpark, icebergSparkRuntime, duckdbDelta, duckdbIceberg,
       objectStore, obstore,
-      rustfs, amazonS3, azurite, azureBlobStorage, neonObjectStorage
+      rustfs, minioAistor, amazonS3, vastDataStore, azurite, azureBlobStorage, neonObjectStorage
     autoLayout LeftRight
   }
 

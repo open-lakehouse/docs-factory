@@ -4,13 +4,13 @@
   "state": "planned",
   "generator": {
     "name": "trestle",
-    "version": "0.0.49",
-    "revision": "f3a1aee2426a53359ee1b3af41408784f2800abd"
+    "version": "0.0.50",
+    "revision": "bd74891c34283d02efa32ed6dc03cfd14eb8acdb"
   },
   "catalog": {
-    "baseline": "olai-stack-topology@0.0.35",
+    "baseline": "olai-stack-topology@0.0.36",
     "manifests": [],
-    "digest": "sha256:d6b644f7fb3a9bb3669185f1b2256cb97e1e38db96d2255de63b3eadda8ed2ef"
+    "digest": "sha256:be7b5fbf3a36232ca8951aa3d06adf48706fdb8dff4a89eff80f9e9d9263308e"
   },
   "recipe": {
     "digest": "sha256:c3b84cae6ffbc12886aeb81b8a8c4c3fd0efaef1c94f9b8fc96bfb832442b549"

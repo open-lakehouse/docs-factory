@@ -88,6 +88,24 @@ model {
   neonObjectStorage -[implements]-> s3Spec
   neonObjectStorage -[realizes]-> lakehouse.objectStorage
 
+  minioAistor = implementation "MinIO AIStor" {
+    #infra
+
+    description "MinIO's maintained, licensed S3-compatible object store with its own STS; a free license covers a single node."
+    link https://www.min.io/product/aistor
+  }
+  minioAistor -[implements]-> s3Spec
+  minioAistor -[realizes]-> lakehouse.objectStorage
+
+  vastDataStore = implementation "VAST DataStore" {
+    #infra
+
+    description "The S3-compatible object store of a VAST Data cluster, reached at a tenant's virtual IP, with an STS that answers over HTTPS."
+    link https://www.vastdata.com
+  }
+  vastDataStore -[implements]-> s3Spec
+  vastDataStore -[realizes]-> lakehouse.objectStorage
+
   lakebase = implementation "Lakebase" {
     #infra
 

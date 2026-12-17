@@ -272,7 +272,8 @@ const HOSTED = {
           phase: "provision",
           id: "legacy",
           title: "Run a script from an older plan",
-          instructions: "No commands in the plan.",
+          instructions:
+            "No commands in the plan.\n\n| Credential | Name |\n| --- | --- |\n| Postgres password | `LOCAL_POSTGRES_PASSWORD` |",
           script: "deploy/old.sh",
         },
         {
@@ -307,6 +308,7 @@ test("a :::deployment renders the download, the helpers, then each step's comman
   expect(at("aws s3api create-bucket --bucket unity")).toBeGreaterThan(at("3. **Create"));
   expect(out).not.toContain("bash deploy/s3.sh");
   expect(at("bash deploy/old.sh")).toBeGreaterThan(at("4. **Run a script"));
+  expect(out).toMatch(/^ {3}\| Postgres password +\| `LOCAL_POSTGRES_PASSWORD` \|$/m);
   expect(at("5. **Start the stack**")).toBeGreaterThan(at("bash deploy/old.sh"));
   expect(out).toContain("`LAYOUT.md` lists every address.");
   expect(at("export UNITY_CATALOG_URL=")).toBeGreaterThan(at("5. **Start the stack**"));

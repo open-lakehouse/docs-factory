@@ -4,7 +4,7 @@ slug: one-pdp-three-decisions
 status: idea
 tags: [governance, agents, unity-catalog, rust]
 series: Trust for Agents
-series_order: 6
+series_order: 7
 author: Robert Pack
 target: openlakehouse
 post_type: deep-dive
@@ -20,7 +20,8 @@ confidential data, no external tools" becomes writable and checkable.
 ## The three decisions
 
 1. **Data.** UC 0.8's OPA authorizer calls breakwater's Cedar PDP through its
-   OPA-compatible route. See `uc-authorization`.
+   OPA-compatible route. See `uc-authorization` for the 0.8 contract and
+   `catalog-pdp-patterns` for the patterns.
 2. **Actions.** Omnigent asks the PDP before a tool call. A session fact store
    records what the session has read, so policies can depend on it.
 3. **Work.** The agentic factory authorizes plan approval and dispatch through

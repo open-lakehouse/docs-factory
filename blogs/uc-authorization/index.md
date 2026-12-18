@@ -6,6 +6,7 @@ tags: [unity-catalog, governance]
 series: Trust for Agents
 series_order: 2
 author: Robert Pack
+target: [unitycatalog, openlakehouse]
 post_type: deep-dive
 audience: Platform engineers running OSS Unity Catalog who know GRANT and the catalog hierarchy, and want to know what 0.8 changes about who may do what.
 summary: Unity Catalog 0.8 adds BROWSE, MANAGE and three more privileges, ownership transfer, audit records, and an OPA hook that moves access decisions out.
@@ -17,7 +18,8 @@ _Fact collection, not a post yet. Each fact is tagged **[read]** (read in
 unitycatalog code or docs at the release tag
 [`v0.8.0`](https://github.com/unitycatalog/unitycatalog/tree/v0.8.0), not
 run), **[not in 0.8]** (an open draft, or merged on main after the tag), or
-**[to test]** (needs a spike). The angle and outline are in `brief.md`._
+**[to test]** (needs a spike). The angle and outline are in `brief.md`. The Cedar PDP facts moved to
+[`catalog-pdp-patterns`](../catalog-pdp-patterns/index.md)._
 
 ## New privileges
 
@@ -194,38 +196,6 @@ run), **[not in 0.8]** (an open draft, or merged on main after the tag), or
 - **[read]** In practice, the open seam is the **wire contract**. Any HTTP
   service that accepts the input document and answers `result.allow` can stand
   in for OPA.
-
-## Bring your own PDP: our Cedar PDP
-
-- **[read]** Our PDP is breakwater's `olai-pdp`, deployed as the `authz` Neon
-  Function in luminescent-lakehouse (`crates/authz-neon`). It speaks
-  `olai_auth::wire`: `POST /v1/authorize` and `/v1/authorize/batch` with
-  `principal` / `action` / `resource` entity refs plus caller-supplied Cedar
-  entities. It requires a caller `Authorization: Bearer` secret
-  (`AUTHZ_TOKEN_<NAME>`).
-- **[read]** Three mismatches with UC's OPA authorizer:
-  - **Request format:** OPA's input document versus `/v1/authorize`.
-  - **Caller authentication:** UC sends no credentials, and none are allowed
-    in the URL.
-  - **Granularity:** UC asks one privilege on one securable, identified by UUID
-    and local name. mangrove's `UnityCatalog` Cedar namespace has one action
-    per *API operation*, keyed by full name.
-- **[read]** Where they line up:
-  - UC sends the parents, so an adapter can build the Cedar entities and the
-    full name.
-  - The PDP's loader already supplies `privileges` / `inherited_privileges`
-    and group memberships from its own `authz` store, which fills UC's
-    missing-groups gap.
-  - A policy for Java UC is simpler than mangrove's, because UC has already
-    reduced the operation to privileges.
-- **[to test]** Paths:
-  1. an OPA-compatible route on `olai-pdp`;
-  2. a sidecar adapter;
-  3. upstream UC: configurable headers on the decision call, or a neutral HTTP
-     or AuthZEN authorizer.
-
-  Plus principal mapping: match UC's `email` or `external_id` against the
-  PDP's `Lakehouse::User`.
 
 ## Also in 0.8
 

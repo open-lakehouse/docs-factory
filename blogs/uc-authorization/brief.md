@@ -3,7 +3,10 @@ title: "Unity Catalog 0.8: finer privileges, movable ownership, and an external 
 slug: uc-authorization
 status: idea
 tags: [unity-catalog, governance]
+series: Trust for Agents
+series_order: 2
 author: Robert Pack
+target: [unitycatalog, openlakehouse]
 post_type: deep-dive
 audience: Platform engineers running OSS Unity Catalog who know GRANT and the catalog hierarchy, and want to know what 0.8 changes about who may do what.
 summary: Unity Catalog 0.8 adds BROWSE, MANAGE and three more privileges, ownership transfer, audit records, and an OPA hook that moves access decisions out.
@@ -13,18 +16,20 @@ summary: Unity Catalog 0.8 adds BROWSE, MANAGE and three more privileges, owners
 Scaffolded 2026-11-27 from a sweep of unitycatalog/unitycatalog main since 0.7
 branched (894d1aeb, 2026-10-05). Re-pinned 2026-12-15 to the release tag
 v0.8.0 (9b024ca1, 2026-12-10, on branch-0.8); every fact was re-read there.
-The facts are collected in index.md; the angle and outline get settled in
-dedicated sessions. Companion posts: unity-catalog-storage (the storage half of
+The facts are collected in index.md. Narrative settled 2026-12-18 (#448):
+this is the UC 0.8 release post, about UC Java at v0.8.0 only. It needs no
+Rust server and doesn't present our Cedar PDP; patterns A–D and the Cedar
+PDP live in the companion post catalog-pdp-patterns. Companion posts: unity-catalog-storage (the storage half of
 0.8) and uc-open-sharing.
 -->
 
 ## 1. Hook / thesis
 
-Working thesis, to be settled: 0.8 is the release where OSS Unity Catalog's
-access model becomes something you can run, not just demo. It has
-Databricks-shaped privileges, ownership that can move, and an audit trail. It
-also lets you take the access decision out of the server entirely and give it
-to a policy engine you already run.
+0.8 is the release where OSS Unity Catalog's access model becomes something you
+can run in production: privileges checked against object types, strict checks
+by default, ownership that moves, and an audit trail. It also lets the access
+decision leave the server, over a small HTTP contract that any policy engine
+can answer.
 
 ## 2. Audience
 
@@ -35,13 +40,15 @@ migration, or how the OPA hook works.
 
 ## 3. Tone / voice
 
-First person and opinionated. The stance to test: an external decision point is
-the right direction, but 0.8's seam is only half open:
+First person and opinionated. The stance: an external decision point is the
+right direction, but 0.8's seam is only half open:
 - the provider is a closed `casbin|opa` switch;
 - grants keep going to UC's tables even when OPA decides;
-- 0.8 ships no groups; identity is on the 0.9 roadmap (#2327, open).
+- the decision call carries no groups, no credentials and no request context.
 
-Say so plainly; don't oversell.
+Say so plainly; don't oversell. Vendor-neutral: OPA is the engine UC ships an
+example for; any engine that answers the contract can decide. Our own stack
+appears only as the one-line pointer to `catalog-pdp-patterns`.
 
 ## 4. Key takeaways (draft)
 
@@ -53,26 +60,43 @@ Say so plainly; don't oversell.
 - Ownership transfer works through `PATCH owner` on every securable.
 - Audit records: credentials issued, permission changes, cleanup queued, through
   a pluggable `AuditSink`.
-- Token hygiene: logout revokes tokens, and the admin token is no longer
-  written to `etc/conf/token.txt` (use `bin/uc-admin-token`).
-- OPA mode: UC asks an external engine about each privilege over a small
-  HTTP/JSON contract. Any engine that speaks it can decide. Our Cedar PDP is
-  the test case (open).
+- OPA mode: UC asks an external engine about each leaf privilege over a small
+  HTTP/JSON contract, fails closed, and keeps writing grants the engine never
+  sees.
 
-## 5. Outline (placeholder; refine in a dedicated session)
+## 5. Outline
 
-1. **What 0.8 changes about access.** The answer-first summary.
+1. **What 0.8 changes about access.** The answer-first summary and TL;DR.
+   Rests on the whole of index.md.
 2. **The new privileges and what each unlocks** `[table]`. BROWSE discovery,
-   MANAGE delegation, READ METADATA, WRITE VOLUME.
-3. **Stricter by default.** The `strict-privilege-checks` migration, and what
-   breaks for existing grants and clients.
-4. **Ownership and audit.** Transfer semantics, audit records and sinks.
-5. **Taking the decision out of the server** `[code]`. The OPA contract: input
-   document, `result.allow`, fail-closed. What stays in UC.
-6. **Bring your own PDP?** The Cedar experiment. Depends on the open questions
-   in §10.
-7. **What's still missing.** 0.8 has no groups and no service principals; the
-   SCIM groups and external-IdP work are drafts aimed at 0.9.
+   MANAGE delegation, READ METADATA, WRITE VOLUME, CREATE MODEL VERSION. Rests
+   on auth.md ("Valid privilege grants", "MANAGE", "Discover objects with
+   BROWSE") and #2091, #2084–#2088, #2014. Links E03 for the object-type table
+   instead of restating it.
+3. **Stricter by default.** `strict-privilege-checks`, what breaks for existing
+   grants and clients, and table-credential rules. Rests on #2014–#2018, #2023.
+4. **Ownership and audit.** Transfer semantics, the cache-reload caveat and
+   `policy-refresh`, audit records and sinks. Rests on #2149, #2121, #2028–#2030
+   and configuration.md "Audit records". Links E11 "Who decides access, and the
+   record of it" (`explanation/deployment-patterns`).
+5. **Taking the decision out of the server** `[code]`. The input document,
+   `result.allow`, one request per leaf privilege, fail-closed 503, what stays
+   in UC, grants under OPA, SCIM's metastore `OWNER` check. Rests on
+   `OpaInputBuilder`, `OpaAuthorizer`, `opa-example.rego` and auth.md "OPA
+   authorization"; the code sample is a recorded input and the matching rego
+   rule (see §9).
+6. **The seam is the wire.** The closed `casbin|opa` enum and the generic
+   `UnityCatalogAuthorizer` interface versus the open contract: any HTTP
+   service that answers `result.allow` can decide. One closing line points to
+   `catalog-pdp-patterns` for where else the decision can live. Rests on
+   `ServerProperties.java`, `UnityCatalogServer.java` (`initializeAuthorizer`).
+7. **Token hygiene, briefly.** Logout revokes tokens, no admin token file,
+   RS512, the signing key file, CSRF. Rests on #1781, #2082, #2081, #2389,
+   #2392, #1994.
+8. **What's still missing.** No groups and no service principals (SCIM groups
+   and the external-IdP work are drafts aimed at 0.9, #2327); no bearer or
+   context on the decision call; grants the engine ignores. Rests on "Not in
+   0.8" in index.md. Mention no upstream ask until #451 has validated it.
 
 ## 6. Source material
 
@@ -109,20 +133,18 @@ All `unitycatalog` pointers are at the tag `v0.8.0`:
     drafts); #2386 (main only, `d33abfb7`, merged 2026-12-07); #2201 (draft).
 - Roadmap: unitycatalog/unitycatalog#2327 (open) now plans 0.9 as
   "Interoperability and identity".
-- Cedar PDP (the BYO-PDP experiment):
-  - `breakwater · docs/pdp.md, crates/pdp/src/http.rs`: `olai-pdp`.
-  - `trestle · crates/olai-auth/src/authz/wire.rs`: the wire API.
-  - `mangrove · crates/server/cedar/UnityCatalog.cedarschema`: the operation-level UC namespace.
-  - `luminescent-lakehouse · crates/authz-neon`: the deployed PDP and its policies.
-
 *Prior art (ours):*
 - `blogs/trust-in-your-open-lakehouse/`: governance patterns.
 - `blogs/cross-repo-abac/`: policy across services.
-- `blogs/governed-lakehouse/` (idea): decision and enforcement points across
-  the stack.
+- `blogs/catalog-pdp-patterns/` (idea): the companion. Patterns A–D on UC,
+  with our Cedar PDP as the demonstration engine. This post links it once, in
+  §6.
 
-This post is the UC-0.8-specific, product-level piece. Link to those posts for
-the architecture argument.
+This post is the UC-0.8-specific, product-level piece. Link the companion for
+the architecture argument. Docs to link, not restate: E03
+`explanation/003-uc-basics` (privilege table, MANAGE, BROWSE) and E11
+`explanation/005-deployment-patterns` ("Who decides access", whose TODO
+links this post once it's published).
 
 ## 7. Call to action
 
@@ -132,14 +154,20 @@ example policy.
 
 ## 8. Publishing target / format
 
-`unitycatalog` (primary). Possibly cross-post to `openlakehouse` if the Cedar
-section lands. Time it with the 0.8 release, next to the storage post.
+`[unitycatalog, openlakehouse]`, with unitycatalog.io as the primary and the
+openlakehouse.io copy canonical to it, like the storage post. The strategy
+(`STRATEGY-2027Q1.md`) ships it with the UC 1.0 release set. If 1.0 is tagged
+before this post is ready, re-pin, or add a short "what changes in 1.0" note.
 
 ## 9. Verification / accuracy notes
 
 - Every claim in index.md is read from code or docs at `v0.8.0`, not run.
-  Run the OPA example (`opa run` + `etc/conf/opa-example.rego`) on a 0.8
-  server before publishing.
+  Verify §5 by hand before drafting it: a 0.8 server with
+  `server.authorization=enable`, `provider=opa` and a decision URL pointing at
+  `opa run --server` with `etc/conf/opa-example.rego`. Record one input that
+  gets an allow and one that gets a deny, and keep the transcript under
+  `snippets/` with a `Verified:` header. No Trestle environment turns
+  authorization on yet (#449), so this is a hand check, not a docs script.
 - The strict-checks flag is documented as temporary; re-check it at each
   release.
 - Groups: resolved for 0.8. None of #2208–#2210 is in the tag, so the post says
@@ -155,16 +183,8 @@ section lands. Time it with the 0.8 release, next to the storage post.
 
 ## 10. Open questions / risks
 
-- **Cedar PDP integration path.** Options:
-  - an OPA-compatible route on `olai-pdp` (breakwater);
-  - a sidecar adapter;
-  - an upstream UC change (request headers on the decision call, or a neutral
-    HTTP/AuthZEN authorizer).
-
-  Decide in a dedicated session, and check that the principal maps onto UC's
-  (UUID, email, `external_id`).
 - **Grants under OPA.** UC's grant API writes native records that OPA ignores.
-  How do we tell readers where grants live?
-- Do our Trestle environments need an OPA (or PDP) module to make the post
-  runnable? This ties to the Trestle 0.8 environment work.
+  The post says so plainly in §5 and in §8; it doesn't recommend a sync.
+- **UC 1.0 timing** (see §8).
+- **Strict-checks flag** is temporary; if 1.0 removes it, §3 changes.
 - Disclosure: Databricks-authored post about Databricks-originated OSS.

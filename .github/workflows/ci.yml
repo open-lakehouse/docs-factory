@@ -282,10 +282,11 @@ jobs:
         with:
           github_token: ${{ github.token }}
       - name: Lint protos
-        run: cd proto && buf lint
+        run: cd proto && buf lint && cd vendor && buf lint
       - name: Verify generated code is up to date
         run: |
           cd proto && buf generate
+          (cd vendor && buf generate)
           gen="../site/src/gen ../server/src/gen ../tools/review-feedback/src/gen"
           if ! git diff --quiet -- $gen; then
             echo "::error::Generated code is stale. Run 'just buf-gen' and commit the result."

@@ -1,7 +1,9 @@
 # Agent access to review feedback
 
 > **Status:** phase 1 shipped (local agents, including local Omnigent sessions).
-> Hosted runs are designed below but not built.
+> A second backend, olai-sigint's review preview, is built and opt-in
+> ([Backends](#backends-neon-and-olai-sigint)). Hosted runs are designed below
+> but not built.
 
 ## Context
 
@@ -198,6 +200,52 @@ only, independent of thread resolution:
   quote left its section is marked applied when the section reads like the edit
   landed: the replacement next to the quote's prefix or suffix, or, for a
   deletion, the two joined. Misses are left for a reviewer.
+
+## Backends: Neon and olai-sigint
+
+Review state is moving into olai-sigint (lakehouse-data
+`docs/proposals/review.md`). Until the cutover the Neon review app stays the
+record and the default, and olai-sigint is a preview. `backend` (`--backend`,
+`DOCS_REVIEW_BACKEND`, or the stored config) picks one. Both return the same
+threads, statuses and requests, so the tools, their output and the skill don't
+change (`src/backend.ts`).
+
+On sigint there are no `dfr_` tokens; the Apps proxy names the caller:
+
+| Who | How | sigint sees |
+| --- | --- | --- |
+| A person running the tool | `databricks auth token --profile <p>` (U2M, the CLI refreshes it; nothing is stored here) | the person; every write sends `as_agent`, so a reviewer replies with an agent's rights only |
+| A factory session | the UC HTTP connection `sigint_review_<target>` through the workspace's external-function API, with the sandbox's `DEFAULT` profile | the factory App's service principal, an agent |
+| CI (`check-ready`) | `DOCS_REVIEW_SIGINT_TOKEN`, a federated token minted from GitHub OIDC | the docs-factory PR principal, a reader |
+
+The Apps proxy refuses a sandbox's own credential, which is why the factory
+goes through the connection. Its OAuth secret stays in Unity Catalog. A CLI
+login carries `all-apis`, which covers sigint's user-authorization scopes, and
+the proxy forwards it, so sigint reads the person's groups. Set it up with
+`just feedback login --backend sigint --sigint-url <app url> --profile <p>`,
+which fails unless sigint lets the person reply (docs-reviewers or
+docs-maintainers).
+
+The calls are plain Connect JSON over `fetch` (`src/sigint/transport.ts`),
+typed by olai-sigint's `review.proto`, vendored in `proto/vendor/` and
+refreshed with `just sigint-proto`. Responses decode with unknown fields
+ignored, so a field sigint adds doesn't break an older tool. Each sigint thread
+is turned into the Neon shape before `locate` sees it, so locating has one
+implementation:
+
+- a thread's id is sigint's UUIDv7, not its first comment's, and `show`/`reply`
+  also take a comment id;
+- sigint's page has no bucket; `ListContent` supplies it, with the title;
+- a code range's path is the bundle's `sources/<repo path>`;
+- the authored commit and section fingerprints come from one `GetVersion` per
+  page with threads, and only when there's a checkout to locate in;
+- status asks `GetReviewState` page by page, 8 at a time, because sigint has no
+  list of every page's state.
+
+What an agent can't do on sigint, and the tool says so: mark a content request
+done (that's a reviewer's there; the agent reports what to tell them), and read
+model or planned-slot threads (sigint's pages are the bundle's docs and blog
+posts).
 
 ## Wiring
 

@@ -44,33 +44,42 @@ const STATE: Record<number, PageStatus["state"]> = {
   [ReviewState.RELEASED]: "released",
 };
 
-function nextStep(d: DraftSummary): string | undefined {
-  if (d.reviewState === ReviewState.APPROVED) {
-    return d.openCommentCount > 0
-      ? `approved; address the ${d.openCommentCount} open thread(s), then set \`status: ready\``
+/** What both backends know of a page's review, for `next` and the filters. */
+export interface ReviewSummary {
+  state: PageStatus["state"];
+  openComments: number;
+  readyWithoutApproval: boolean;
+}
+
+export function nextStep(s: ReviewSummary): string | undefined {
+  if (s.state === "approved") {
+    return s.openComments > 0
+      ? `approved; address the ${s.openComments} open thread(s), then set \`status: ready\``
       : "approved; set `status: ready` in the frontmatter to release it";
   }
-  if (d.readyWithoutApproval) return "released without an approval; ask a reviewer to approve";
-  if (d.reviewState === ReviewState.CHANGES_REQUESTED)
-    return "changes requested; see list_feedback";
+  if (s.readyWithoutApproval) return "released without an approval; ask a reviewer to approve";
+  if (s.state === "changes-requested") return "changes requested; see list_feedback";
   return undefined;
 }
 
-function matches(d: DraftSummary, filter: PageStatusFilter): boolean {
+export function matchesFilter(s: ReviewSummary, filter: PageStatusFilter): boolean {
   switch (filter) {
     case "awaiting-ready":
-      return d.reviewState === ReviewState.APPROVED;
+      return s.state === "approved";
     case "unapproved-ready":
-      return d.readyWithoutApproval;
+      return s.readyWithoutApproval;
     case "in-review":
-      return (
-        d.reviewState === ReviewState.NEEDS_REVIEW ||
-        d.reviewState === ReviewState.CHANGES_REQUESTED
-      );
+      return s.state === "needs-review" || s.state === "changes-requested";
     case "all":
       return true;
   }
 }
+
+const summaryOf = (d: DraftSummary): ReviewSummary => ({
+  state: STATE[d.reviewState] ?? "none",
+  openComments: d.openCommentCount,
+  readyWithoutApproval: d.readyWithoutApproval,
+});
 
 export function toPageStatus(d: DraftSummary & { ref: ContentRef }, repoRoot?: string): PageStatus {
   return {
@@ -78,11 +87,11 @@ export function toPageStatus(d: DraftSummary & { ref: ContentRef }, repoRoot?: s
     page: pageKey(d.ref),
     title: d.title,
     status: d.frontmatterStatus || "draft",
-    state: STATE[d.reviewState] ?? "none",
+    state: summaryOf(d).state,
     approvers: d.approvals.map((a) => a.approverLogin ?? a.approverUserId),
     pendingRequired: d.pendingRequiredLogins,
     openComments: d.openCommentCount,
-    next: nextStep(d),
+    next: nextStep(summaryOf(d)),
     path: repoRoot ? sourcePathForRef(repoRoot, d.ref) : undefined,
   };
 }
@@ -104,7 +113,7 @@ export async function listStatus(
     .filter((d): d is DraftSummary & { ref: ContentRef } => !!d.ref)
     .filter((d) => !opts.project || d.ref.project === opts.project)
     .filter((d) => !opts.slug || d.ref.slug === opts.slug)
-    .filter((d) => matches(d, opts.filter ?? "awaiting-ready"))
+    .filter((d) => matchesFilter(summaryOf(d), opts.filter ?? "awaiting-ready"))
     .map((d) => toPageStatus(d, opts.repoRoot));
 }
 

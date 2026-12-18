@@ -1,0 +1,7 @@
+# olai-sigint's protos, vendored for tools/review-feedback's sigint backend.
+# Refresh with `just sigint-proto <ref>` from a lakehouse-data checkout at
+# ../lakehouse-intel; never edit the copies by hand.
+repository: open-lakehouse/lakehouse-data
+commit: 7d139ec19fee1c479e695fcbcaf7acc8e0dc2b4e
+files:
+  - app/proto/olai/sigint/v1/review.proto -> olai/sigint/v1/review.proto

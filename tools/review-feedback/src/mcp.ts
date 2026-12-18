@@ -2,24 +2,17 @@
 // stdio MCP server over the review-feedback core. Started from the checkout by
 // the agent harness (.mcp.json), so `locate` maps threads onto the files the
 // agent is editing. Deliberately no resolve tool: resolving is the reviewer's
-// call, and tokens can't resolve anyway.
+// call, and neither backend lets an agent resolve anyway.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { describeError, type ReviewClient, reviewClient } from "./client.js";
-import { ConfigError, resolveConfig } from "./config.js";
-import {
-  type FeedbackThread,
-  getThread,
-  listFeedback,
-  markSuggestionApplied,
-  reply,
-} from "./feedback.js";
+import { type Backend, backend } from "./backend.js";
+import { describeError } from "./client.js";
+import { ConfigError } from "./config.js";
+import type { FeedbackThread } from "./feedback.js";
 import { formatRequests, formatStatuses, formatThread, formatThreads } from "./format.js";
 import type { ContentRef } from "./gen/docs_factory/review/v1/messages_pb.js";
 import { repoRoot } from "./repo.js";
-import { completeRequest, listRequests } from "./requests.js";
-import { listStatus } from "./status.js";
 
 const root = repoRoot();
 
@@ -31,12 +24,15 @@ function remember(threads: FeedbackThread[]) {
 
 // Config is resolved per call, not at startup: a user who runs
 // `review-feedback login` mid-session fixes the server without a restart.
-function client(): ReviewClient {
-  const config = resolveConfig();
-  if (!config.token) {
-    throw new ConfigError("no access token; run `review-feedback login` in a terminal");
+function client(): Backend {
+  try {
+    return backend();
+  } catch (e) {
+    if (e instanceof ConfigError && e.message.startsWith("no access token")) {
+      throw new ConfigError("no access token; run `review-feedback login` in a terminal");
+    }
+    throw e;
   }
-  return reviewClient(config);
 }
 
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
@@ -57,7 +53,8 @@ server.registerTool(
   {
     title: "List review feedback",
     description:
-      "List review threads from the docs-factory review site, grouped by page, each mapped " +
+      "List review threads from the docs-factory review app (or olai-sigint's preview, when " +
+      "configured), grouped by page, each mapped " +
       "to a file and line range in this checkout. By default returns only `open` threads " +
       "(a reviewer is waiting); `awaiting` returns threads where an agent already replied " +
       "and the reviewer hasn't responded yet. Threads on the estate model (area `model`) " +
@@ -83,7 +80,7 @@ server.registerTool(
   },
   ({ excerpt, ...opts }) =>
     run(async () => {
-      const threads = await listFeedback(client(), { ...opts, repoRoot: root });
+      const threads = await client().listFeedback({ ...opts, repoRoot: root });
       remember(threads);
       return formatThreads(threads, { excerpt });
     }),
@@ -104,7 +101,7 @@ server.registerTool(
   },
   ({ thread_id }) =>
     run(async () => {
-      const t = await getThread(client(), thread_id, {
+      const t = await client().getThread(thread_id, {
         repoRoot: root,
         page: pageOf.get(thread_id),
       });
@@ -119,8 +116,8 @@ server.registerTool(
   {
     title: "Reply to a review thread",
     description:
-      "Post a reply on a review thread as the token's owner. The reply is marked as written by " +
-      "an agent. Reply only after the fix is pushed, and include the PR link or commit sha. " +
+      "Post a reply on a review thread as the signed-in user or the factory's principal. The " +
+      "reply is marked as written by an agent. Reply only after the fix is pushed, and include the PR link or commit sha. " +
       "If you won't make the change, explain why. This never resolves the thread; the " +
       "reviewer does that. When the thread carries a suggestion you applied, set " +
       "`suggestion_applied` so the reviewer sees it marked applied.",
@@ -136,13 +133,13 @@ server.registerTool(
   ({ thread_id, body, suggestion_applied }) =>
     run(async () => {
       const c = client();
-      const t = await getThread(c, thread_id, { repoRoot: root, page: pageOf.get(thread_id) });
+      const t = await c.getThread(thread_id, { repoRoot: root, page: pageOf.get(thread_id) });
       if (!t) return `No thread ${thread_id} (or no access to it).`;
       if (suggestion_applied && !t.suggestion) {
         return `Thread ${t.id} has no suggestion to mark applied; nothing posted.`;
       }
-      const posted = await reply(c, t, body);
-      if (suggestion_applied) await markSuggestionApplied(c, t.id);
+      const posted = await c.reply(t, body);
+      if (suggestion_applied) await c.markSuggestionApplied(t);
       const marked = suggestion_applied ? " and marked its suggestion applied" : "";
       return `Replied on ${t.page} thread ${t.id} (comment ${posted?.id ?? "?"})${marked}.`;
     }),
@@ -169,8 +166,7 @@ server.registerTool(
     },
     annotations: { readOnlyHint: true },
   },
-  (opts) =>
-    run(async () => formatStatuses(await listStatus(client(), { ...opts, repoRoot: root }))),
+  (opts) => run(async () => formatStatuses(await client().listStatus({ ...opts, repoRoot: root }))),
 );
 
 server.registerTool(
@@ -193,7 +189,7 @@ server.registerTool(
     },
     annotations: { readOnlyHint: true },
   },
-  (opts) => run(async () => formatRequests(await listRequests(client(), opts))),
+  (opts) => run(async () => formatRequests(await client().listRequests(opts))),
 );
 
 server.registerTool(
@@ -202,7 +198,8 @@ server.registerTool(
     title: "Complete a content request",
     description:
       "Mark an accepted content request done once its planned slot (or journey) is in a PR. " +
-      "Needs a token with the `requests:write` scope.",
+      "Needs a token with the `requests:write` scope. On olai-sigint only a reviewer marks it " +
+      "done; there this returns what to tell them.",
     inputSchema: {
       request_id: z.string().describe("Request id from list_content_requests."),
       planned_id: z
@@ -214,7 +211,7 @@ server.registerTool(
   },
   ({ request_id, planned_id, pr_url }) =>
     run(async () => {
-      const r = await completeRequest(client(), request_id, planned_id, pr_url);
+      const r = await client().completeRequest(request_id, planned_id, pr_url);
       return `Marked request ${request_id} done as ${r?.plannedId ?? planned_id}.`;
     }),
 );

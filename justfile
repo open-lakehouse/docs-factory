@@ -106,10 +106,23 @@ _emit-deps:
 # hooks) and server/src/gen (message/service types). Uses buf remote plugins.
 buf-gen:
     cd proto && buf generate
+    cd proto/vendor && buf generate
+
+# Re-vendor olai-sigint's review.proto from a lakehouse-data checkout at `ref`
+# (default: its main), record the commit in proto/vendor/SOURCE, and regenerate.
+sigint-proto ref="origin/main" checkout="../lakehouse-intel":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    sha=$(git -C {{checkout}} rev-parse --verify "{{ref}}^{commit}")
+    git -C {{checkout}} show "$sha:app/proto/olai/sigint/v1/review.proto" > proto/vendor/olai/sigint/v1/review.proto
+    sed -i.bak "s/^commit: .*/commit: $sha/" proto/vendor/SOURCE && rm proto/vendor/SOURCE.bak
+    just buf-gen
+    echo "vendored review.proto at $sha"
 
 # Lint + breaking-change check the review protos (CI gate).
 buf-check:
     cd proto && buf lint
+    cd proto/vendor && buf lint
 
 # Strip internal npm-proxy URLs from every committed bun.lock (host-agnostic;
 # empty resolution = default registry). Run before opening a PR; the pre-commit

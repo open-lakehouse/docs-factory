@@ -23,7 +23,8 @@ deployed end to end from one environment definition.
 - Tools via MCP, and governed function calls through the catalog.
 - End to end: one environment definition brings up catalog, storage, gateway,
   auth, policy, tracing, lineage, engines, notebooks, tracking, and agents.
-  Recap the series as the diff that each post added.
+  Recap the series as the diff that each post added, and close on the four
+  Cs: context, control, choice and cost in one running stack.
 
 ## Trestle configuration
 

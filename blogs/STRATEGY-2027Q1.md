@@ -23,12 +23,47 @@ January, after the UC 1.0 release._
   and 1.0 is planned to stabilize it in late January 2027. The `uc-ontology`
   environment, E15 and the post brief exist.
 
+## The message: context, control, choice, cost
+
+_Added 2026-12-18._ The four Cs are the message we use internally and
+externally, and the frame the pillars sit under:
+
+- **Context** is what makes an agent useful. It bridges the gap between a
+  model's general intelligence and a business's actual work: its data, its
+  definitions, its procedures. It is the lead C, and pillar 1.
+- **Control** is what makes context safe to hand over: who an agent acts for,
+  what it may read, which tools it may call, what work it may run. Pillar 2.
+- **Choice** is the freedom to use any model provider. It lets the
+  architecture evolve as new models appear, and lets each task get the model
+  that fits it.
+- **Cost** is what makes it run at scale: route a simple task to a cheap
+  model, give a task or an agent a budget, and attribute every call to the
+  user, agent and task behind it.
+
+Context only pays off when the other three hold. The open lakehouse meets all
+four through the same planes: Unity Catalog is the governance foundation (with
+the ontology now joining the context layer), the external policy engine
+extends one policy model across data, tool calls and factory work, and the
+model gateway delivers choice and cost. On Databricks that gateway is Unity
+Gateway; in the open stack it's MLflow's AI Gateway, which our environments
+already run.
+
+Choice and cost are each one thread, carried by the gateway, rather than full
+pillars. Control supplies the identity that budgets and attribution act on.
+
+**Naming rule:** a post on unitycatalog.io or delta.io names the open
+component (MLflow AI Gateway) and keeps vendor-neutral. A post that targets
+Databricks readers can name Unity Gateway as the managed equivalent. Every
+post claims only what the pinned gateway does in a tested environment.
+
 ## Two pillars
 
-Q1 content hangs on two pillars. Release walkthroughs keep the cadence and feed
-both. Each marquee post states which pillar and layer it serves.
+Q1 content hangs on two pillars: context, and control (trust). The choice and
+cost thread runs beside them. Release walkthroughs keep the cadence and feed
+all of them. Each marquee post states which pillar and layer it serves, and
+which of the four Cs it carries.
 
-### Pillar 1: the agentic context stack
+### Pillar 1: the agentic context stack (context)
 
 **Thesis:** an agent is only as effective as the context it gets. The lakehouse
 already holds most of a business's context. Expose it in layers, govern every
@@ -53,7 +88,7 @@ layer, and deliver the slice a task needs, no more.
   column comments into snippets (layer 2 into 3), and the ontology is itself an
   MCP (layer 3 into 4).
 
-### Pillar 2: trust for agents, from the catalog to the factory
+### Pillar 2: trust for agents, from the catalog to the factory (control)
 
 **Thesis:** one identity layer and one policy engine govern three kinds of
 decision: on **data** (UC assets), on **actions** (an agent's tool calls in
@@ -75,6 +110,27 @@ deep-dive talk.
 **Where the pillars meet:** reading an ontology page, installing a skill and
 calling a function are each a policy decision about an identity. Governed
 context is the bridge, and the context-stack opener says so.
+
+### Choice and cost: the model gateway
+
+**Thesis:** an agent shouldn't be welded to one model. Put a gateway between
+agents and providers, and choosing a model becomes configuration: switch
+providers as better models ship, route each task to the cheapest model that
+handles it, cap what a task or an agent may spend, and see every call's cost
+against the identity that made it.
+
+| What we show | Through | Build status (verify at draft time) |
+|---|---|---|
+| Any provider behind one endpoint | MLflow AI Gateway in `uc-mlflow`; Omnigent's models via MLflow's gateway or a Databricks workspace (`uc-ontology`) | Environments built |
+| The right model for the task | Gateway routes per task kind or complexity; Omnigent model selection | Check what the pinned MLflow and Omnigent support |
+| Budgets per task or agent | Gateway limits, keyed on the caller's identity | Check MLflow's limits; identity follows Trust layer 1 |
+| Cost attribution | Usage per user, agent and task, from traces | MLflow tracing built; attribution follows Trust layer 1 |
+
+- A budget is a policy over an identity, so this thread leans on Trust: the
+  workload identity from `trusted-lakehouse` is what makes per-agent budgets
+  and attribution honest.
+- Context lowers cost too: an agent that gets the precise slice spends fewer
+  tokens and fewer retries than one that's handed everything.
 
 ### The example business
 
@@ -107,8 +163,10 @@ landed. Only two anchors are external: the ontology announcement (around
 
 1. `uc-ontology-agents`: rides the announcement; preview-labeled, then
    re-pinned to 0.9.
-2. `agentic-context-stack`: the opener. Links out to every layer's post,
-   including the ones still to come.
+2. `agentic-context-stack`: the opener, and the first post to state the four
+   Cs. It argues context and names control, choice and cost as what context
+   needs to pay off. Links out to every layer's post, including the ones still
+   to come, and to the trust and gateway posts.
 3. `uc-functions` and `true-unity-catalog-docs` (refreshed to 0.8): ready now,
    in either order.
 4. Layer 1, the Open Formats for Agents sub-arc, in order:
@@ -125,12 +183,24 @@ landed. Only two anchors are external: the ontology announcement (around
 2. `trusted-lakehouse`: waits on Trestle workload identity and mTLS.
 3. `one-pdp-three-decisions`: waits on the Omnigent ↔ PDP integration.
 4. `agentic-factory` part 1, then `luminescent-lakehouse` with its video.
-5. `agentic-lakehouse`: the finale of both pillars, last.
+5. `agentic-lakehouse`: the finale of both pillars and all four Cs, last.
+
+**Choice and cost**
+
+1. `right-model-right-task`: any provider behind the gateway, per-task routing
+   and budgets on Casper's agents. Can ship after the opener on what the gateway
+   does today. Per-agent budgets and attribution wait on Trestle workload
+   identity; until then, the post keys them on the task or the API key.
 
 Ops pieces (keys, upgrades, signed releases) and the generated walkthroughs
 slot in between, as capacity allows.
 
 ## Talk tracks
+
+**Keynote framing: the four Cs on an open lakehouse.** Context makes the agent
+useful; control, choice and cost make it safe and affordable. One slide per C,
+each pointing at the tested stack that shows it. The talks below are the deep
+versions.
 
 1. **The agentic context stack on an open lakehouse.** The layer map, Casper's
    agent going from guessing to citing, the architecture-ontology demo.
@@ -159,6 +229,7 @@ cut into shorts. Every one runs from a Trestle environment we already test.
 | The agentic factory runs a plan | luminescent factory | Plan approval; the gate |
 | Docs that test themselves (fence → script → CI → compat table) | `unitycatalog` | A failing claim flips a cell |
 | UC 0.8 privileges and ownership transfer | `uc-local` | MANAGE in a minute |
+| Same agent, three models, one budget | `uc-mlflow` + Omnigent | Swap the provider, keep the agent; the budget stops a runaway task |
 
 ## Build work content waits on
 
@@ -176,6 +247,11 @@ Track these outside this file. Content only states what's built (CONVENTIONS §6
   Blocks `architecture-ontology`.
 - **Walkthrough task kind in the factory:** blocks the generated walkthroughs.
 - **UC 0.9 / 1.0 tags:** re-pin `uc-ontology` and the ontology docs.
+- **Gateway capabilities at the pinned MLflow:** which routing, fallback,
+  rate-limit and budget features MLflow's AI Gateway has, and whether Omnigent
+  picks a model per task. Settles the scope of `right-model-right-task`. The
+  model has no capability for the gateway yet (it appears only as a deployment
+  service); add one when the post is drafted.
 - **Unified Kernel claims:** validate adoption statements (Spark, other JVM
   engines) with the engineering team before `kernel-becomes-tree` states them.
 

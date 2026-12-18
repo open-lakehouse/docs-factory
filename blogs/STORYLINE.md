@@ -163,6 +163,15 @@ for agents. Two pillars carry it:
   than bare tokens) and one policy engine (the Cedar PDP) govern decisions on
   data, on an agent's actions, and on the work the agentic factory runs.
 
+**The four Cs** (_added 2026-12-18_) are the message over both pillars:
+**context** (pillar 1) makes an agent useful to a business, and it only pays
+off with **control** (pillar 2), **choice** of model provider, and managed
+**cost**. Choice and cost run through the model gateway: MLflow's AI Gateway in
+the open stack, Unity Gateway on Databricks. It switches providers as models
+ship, routes each task to the model that fits it, and holds budgets. Unity
+Catalog stays the governance foundation under all four. See
+[`STRATEGY-2027Q1.md`](./STRATEGY-2027Q1.md#the-message-context-control-choice-cost).
+
 Pieces of the estate that arrived since July:
 
 - **Luminescent Lakehouse:** the Neon Functions host (Rust services as Node

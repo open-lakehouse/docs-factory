@@ -19,6 +19,15 @@ them. Each of those is a layer an agent can reach through an open interface.
 Each needs governing, because context is data. And precision matters more than
 volume: the agent should get the slice a task needs, no more.
 
+**Framing: the four Cs.** Open with why context is the C that matters most.
+It closes the gap between a model's general intelligence and a business's
+actual tasks. Then name the other three as the conditions for it to pay off:
+**control** over what agents read and do, **choice** of model provider, and
+managed **cost**. One paragraph each, linking out: control to Trust for Agents,
+choice and cost to `right-model-right-task`. The rest of the post stays on
+context. The cost link is also a context argument, since a precise slice costs
+fewer tokens than everything.
+
 ## The layers
 
 1. **Data.** Tables in open formats, read through embeddable engines and SQL
@@ -53,6 +62,8 @@ to the tool the agent calls.
 ## Cross-links
 
 - Trust for Agents: governed context is a policy decision about an identity.
+- Choice and Cost: `right-model-right-task` (any provider, per-task models,
+  budgets).
 - Open Formats for Agents, the layer-1 deep dives this post links out to:
   `kernel-becomes-tree` (one protocol implementation in every runtime,
   including the JVM through the Unified Kernel), `parquet-is-engine-territory`

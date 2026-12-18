@@ -4,7 +4,7 @@ slug: cross-repo-abac
 status: draft
 tags: [governance, unity-catalog, datafusion, lakehouse, rust]
 series: Trust for Agents
-series_order: 4
+series_order: 5
 author: Robert Pack
 target: openlakehouse
 ---

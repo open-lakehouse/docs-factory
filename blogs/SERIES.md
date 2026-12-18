@@ -82,18 +82,22 @@ Chef Casper.
    foundation: PEP/PDP/PIP vocabulary, credential vending, trusted compute, and why
    agents push governance to the platform.
 2. Unity Catalog 0.8: finer privileges, movable ownership, and an external policy
-   engine — `blogs/uc-authorization/` — idea — layer 2, the release post.
-3. The Trusted Lakehouse — `blogs/trusted-lakehouse/` — idea — layer 1: SPIRE and mTLS
+   engine — `blogs/uc-authorization/` — idea — layer 2, the release post: UC 0.8
+   only, vendor-neutral.
+3. Who decides? Four places to put the access decision behind Unity Catalog —
+   `blogs/catalog-pdp-patterns/` — idea — layer 2, the architecture companion:
+   patterns A–D on UC, with our Cedar PDP as the demonstration engine.
+4. The Trusted Lakehouse — `blogs/trusted-lakehouse/` — idea — layer 1: SPIRE and mTLS
    on Trestle, attribution versus token acquisition.
-4. Fine-grained access control is a cross-service contract — `blogs/cross-repo-abac/` —
+5. Fine-grained access control is a cross-service contract — `blogs/cross-repo-abac/` —
    draft — layer 2 deep-dive: policy travels catalog → query service → engine.
-5. Whose agent is it anyway? — `blogs/omnigent-agent-scoping/` — draft — who an agent
+6. Whose agent is it anyway? — `blogs/omnigent-agent-scoping/` — draft — who an agent
    acts for, the identity that layer 3 decides on.
-6. One PDP, three decisions — `blogs/one-pdp-three-decisions/` — idea — layer 3: the
+7. One PDP, three decisions — `blogs/one-pdp-three-decisions/` — idea — layer 3: the
    same Cedar PDP decides UC access, Omnigent tool calls and factory work.
-7. The agentic factory is a distributed system — `blogs/agentic-factory/` — idea — layer
+8. The agentic factory is a distributed system — `blogs/agentic-factory/` — idea — layer
    3 at scale, and later the checked control plane.
-8. The Agentic Lakehouse — `blogs/agentic-lakehouse/` — idea — the finale of both
+9. The Agentic Lakehouse — `blogs/agentic-lakehouse/` — idea — the finale of both
    pillars: one environment, every layer, an agent under policy.
 
 **Candidate entries (in `IDEAS.md`):** credential-less releases and attestation over
@@ -105,7 +109,8 @@ production-shaped thread).
 Retired in favour of the two pillars. Its posts were re-homed: `governed` → Trust layer
 2, `trusted` → Trust layer 1, `agentic` → the finale of both, `what-is-a-databrick` →
 prequel to the context stack, `luminescent-lakehouse` → standalone. Still parked here,
-not scheduled: `composable-lakehouse`, `governed-lakehouse`, `observable-lakehouse`
+not scheduled: `composable-lakehouse`, `governed-lakehouse` (its decision and
+enforcement-point half became `catalog-pdp-patterns`), `observable-lakehouse`
 (its lineage-as-context half moves into `metadata-as-context`), `interoperable-lakehouse`,
 `portable-lakehouse`, `interactive-lakehouse`.
 

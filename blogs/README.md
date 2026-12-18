@@ -32,19 +32,20 @@ blogs/
 | Unity Catalog storage | [`unity-catalog-storage/`](./unity-catalog-storage/) | — | unity-catalog, governance, lakehouse | draft | unitycatalog |
 | The UC Delta API | [`unity-catalog-delta-api/`](./unity-catalog-delta-api/) | — | unity-catalog, delta-lake, iceberg, lakehouse | draft | unitycatalog |
 | One catalog, both formats, any engine | [`uc-iceberg-rest/`](./uc-iceberg-rest/) | — | unity-catalog, iceberg, apache-spark, table-formats | draft | unitycatalog |
-| Unity Catalog 0.8: finer privileges, movable ownership, and an external policy engine | [`uc-authorization/`](./uc-authorization/) | Trust for Agents (2) | unity-catalog, governance | idea | — |
+| Unity Catalog 0.8: finer privileges, movable ownership, and an external policy engine | [`uc-authorization/`](./uc-authorization/) | Trust for Agents (2) | unity-catalog, governance | idea | unitycatalog, openlakehouse |
+| Who decides? Four places to put the access decision behind Unity Catalog | [`catalog-pdp-patterns/`](./catalog-pdp-patterns/) | Trust for Agents (3) | unity-catalog, governance | idea | unitycatalog, openlakehouse |
 | Open Sharing: share what Unity Catalog governs | [`uc-open-sharing/`](./uc-open-sharing/) | — | unity-catalog, data-sharing, governance, delta-lake | idea | — |
 | Unity Catalog Functions for agents, apps, and engines | [`uc-functions/`](./uc-functions/) | The Agentic Context Stack (3) | unity-catalog, lakehouse, agents | draft | unitycatalog |
 | One business, one meaning, any agent | [`uc-ontology-agents/`](./uc-ontology-agents/) | The Agentic Context Stack (2) | unity-catalog, agents, ontology | draft | unitycatalog, openlakehouse |
 | Trust but Verify: Building the New Unity Catalog Documentation | [`true-unity-catalog-docs/`](./true-unity-catalog-docs/) | — | unity-catalog, delta-lake, lakehouse | draft | unitycatalog |
-| Whose agent is it anyway? | [`omnigent-agent-scoping/`](./omnigent-agent-scoping/) | Trust for Agents (5) | agents, governance | draft | openlakehouse |
+| Whose agent is it anyway? | [`omnigent-agent-scoping/`](./omnigent-agent-scoping/) | Trust for Agents (6) | agents, governance | draft | openlakehouse |
 | Parquet is engine territory, and Delta Kernel knows it | [`parquet-is-engine-territory/`](./parquet-is-engine-territory/) | Open Formats for Agents (2) | file-formats, delta-kernel, datafusion, delta-lake, rust | draft | delta |
 | How a Kernel becomes a (AS)Tree | [`kernel-becomes-tree/`](./kernel-becomes-tree/) | Open Formats for Agents (1) | delta-lake, delta-kernel, table-formats, rust, datafusion | idea | delta |
 | Parquet and open table formats for GenAI workloads | [`parquet-for-genai/`](./parquet-for-genai/) | Open Formats for Agents (3) | file-formats, table-formats, iceberg, delta-lake, agents | idea | openlakehouse |
 | The agentic context stack | [`agentic-context-stack/`](./agentic-context-stack/) | The Agentic Context Stack (1) | agents, lakehouse, unity-catalog, ontology, governance | idea | openlakehouse, unitycatalog |
 | Metadata is the first context | [`metadata-as-context/`](./metadata-as-context/) | The Agentic Context Stack (4) | unity-catalog, iceberg, agents, data-lineage, ontology | idea | unitycatalog |
 | Your architecture is an ontology | [`architecture-ontology/`](./architecture-ontology/) | The Agentic Context Stack (5) | ontology, unity-catalog, agents, lakehouse | idea | openlakehouse, unitycatalog |
-| One PDP, three decisions | [`one-pdp-three-decisions/`](./one-pdp-three-decisions/) | Trust for Agents (6) | governance, agents, unity-catalog, rust | idea | openlakehouse |
+| One PDP, three decisions | [`one-pdp-three-decisions/`](./one-pdp-three-decisions/) | Trust for Agents (7) | governance, agents, unity-catalog, rust | idea | openlakehouse |
 
 ## Workflow
 

@@ -4,7 +4,7 @@ slug: agentic-factory
 status: idea
 tags: [agents, formal-methods, rust, unity-catalog, delta-lake]
 series: Trust for Agents
-series_order: 7
+series_order: 8
 author: Robert Pack
 post_type: essay
 audience: Engineers building agent orchestration or catalog servers, who know Rust and have heard of TLA+ but haven't used a model checker.

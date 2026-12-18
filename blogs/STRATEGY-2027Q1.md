@@ -120,7 +120,8 @@ landed. Only two anchors are external: the ontology announcement (around
 
 **Trust for Agents**
 
-1. `uc-authorization`: with the UC 1.0 release set.
+1. `uc-authorization`: with the UC 1.0 release set. Then `catalog-pdp-patterns`,
+   once its patterns B and C are runnable (docs-factory#449).
 2. `trusted-lakehouse`: waits on Trestle workload identity and mTLS.
 3. `one-pdp-three-decisions`: waits on the Omnigent ↔ PDP integration.
 4. `agentic-factory` part 1, then `luminescent-lakehouse` with its video.

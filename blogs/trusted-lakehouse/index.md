@@ -4,7 +4,7 @@ slug: trusted-lakehouse
 status: idea
 tags: [lakehouse, governance]
 series: Trust for Agents
-series_order: 3
+series_order: 4
 author: Robert Pack
 ---
 

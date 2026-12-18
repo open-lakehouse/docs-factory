@@ -16,7 +16,8 @@ through-line here so individual briefs don't drift from it. See
 [`CONVENTIONS.md`](./CONVENTIONS.md) §7.
 
 **Two pillars, then registers.** Since Q1 2027 the thesis-carrying posts sit in two
-pillar arcs, **The Agentic Context Stack** and **Trust for Agents**, which replace
+pillar arcs, **The Agentic Context Stack** (context) and **Trust for Agents**
+(control), with a smaller **Choice and Cost** arc beside them, which replace
 Building the Open Lakehouse and The Composable Lakehouse (see
 [`STRATEGY-2027Q1.md`](./STRATEGY-2027Q1.md)). Inside a pillar, posts still differ by
 register: an essay argues the layer, a how-to shows it working. **Chef Casper's Ghost
@@ -103,6 +104,21 @@ Chef Casper.
 **Candidate entries (in `IDEAS.md`):** credential-less releases and attestation over
 artifact facts (layer 4); encryption keys and KEK rotation, and upgrading UC OSS (the
 production-shaped thread).
+
+## Choice and Cost
+
+**Register:** how-tos on a tested stack.
+**Through-line:** the third and fourth of the four Cs (see
+[`STRATEGY-2027Q1.md`](./STRATEGY-2027Q1.md)). Put a gateway between agents and
+model providers, and choosing a model becomes configuration: any provider,
+the right model per task, budgets, and cost attributed to who acted.
+**Cross-links:** budgets and attribution act on Trust for Agents' identities;
+precise context (The Agentic Context Stack) is also the cheapest context.
+
+**Posts (in order):**
+1. The right model for the task — `blogs/right-model-right-task/` — idea — any
+   provider behind MLflow's AI Gateway, Omnigent's smart routing and cost
+   budgets, and the factory's cost per run, on Casper's agents.
 
 ## The Composable Lakehouse (retired 2026-12-17)
 

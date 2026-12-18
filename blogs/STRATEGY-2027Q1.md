@@ -111,24 +111,28 @@ deep-dive talk.
 calling a function are each a policy decision about an identity. Governed
 context is the bridge, and the context-stack opener says so.
 
-### Choice and cost: the model gateway
+### Choice and cost: the gateway and the agent harness
 
 **Thesis:** an agent shouldn't be welded to one model. Put a gateway between
-agents and providers, and choosing a model becomes configuration: switch
-providers as better models ship, route each task to the cheapest model that
-handles it, cap what a task or an agent may spend, and see every call's cost
-against the identity that made it.
+agents and providers, and let the agent harness pick the model per task under a
+policy. Choosing a model then becomes configuration: switch providers as better
+models ship, route each task to the cheapest model that handles it, cap what a
+session spends, and add up what a whole run of work cost.
 
-| What we show | Through | Build status (verify at draft time) |
+| What we show | Through | Build status (checked 2026-12-18, Omnigent 0.26) |
 |---|---|---|
 | Any provider behind one endpoint | MLflow AI Gateway in `uc-mlflow`; Omnigent's models via MLflow's gateway or a Databricks workspace (`uc-ontology`) | Environments built |
-| The right model for the task | Gateway routes per task kind or complexity; Omnigent model selection | Check what the pinned MLflow and Omnigent support |
-| Budgets per task or agent | Gateway limits, keyed on the caller's identity | Check MLflow's limits; identity follows Trust layer 1 |
-| Cost attribution | Usage per user, agent and task, from traces | MLflow tracing built; attribution follows Trust layer 1 |
+| The right model for the task | Omnigent smart routing ("Auto · smart routing"): a router picks harness and model per task, through the AI Gateway's router or a built-in LLM judge; model intents fast / balanced / powerful | Built |
+| Session budgets | Omnigent cost policies (`cost_budget`, per-user daily and period budgets, sub-agent budgets, `max_cost_usd` on scheduled tasks), in USD | Built. At the cap it denies the expensive models, so the session drops to a cheaper one rather than stopping; ASK thresholds before that. No token budgets |
+| Cost of a run of work | The agentic factory records each Omnigent session's cost per step and sums it per run | Built |
+| Plan budgets | `Plan.budget_usd` holds a plan's dispatch at its cap | Recorded, not yet enforced |
+| Attribution to who acted | Usage per user, agent and task | Per user in Omnigent's policies; per workload follows Trust layer 1 |
 
-- A budget is a policy over an identity, so this thread leans on Trust: the
-  workload identity from `trusted-lakehouse` is what makes per-agent budgets
-  and attribution honest.
+- A budget is literally a policy here: Omnigent's cost budgets are entries in
+  its policy engine, beside its guardrails. So this thread leans on Trust, and
+  `one-pdp-three-decisions` can show a spend rule next to an access rule.
+- The budget gate is the best demo of choice and cost together: over budget,
+  the agent keeps working on a cheaper model.
 - Context lowers cost too: an agent that gets the precise slice spends fewer
   tokens and fewer retries than one that's handed everything.
 
@@ -187,10 +191,11 @@ landed. Only two anchors are external: the ontology announcement (around
 
 **Choice and cost**
 
-1. `right-model-right-task`: any provider behind the gateway, per-task routing
-   and budgets on Casper's agents. Can ship after the opener on what the gateway
-   does today. Per-agent budgets and attribution wait on Trestle workload
-   identity; until then, the post keys them on the task or the API key.
+1. `right-model-right-task`: any provider behind the gateway, smart routing
+   and session budgets on Casper's agents, and the factory's cost per run. Ready
+   to draft after the opener: all of it is built. Plan budgets join once the
+   factory enforces them; per-workload attribution waits on Trestle workload
+   identity.
 
 Ops pieces (keys, upgrades, signed releases) and the generated walkthroughs
 slot in between, as capacity allows.
@@ -229,7 +234,7 @@ cut into shorts. Every one runs from a Trestle environment we already test.
 | The agentic factory runs a plan | luminescent factory | Plan approval; the gate |
 | Docs that test themselves (fence → script → CI → compat table) | `unitycatalog` | A failing claim flips a cell |
 | UC 0.8 privileges and ownership transfer | `uc-local` | MANAGE in a minute |
-| Same agent, three models, one budget | `uc-mlflow` + Omnigent | Swap the provider, keep the agent; the budget stops a runaway task |
+| Same agent, three models, one budget | `uc-mlflow` + Omnigent | Swap the provider, keep the agent; over budget, the agent drops to a cheaper model |
 
 ## Build work content waits on
 
@@ -247,11 +252,11 @@ Track these outside this file. Content only states what's built (CONVENTIONS §6
   Blocks `architecture-ontology`.
 - **Walkthrough task kind in the factory:** blocks the generated walkthroughs.
 - **UC 0.9 / 1.0 tags:** re-pin `uc-ontology` and the ontology docs.
-- **Gateway capabilities at the pinned MLflow:** which routing, fallback,
-  rate-limit and budget features MLflow's AI Gateway has, and whether Omnigent
-  picks a model per task. Settles the scope of `right-model-right-task`. The
-  model has no capability for the gateway yet (it appears only as a deployment
-  service); add one when the post is drafted.
+- **Plan budget enforcement in the factory:** `Plan.budget_usd` is recorded
+  but nothing checks it yet (the factory docs disagree; the code is the
+  authority). Blocks the plan-budget part of `right-model-right-task`. The model
+  has no capability for the gateway or for cost control yet; add them when the
+  post is drafted.
 - **Unified Kernel claims:** validate adoption statements (Spark, other JVM
   engines) with the engineering team before `kernel-becomes-tree` states them.
 

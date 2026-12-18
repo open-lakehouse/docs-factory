@@ -117,8 +117,8 @@ precise context (The Agentic Context Stack) is also the cheapest context.
 
 **Posts (in order):**
 1. The right model for the task — `blogs/right-model-right-task/` — idea — any
-   provider behind MLflow's AI Gateway, per-task routing and budgets on Casper's
-   agents.
+   provider behind MLflow's AI Gateway, Omnigent's smart routing and cost
+   budgets, and the factory's cost per run, on Casper's agents.
 
 ## The Composable Lakehouse (retired 2026-12-17)
 

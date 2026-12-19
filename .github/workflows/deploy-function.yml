@@ -1,5 +1,8 @@
-# Deploy PRODUCTION on push to main: the review backend (server/) to the prod
-# Neon branch's Function, then the SPA (site/) prebuilt to Vercel production.
+# Deploy PRODUCTION by hand (workflow_dispatch): the review backend (server/) to
+# the prod Neon branch's Function, then the SPA (site/) prebuilt to Vercel
+# production. It no longer runs on push to main: olai-sigint's review pages are
+# becoming the record (lakehouse-data docs/proposals/review.md#cutover), and a
+# manual run is the rollback until the Neon review app is removed.
 # (Per-PR preview deploys — Function + SPA — live in preview-deploy.yml.)
 #
 # `deploy`:      applies migrations to the prod branch (direct URL), then bundles
@@ -21,8 +24,6 @@ on:
         description: "Neon Function slug to deploy to"
         required: true
         default: "review"
-  push:
-    branches: [main]
 
 concurrency:
   group: deploy-function
@@ -37,7 +38,7 @@ jobs:
     # The group doesn't cancel in progress, so a hung job blocks every later
     # deploy; each job normally finishes in under 3 minutes.
     timeout-minutes: 15
-    # Runs on every push to main (and on manual dispatch). Prod secrets/vars
+    # Runs on manual dispatch only. Prod secrets/vars
     # (DATABASE_URL, prod NEON_API_KEY, prod REVIEW_ALLOWED_ORIGIN) live in the
     # `production` environment, branch-restricted to main with optional required
     # reviewers — that restriction is the real gate on who/what can deploy prod.

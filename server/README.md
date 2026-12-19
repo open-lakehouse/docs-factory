@@ -63,7 +63,7 @@ Comments written with a token are stored `via_agent`. Tokens are managed in the
 site at `/tokens`, or through `review-feedback login`. See
 [docs/design/agent-feedback.md](../docs/design/agent-feedback.md).
 
-## Content version registry (deploy-per-push)
+## Content version registry (per deploy)
 
 The review layer keys comments to a content version. On each deploy:
 

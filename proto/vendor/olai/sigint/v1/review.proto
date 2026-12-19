@@ -1,0 +1,799 @@
+syntax = "proto3";
+
+package olai.sigint.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// The docs-factory pages the review bundles describe, read-only
+// (IngestService loads them). A page is (area, project, slug); each content
+// hash of it is a version. Strings are empty for "none".
+service ReviewService {
+  // Every page at its latest version, and each docs project's latest nav.
+  rpc ListContent(ListContentRequest) returns (ListContentResponse);
+  // A version: its metadata, rendered page, sections and files, and the page's
+  // other versions.
+  rpc GetVersion(GetVersionRequest) returns (GetVersionResponse);
+  // One of a version's files.
+  rpc GetArtifact(GetArtifactRequest) returns (GetArtifactResponse);
+  // What changed between two versions of a page.
+  rpc DiffVersions(DiffVersionsRequest) returns (DiffVersionsResponse);
+  // How the docs' scripts behave across catalogs, engines and SDKs, as
+  // olai-matrix's runs observed them (the synced copy of gold's matrix).
+  rpc ListCoverage(ListCoverageRequest) returns (ListCoverageResponse);
+
+  // Review state, a preview: docs-factory's Neon review app is still the
+  // record. Reviewers are workspace users in the reviewers group, maintainers
+  // in the maintainers group; an agent may only reply and mark a suggestion
+  // applied. Every write names its caller from the Apps proxy, never from the
+  // request.
+
+  // Who is calling and what they may do.
+  rpc GetViewer(GetViewerRequest) returns (GetViewerResponse);
+  // A page's threads, or every page's.
+  rpc ListThreads(ListThreadsRequest) returns (ListThreadsResponse);
+  // One thread with its comments.
+  rpc GetThread(GetThreadRequest) returns (GetThreadResponse);
+  // Opens a thread on a page, a section, a quote or lines of a file. Reviewers.
+  rpc CreateThread(CreateThreadRequest) returns (CreateThreadResponse);
+  // Replies to a thread. Reviewers and agents.
+  rpc Reply(ReplyRequest) returns (ReplyResponse);
+  // Edits one's own comment. Not agents.
+  rpc EditComment(EditCommentRequest) returns (EditCommentResponse);
+  // Resolves or reopens a thread. Reviewers.
+  rpc SetThreadState(SetThreadStateRequest) returns (SetThreadStateResponse);
+  // Applies, dismisses or reopens a thread's suggestion. Reviewers; agents may
+  // only mark it applied.
+  rpc SetSuggestionState(SetSuggestionStateRequest) returns (SetSuggestionStateResponse);
+  // Marks a thread read up to now.
+  rpc MarkSeen(MarkSeenRequest) returns (MarkSeenResponse);
+  // A page's derived review state and what it is made of.
+  rpc GetReviewState(GetReviewStateRequest) returns (GetReviewStateResponse);
+  // Approves a page's latest version, requests changes, or (maintainers)
+  // approves it outright.
+  rpc Decide(DecideRequest) returns (DecideResponse);
+  // Dismisses a decision: one's own, or anyone's for a maintainer.
+  rpc DismissDecision(DismissDecisionRequest) returns (DismissDecisionResponse);
+  // Asks people to review a page. Reviewers.
+  rpc RequestReview(RequestReviewRequest) returns (RequestReviewResponse);
+  // Cancels an open request: the requester's own, or any for a maintainer.
+  rpc CancelRequest(CancelRequestRequest) returns (CancelRequestResponse);
+  // The people who signed in, to ask for a review.
+  rpc ListPeople(ListPeopleRequest) returns (ListPeopleResponse);
+  // Rates a page's latest version. Reviewers.
+  rpc RateVersion(RateVersionRequest) returns (RateVersionResponse);
+  // Withdraws one's rating of a page.
+  rpc WithdrawRating(WithdrawRatingRequest) returns (WithdrawRatingResponse);
+  // Every active rating of a page.
+  rpc ListRatings(ListRatingsRequest) returns (ListRatingsResponse);
+  // Sets a page's priority and target release date. Reviewers.
+  rpc SetEditorial(SetEditorialRequest) returns (SetEditorialResponse);
+  // Asks for a page or journey the docs don't have. Reviewers.
+  rpc CreateContentRequest(CreateContentRequestRequest) returns (CreateContentRequestResponse);
+  rpc ListContentRequests(ListContentRequestsRequest) returns (ListContentRequestsResponse);
+  // Marks a content request done (reviewers), or accepts, declines or reopens
+  // it (maintainers).
+  rpc UpdateContentRequest(UpdateContentRequestRequest) returns (UpdateContentRequestResponse);
+  // A page's review timeline, newest first.
+  rpc ListEvents(ListEventsRequest) returns (ListEventsResponse);
+  // What waits on the caller: review requests, stale approvals, threads with
+  // a reply they haven't read.
+  rpc ListInbox(ListInboxRequest) returns (ListInboxResponse);
+  // Opens the docs-factory pull request that sets an approved page's status to
+  // ready, as the factory GitHub App; merging it is the release. Maintainers,
+  // where Release is set up. A page's open release pull request is returned
+  // rather than a second one opened.
+  rpc Release(ReleaseRequest) returns (ReleaseResponse);
+}
+
+// A page version, without its content.
+message VersionSummary {
+  // The version id, a UUID.
+  string id = 1;
+  // docs or blogs.
+  string area = 2;
+  // The docs project, e.g. delta; empty for a blog post.
+  string project = 3;
+  // The docs bucket, e.g. how-to; empty for a blog post.
+  string bucket = 4;
+  // The page's slug in its project or the blog.
+  string slug = 5;
+  // The page's title.
+  string title = 6;
+  // The frontmatter status, e.g. draft or ready.
+  string status = 7;
+  // SHA-256 of the page's content.
+  string content_hash = 8;
+  // The first docs-factory commit that carried it.
+  string git_sha = 9;
+  // That commit's committer date.
+  google.protobuf.Timestamp commit_time = 10;
+  // How many versions the page has.
+  int32 version_count = 11;
+}
+
+message ListContentRequest {}
+
+// A docs project's navigation at its latest commit.
+message Nav {
+  // The docs project.
+  string project = 1;
+  // The commit.
+  string git_sha = 2;
+  // The resolved tree, docs-factory's nav.json, as JSON.
+  string tree_json = 3;
+}
+
+message ListContentResponse {
+  // Every page at its latest version, by area, project and title.
+  repeated VersionSummary pages = 1;
+  // One per docs project.
+  repeated Nav navs = 2;
+}
+
+message GetVersionRequest {
+  // The version id.
+  string id = 1;
+}
+
+// A heading's section in a version.
+message Section {
+  // The heading's anchor; __preamble__ for the text before the first heading.
+  string anchor = 1;
+  // The heading as written.
+  string heading = 2;
+  // The heading level; 0 for the preamble.
+  int32 level = 3;
+  // The enclosing section's anchor.
+  string parent = 4;
+  // SHA-256 over the section and its subsections.
+  string subtree_hash = 5;
+  // The normalized heading text, stable across versions.
+  string fingerprint = 6;
+}
+
+// A file of a version, without its content.
+message Artifact {
+  // The path in the page's directory, e.g. source.md.
+  string path = 1;
+  // page, source, snippet, md_twin, script, env, llms, emitted, diagram, ...
+  string kind = 2;
+  // The file's media type.
+  string media_type = 3;
+  // The file's size.
+  int64 bytes = 4;
+  // The file's SHA-256.
+  string sha256 = 5;
+}
+
+message GetVersionResponse {
+  // The version.
+  VersionSummary version = 1;
+  // The frontmatter, as JSON.
+  string frontmatter_json = 2;
+  // The page rendered to hast, as JSON.
+  string hast_json = 3;
+  // In page order.
+  repeated Section sections = 4;
+  // By path.
+  repeated Artifact artifacts = 5;
+  // Every version of the page, newest first, this one included.
+  repeated VersionSummary history = 6;
+  // The page's topics.
+  repeated string topics = 7;
+  // The page's Markdown in docs-factory, e.g. content/delta/how-to/001-x/index.md.
+  string source_path = 8;
+}
+
+message GetArtifactRequest {
+  // The version id.
+  string version_id = 1;
+  // The file's path in the page's directory.
+  string path = 2;
+}
+
+message GetArtifactResponse {
+  // The file.
+  Artifact artifact = 1;
+  // The file's text; empty when it is binary or too large to show.
+  string text = 2;
+  // Not text: only its metadata is returned.
+  bool binary = 3;
+  // Larger than the app shows: only its metadata is returned.
+  bool too_large = 4;
+}
+
+message DiffVersionsRequest {
+  // The older version.
+  string from_id = 1;
+  // The newer version.
+  string to_id = 2;
+}
+
+// A section's change, by anchor.
+message SectionChange {
+  // The section's anchor.
+  string anchor = 1;
+  // The heading, from the newer version unless it was removed.
+  string heading = 2;
+  // added, removed, changed (its subtree hash differs) or unchanged.
+  string change = 3;
+}
+
+message DiffVersionsResponse {
+  // The newer version's sections in order, then the removed ones.
+  repeated SectionChange sections = 1;
+  // Paths whose SHA-256 differs, added or removed, by path.
+  repeated string changed_artifacts = 2;
+  // The older version's source.md.
+  string from_source = 3;
+  // The newer version's source.md.
+  string to_source = 4;
+}
+
+message ListCoverageRequest {
+  // Only the cells of scripts under this docs-factory path, e.g. a page's
+  // directory content/unitycatalog/how-to/007-configure-spark/; empty for all.
+  string script_prefix = 1;
+  // Also the cells the newest run of their catalog, engine and language no
+  // longer has, such as those of a script removed from the docs.
+  bool include_stale = 2;
+}
+
+// One script's journey step through one interface, on one catalog
+// implementation and version, engine and version and language: its latest
+// judged evidence and its latest attempt.
+message CoverageCell {
+  // docs-factory for a docs script, scenario for one of olai-matrix's own.
+  string source = 1;
+  // The script's path in docs-factory, or the scenario's in olai-matrix.
+  string script = 2;
+  // The docs-factory journey, e.g. table.list.
+  string journey = 3;
+  // The journey step; empty when the script stopped before any step.
+  string step = 4;
+  // The docs-factory interface the step used, e.g. spark-sql.
+  string interface = 5;
+  // The catalog implementation, e.g. unity-catalog-oss.
+  string catalog_impl = 6;
+  // Its version.
+  string catalog_version = 7;
+  // The engine or client, e.g. spark.
+  string engine = 8;
+  // Its version.
+  string engine_version = 9;
+  // The language SDK, e.g. python.
+  string language = 10;
+  // The docs project of a docs script, e.g. unitycatalog.
+  string docs_project = 11;
+  // The frontmatter status of the script's page.
+  string page_status = 12;
+  // proven, fails_as_claimed, claim_broken, claim_outdated, unclaimed_works,
+  // unclaimed_fails or not_judged.
+  string status = 13;
+  // What the docs claim: works or fails; empty when nothing claims it.
+  string claimed = 14;
+  // What the judged run saw the capability do: works or fails.
+  string observed = 15;
+  // The judged verdict against the claim: pass or fail; empty when never judged.
+  string outcome = 16;
+  // Why the judged outcome, e.g. claimed-failure or step-raised.
+  string reason_code = 17;
+  // The judged reason in words.
+  string reason = 18;
+  // The run of the judged result.
+  string judged_run_id = 19;
+  // When that run started.
+  google.protobuf.Timestamp judged_at = 20;
+  // The docs-factory commit that run ran.
+  string judged_docs_factory_sha = 21;
+  // How many catalog API calls the judged step made.
+  int64 api_calls = 22;
+  // The volume directory with the judged step's logs and recordings.
+  string evidence_uri = 23;
+  // The run of the latest attempt, judged or not.
+  string last_run_id = 24;
+  // When that run started.
+  google.protobuf.Timestamp last_attempt_at = 25;
+  // pass, fail, skip or error (a harness failure).
+  string last_outcome = 26;
+  // Why the latest attempt's outcome.
+  string last_reason_code = 27;
+  // The newest run of the cell's catalog, engine and language still has it.
+  bool is_current = 28;
+}
+
+message ListCoverageResponse {
+  // Was when the job published the cells; a synced snapshot has no such time.
+  reserved 2;
+  reserved "published_at";
+  // By script, journey, step, catalog, engine and language.
+  repeated CoverageCell cells = 1;
+  // When the newest run among all the cells started; unset when there are none.
+  google.protobuf.Timestamp newest_run_at = 3;
+}
+
+// A page: what its versions share.
+message PageRef {
+  // docs or blogs.
+  string area = 1;
+  // The docs project; empty for a blog post.
+  string project = 2;
+  // The page's slug.
+  string slug = 3;
+}
+
+// A workspace user.
+message Person {
+  // The workspace user id; an agent's application ID.
+  string user_id = 1;
+  string email = 2;
+  string display_name = 3;
+}
+
+message GetViewerRequest {}
+
+message GetViewerResponse {
+  Person person = 1;
+  // maintainer, reviewer, agent, or empty: may read, not write.
+  string role = 2;
+  // Whether the caller writes as an agent.
+  bool via_agent = 3;
+  // Whether the caller may press Release (maintainers, where it is set up).
+  bool can_release = 4;
+}
+
+// A quote in a section's prose, after the W3C Web Annotation TextQuote and
+// TextPosition selectors.
+message TextQuote {
+  // The quoted text.
+  string exact = 1;
+  // Up to 32 characters before it.
+  string prefix = 2;
+  // Up to 32 characters after it.
+  string suffix = 3;
+  // Where it starts and ends, UTF-16 code units in the section's normalized
+  // text; the server finds them.
+  int32 start = 4;
+  int32 end = 5;
+}
+
+// Lines of one of the version's files.
+message CodeRange {
+  // The file's path in the page's directory, e.g. sources/snippets/x.py.
+  string path = 1;
+  // 1-based, inclusive.
+  int32 start_line = 2;
+  int32 end_line = 3;
+  // The first 16 hex digits of the SHA-256 of the first line, trimmed; the
+  // server computes it.
+  string line_hash = 4;
+}
+
+// Where a thread points. Neither: its section, or the whole page.
+message Selector {
+  oneof kind {
+    TextQuote text_quote = 1;
+    CodeRange code_range = 2;
+  }
+}
+
+// A suggested change, on a thread's first comment.
+message Suggestion {
+  // The text it replaces, verbatim.
+  string original = 1;
+  // What goes in its place; empty for a deletion.
+  string replacement = 2;
+  // open, applied or dismissed.
+  string state = 3;
+}
+
+message Comment {
+  string id = 1;
+  Person author = 2;
+  // Whether an agent wrote it.
+  bool via_agent = 3;
+  // Markdown.
+  string body_md = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp edited_at = 6;
+  Suggestion suggestion = 7;
+}
+
+message Thread {
+  string id = 1;
+  PageRef page = 2;
+  // The version it was written against, and the one it is anchored to now.
+  string authored_version_id = 3;
+  string anchored_version_id = 4;
+  // The section it is anchored to; empty for the page or a file.
+  string section_anchor = 5;
+  Selector selector = 6;
+  // exact, moved, rewritten, section or orphaned.
+  string anchor_state = 7;
+  // What a fuzzy match found, when rewritten.
+  string anchor_current_quote = 8;
+  // fix, question, guidance or praise.
+  string kind = 9;
+  // A QUALITY.md facet or rating dimension, if any.
+  string facet = 10;
+  // blocking, minor, nit, or empty.
+  string severity = 11;
+  // this or always (a rule for every page).
+  string scope = 12;
+  // open or resolved.
+  string state = 13;
+  Person author = 14;
+  google.protobuf.Timestamp created_at = 15;
+  google.protobuf.Timestamp resolved_at = 16;
+  // Oldest first.
+  repeated Comment comments = 17;
+  // Comments newer than the caller has read, not their own.
+  int32 unread = 18;
+}
+
+message ListThreadsRequest {
+  // Unset: every page.
+  PageRef page = 1;
+  // open (the default), resolved or all.
+  string state = 2;
+  // Only threads whose latest comment isn't an agent's: what an agent still
+  // has to answer.
+  bool awaiting_agent = 3;
+}
+
+message ListThreadsResponse {
+  // Oldest first.
+  repeated Thread threads = 1;
+}
+
+message GetThreadRequest {
+  string id = 1;
+}
+
+message GetThreadResponse {
+  Thread thread = 1;
+}
+
+message CreateThreadRequest {
+  // The version it is written against: the page's latest.
+  string version_id = 1;
+  // The section; empty for the whole page or a file.
+  string section_anchor = 2;
+  Selector selector = 3;
+  string kind = 4;
+  string facet = 5;
+  string severity = 6;
+  // this (the default) or always.
+  string scope = 7;
+  // The first comment.
+  string body_md = 8;
+  // A suggested change of the selected text or lines.
+  Suggestion suggestion = 9;
+}
+
+message CreateThreadResponse {
+  Thread thread = 1;
+}
+
+message ReplyRequest {
+  string thread_id = 1;
+  string body_md = 2;
+  // A person's tool replying for them: the reply carries via_agent, and the
+  // caller may do only what an agent may.
+  bool as_agent = 3;
+}
+
+message ReplyResponse {
+  Thread thread = 1;
+}
+
+message EditCommentRequest {
+  string comment_id = 1;
+  string body_md = 2;
+}
+
+message EditCommentResponse {
+  Thread thread = 1;
+}
+
+message SetThreadStateRequest {
+  string thread_id = 1;
+  // open or resolved.
+  string state = 2;
+}
+
+message SetThreadStateResponse {
+  Thread thread = 1;
+}
+
+message SetSuggestionStateRequest {
+  string thread_id = 1;
+  // open, applied or dismissed.
+  string state = 2;
+  // As in ReplyRequest.
+  bool as_agent = 3;
+}
+
+message SetSuggestionStateResponse {
+  Thread thread = 1;
+}
+
+message MarkSeenRequest {
+  string thread_id = 1;
+}
+
+message MarkSeenResponse {}
+
+message Decision {
+  string id = 1;
+  Person reviewer = 2;
+  // approve, changes or override.
+  string verdict = 3;
+  string version_id = 4;
+  string note = 5;
+  google.protobuf.Timestamp created_at = 6;
+  // When a later version changed a section; a stale approval counts for nothing.
+  google.protobuf.Timestamp stale_at = 7;
+}
+
+message ReviewRequest {
+  string id = 1;
+  PageRef page = 2;
+  Person reviewer = 3;
+  // required or optional.
+  string requirement = 4;
+  // open, satisfied or cancelled.
+  string status = 5;
+  Person requested_by = 6;
+  string note = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message Editorial {
+  // Lower first; 0 when not set.
+  int32 priority = 1;
+  // YYYY-MM-DD; empty when not set.
+  string target_date = 2;
+}
+
+// A release pull request the app opened.
+message Release {
+  string pr_url = 1;
+  int32 pr_number = 2;
+  // open, merged or closed.
+  string state = 3;
+  bool draft = 4;
+  string version_id = 5;
+  google.protobuf.Timestamp opened_at = 6;
+}
+
+message GetReviewStateRequest {
+  PageRef page = 1;
+}
+
+message GetReviewStateResponse {
+  // none, needs-review, changes-requested, approved or released.
+  string state = 1;
+  // The page's latest version.
+  string version_id = 2;
+  // Released (status ready) without an approval.
+  bool ready_without_approval = 3;
+  // Required reviewers who haven't approved.
+  repeated Person pending_required = 4;
+  // Active approvals and the explicit outcome, newest first.
+  repeated Decision decisions = 5;
+  // Approvals a later version outdated, the caller's first.
+  repeated Decision stale = 6;
+  // Open requests.
+  repeated ReviewRequest requests = 7;
+  Editorial editorial = 8;
+  // The open release pull request, else the latest.
+  Release release = 9;
+  // The frontmatter status of the latest version.
+  string status = 10;
+}
+
+message DecideRequest {
+  PageRef page = 1;
+  // approve, changes or override.
+  string verdict = 2;
+  string note = 3;
+}
+
+message DecideResponse {
+  GetReviewStateResponse review = 1;
+}
+
+message DismissDecisionRequest {
+  string decision_id = 1;
+}
+
+message DismissDecisionResponse {
+  GetReviewStateResponse review = 1;
+}
+
+message RequestReviewRequest {
+  PageRef page = 1;
+  // By user id, from ListPeople.
+  repeated string reviewer_ids = 2;
+  // required (the default) or optional.
+  string requirement = 3;
+  string note = 4;
+}
+
+message RequestReviewResponse {
+  GetReviewStateResponse review = 1;
+}
+
+message CancelRequestRequest {
+  string request_id = 1;
+}
+
+message CancelRequestResponse {
+  GetReviewStateResponse review = 1;
+}
+
+message ListPeopleRequest {
+  // Part of an email or name; empty for everyone.
+  string query = 1;
+}
+
+message ListPeopleResponse {
+  repeated Person people = 1;
+}
+
+message Rating {
+  string id = 1;
+  Person rater = 2;
+  string version_id = 3;
+  // 1 to 5.
+  int32 score = 4;
+  string pros_md = 5;
+  string cons_md = 6;
+  // accuracy, clarity, structure, completeness, runnable-code, tone.
+  repeated string strengths = 7;
+  repeated string weaknesses = 8;
+  // good, bad, or empty.
+  string exemplar = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+message RateVersionRequest {
+  PageRef page = 1;
+  int32 score = 2;
+  string pros_md = 3;
+  string cons_md = 4;
+  repeated string strengths = 5;
+  repeated string weaknesses = 6;
+  string exemplar = 7;
+}
+
+message RateVersionResponse {
+  Rating rating = 1;
+}
+
+message WithdrawRatingRequest {
+  PageRef page = 1;
+}
+
+message WithdrawRatingResponse {}
+
+message ListRatingsRequest {
+  PageRef page = 1;
+}
+
+message ListRatingsResponse {
+  repeated Rating ratings = 1;
+}
+
+message SetEditorialRequest {
+  PageRef page = 1;
+  Editorial editorial = 2;
+}
+
+message SetEditorialResponse {
+  Editorial editorial = 1;
+}
+
+message ContentRequest {
+  string id = 1;
+  // docs or blogs.
+  string area = 2;
+  string project = 3;
+  // page or journey.
+  string kind = 4;
+  // Where it would go.
+  string placement = 5;
+  // tutorial, how-to, reference or explanation for a docs page.
+  string diataxis = 6;
+  string title = 7;
+  string body_md = 8;
+  // open, accepted, declined or done.
+  string status = 9;
+  Person requested_by = 10;
+  string planned_id = 11;
+  string pr_url = 12;
+  string resolution_note = 13;
+  google.protobuf.Timestamp created_at = 14;
+}
+
+message CreateContentRequestRequest {
+  ContentRequest request = 1;
+}
+
+message CreateContentRequestResponse {
+  ContentRequest request = 1;
+}
+
+message ListContentRequestsRequest {
+  // Empty for every status.
+  repeated string statuses = 1;
+}
+
+message ListContentRequestsResponse {
+  // Newest first.
+  repeated ContentRequest requests = 1;
+}
+
+message UpdateContentRequestRequest {
+  string id = 1;
+  string status = 2;
+  string planned_id = 3;
+  string pr_url = 4;
+  string resolution_note = 5;
+}
+
+message UpdateContentRequestResponse {
+  ContentRequest request = 1;
+}
+
+message Event {
+  string id = 1;
+  string kind = 2;
+  // A user id, an agent's application ID, or git.
+  Person actor = 3;
+  bool via_agent = 4;
+  string version_id = 5;
+  // What else the kind records, as JSON.
+  string payload_json = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+message ListEventsRequest {
+  PageRef page = 1;
+}
+
+message ListEventsResponse {
+  repeated Event events = 1;
+}
+
+// Something that waits on the caller.
+message InboxItem {
+  // request (a review asked of them), stale (their approval is outdated),
+  // reply (a thread they are in has an unread reply), changes (changes they
+  // requested and a newer version since).
+  string kind = 1;
+  PageRef page = 2;
+  // The page's title.
+  string title = 3;
+  // The thread, for a reply.
+  string thread_id = 4;
+  // What it says, e.g. who asked or the reply's first line.
+  string summary = 5;
+  google.protobuf.Timestamp at = 6;
+}
+
+message ListInboxRequest {}
+
+message ListInboxResponse {
+  // Newest first.
+  repeated InboxItem items = 1;
+}
+
+message ReleaseRequest {
+  PageRef page = 1;
+}
+
+message ReleaseResponse {
+  GetReviewStateResponse review = 1;
+}

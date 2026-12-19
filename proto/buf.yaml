@@ -2,9 +2,15 @@
 # The proto here is the source of truth for the in-app review/release lifecycle
 # API (Connect RPC). Codegen fans out to the React client (site/) and the Neon
 # Function backend (server/) — see buf.gen.yaml.
+#
+# vendor/ is olai-sigint's ReviewService, copied verbatim from lakehouse-data
+# (vendor/SOURCE, `just sigint-proto`): its own module (vendor/buf.yaml), which
+# only review-feedback generates from (vendor/buf.gen.yaml).
 version: v2
 modules:
   - path: .
+    excludes:
+      - vendor
 lint:
   use:
     - STANDARD

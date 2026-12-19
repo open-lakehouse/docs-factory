@@ -123,7 +123,7 @@ export function matchesState(state: AgentState, filter: StateFilter): boolean {
   }
 }
 
-interface Page {
+export interface Page {
   ref: ContentRef;
   title: string;
   /** A planned slot has no page file; its threads point at the nav.yml entry. */
@@ -164,11 +164,13 @@ function placementOf(root: Comment): FeedbackThread["anchor"]["placement"] {
   return { state, authoredHeading, currentQuote: root.anchorCurrentQuote || undefined };
 }
 
-function toFeedback(
+/** `id` names the thread when the backend's thread id isn't its root comment's. */
+export function toFeedback(
   thread: Thread,
   draft: Page,
   orphaned: boolean,
   repoRoot: string | undefined,
+  id?: string,
 ): FeedbackThread | undefined {
   const root = thread.root;
   if (!root) return undefined;
@@ -184,7 +186,7 @@ function toFeedback(
         ? locateModel(repoRoot, model)
         : locate(repoRoot, { ...root, ref: draft.ref });
   return {
-    id: root.id,
+    id: id ?? root.id,
     ref: draft.ref,
     page: pageKey(draft.ref),
     title: draft.title,

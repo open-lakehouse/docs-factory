@@ -1,0 +1,8 @@
+# olai-sigint's protos, vendored verbatim (SOURCE). Upstream lints them; here
+# they only need to compile.
+version: v2
+modules:
+  - path: .
+lint:
+  use:
+    - MINIMAL

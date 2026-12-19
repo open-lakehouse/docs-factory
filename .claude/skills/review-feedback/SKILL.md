@@ -24,8 +24,9 @@ an approval in the review app is the signal to set `status: ready`, and that
 merged to main is the release. `private` content is reviewed but never released.
 
 If a tool says there's no token or the token is invalid, stop and ask the user to
-run `just feedback login --url <review site>` in a terminal. Don't try to work
-around auth.
+run `just feedback login --url <review site>` in a terminal (for olai-sigint's
+preview: `just feedback login --backend sigint --sigint-url <app url> --profile
+<databricks profile>`). Don't try to work around auth.
 
 ## 1. Fetch
 

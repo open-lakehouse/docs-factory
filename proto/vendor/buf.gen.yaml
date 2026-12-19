@@ -1,0 +1,13 @@
+# Codegen for olai-sigint's ReviewService, for review-feedback's sigint backend
+# only: message types, which it encodes and decodes as JSON over fetch. `just
+# buf-gen` runs it from proto/vendor after ../buf.gen.yaml. The plugin is pinned
+# like there, so the committed output stays deterministic.
+version: v2
+inputs:
+  - directory: .
+plugins:
+  - remote: buf.build/bufbuild/es:v2.13.0
+    out: ../../tools/review-feedback/src/gen
+    opt:
+      - target=ts
+      - import_extension=js

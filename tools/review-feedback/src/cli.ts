@@ -5,34 +5,32 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { Code, ConnectError } from "@connectrpc/connect";
+import { backend, sigintBackend } from "./backend.js";
 import { describeError, type ReviewClient, reviewClient } from "./client.js";
 import {
+  type BackendName,
   ConfigError,
   configPath,
   readStoredConfig,
+  resolveBackend,
   resolveConfig,
+  resolveSigintConfig,
   type StoredConfig,
   writeStoredConfig,
 } from "./config.js";
-import {
-  type FeedbackThread,
-  getThread,
-  type ListOptions,
-  listFeedback,
-  markSuggestionApplied,
-  reply,
-  type StateFilter,
-} from "./feedback.js";
+import type { FeedbackThread, ListOptions, StateFilter } from "./feedback.js";
 import { formatRequests, formatStatuses, formatThread, formatThreads } from "./format.js";
 import { browserLogin } from "./login.js";
 import { repoRoot } from "./repo.js";
-import { completeRequest, listRequests, type RequestFilter, type RequestKind } from "./requests.js";
-import { checkReady, listStatus, type PageStatusFilter } from "./status.js";
+import type { RequestFilter, RequestKind } from "./requests.js";
+import type { PageStatusFilter } from "./status.js";
 
 const USAGE = `review-feedback: read and answer docs-factory review threads
 
 Usage:
   review-feedback login [--url <site>] [--api-url <api>] [--token <dfr_…|->]
+  review-feedback login --backend sigint (--sigint-url <app url> [--profile <p>]
+                        | --connection <uc connection> [--profile <p>])
   review-feedback whoami
   review-feedback list [--area docs|blogs|model] [--project p] [--slug s]
                        [--state open|awaiting|unresolved|all] [--excerpt] [--json]
@@ -46,8 +44,13 @@ Usage:
   review-feedback complete-request <id> --planned <backlog-id> [--pr <url>]
   review-feedback check-ready [--base origin/main]
 
-Config: flags, then DOCS_REVIEW_URL / DOCS_REVIEW_API_URL / DOCS_REVIEW_TOKEN,
-then ${configPath()} (written by login).`;
+Every command takes --backend neon|sigint (default neon: the review app is the
+record until the cutover; olai-sigint is the preview).
+
+Config: flags, then DOCS_REVIEW_BACKEND; DOCS_REVIEW_URL / DOCS_REVIEW_API_URL /
+DOCS_REVIEW_TOKEN for neon; DOCS_REVIEW_SIGINT_URL / DOCS_REVIEW_SIGINT_CONNECTION /
+DATABRICKS_CONFIG_PROFILE / DOCS_REVIEW_SIGINT_TOKEN for sigint; then
+${configPath()} (written by login).`;
 
 const { values: flags, positionals } = parseArgs({
   allowPositionals: true,
@@ -55,6 +58,10 @@ const { values: flags, positionals } = parseArgs({
     url: { type: "string" },
     "api-url": { type: "string" },
     token: { type: "string" },
+    backend: { type: "string" },
+    "sigint-url": { type: "string" },
+    profile: { type: "string" },
+    connection: { type: "string" },
     area: { type: "string" },
     project: { type: "string" },
     slug: { type: "string" },
@@ -76,11 +83,19 @@ const { values: flags, positionals } = parseArgs({
 
 const readStdin = () => readFileSync(0, "utf8");
 
-function connection() {
-  const config = resolveConfig({ url: flags.url, apiUrl: flags["api-url"], token: flags.token });
-  if (!config.token) throw new ConfigError("no access token; run `review-feedback login`");
-  return reviewClient(config);
+function flagConfig(): StoredConfig {
+  return {
+    backend: flags.backend as BackendName | undefined,
+    url: flags.url,
+    apiUrl: flags["api-url"],
+    token: flags.token,
+    sigintUrl: flags["sigint-url"],
+    profile: flags.profile,
+    sigintConnection: flags.connection,
+  };
 }
+
+const connection = () => backend(flagConfig());
 
 function listOpts() {
   const area = flags.area as ListOptions["area"];
@@ -98,10 +113,36 @@ const print = (s: string) => process.stdout.write(`${s}\n`);
 const json = (v: unknown) =>
   print(JSON.stringify(v, (_k, x) => (typeof x === "bigint" ? x.toString() : x), 2));
 
-async function login() {
+/**
+ * Store how to reach olai-sigint and check it: the Databricks CLI holds the
+ * credential, so nothing secret is written here.
+ */
+async function sigintLogin() {
   const stored = readStoredConfig();
   const next: StoredConfig = {
     ...stored,
+    backend: "sigint",
+    sigintUrl: flags["sigint-url"] ?? stored.sigintUrl,
+    profile: flags.profile ?? stored.profile,
+    sigintConnection: flags.connection ?? stored.sigintConnection,
+  };
+  const viewer = await sigintBackend(resolveSigintConfig({}, {}, next)).whoami();
+  if (!viewer.canReply) {
+    throw new ConfigError(
+      `olai-sigint sees ${viewer.label}, who may only read: replying needs docs-reviewers ` +
+        "or docs-maintainers (or the factory App's principal); nothing saved",
+    );
+  }
+  writeStoredConfig(next);
+  print(`Logged in to olai-sigint as ${viewer.label}. Saved to ${configPath()}.`);
+}
+
+async function login() {
+  if (resolveBackend(flagConfig()) === "sigint") return sigintLogin();
+  const stored = readStoredConfig();
+  const next: StoredConfig = {
+    ...stored,
+    backend: flags.backend ? "neon" : stored.backend,
     url: flags.url ?? stored.url,
     apiUrl: flags["api-url"] ?? stored.apiUrl,
   };
@@ -152,9 +193,15 @@ function pull(threads: FeedbackThread[], out: string) {
 async function checkReadyCommand() {
   const root = repoRoot();
   if (!root) throw new ConfigError("check-ready must run inside the checkout");
-  let config: ReturnType<typeof resolveConfig>;
+  let reviews: ReturnType<typeof backend>;
   try {
-    config = resolveConfig({ url: flags.url, apiUrl: flags["api-url"], token: flags.token });
+    if (resolveBackend(flagConfig()) === "neon") {
+      const config = resolveConfig(flagConfig());
+      if (!config.token) {
+        return print("check-ready: skipped, no access token (set DOCS_REVIEW_TOKEN)");
+      }
+    }
+    reviews = backend(flagConfig());
   } catch (e) {
     if (!(e instanceof ConfigError)) throw e;
     return print(`check-ready: skipped, ${e.message}`);
@@ -162,12 +209,9 @@ async function checkReadyCommand() {
   const gha = process.env.GITHUB_ACTIONS === "true";
   const warn = (path: string, msg: string) =>
     print(gha ? `::warning file=${path},line=1::${msg}` : `warning: ${path}: ${msg}`);
-  if (!config.token) {
-    return print("check-ready: skipped, no access token (set DOCS_REVIEW_TOKEN)");
-  }
-  let checks: Awaited<ReturnType<typeof checkReady>>;
+  let checks: Awaited<ReturnType<typeof reviews.checkReady>>;
   try {
-    checks = await checkReady(reviewClient(config), root, flags.base ?? "origin/main");
+    checks = await reviews.checkReady(root, flags.base ?? "origin/main");
   } catch (e) {
     return print(`check-ready: skipped, ${describeError(e)}`);
   }
@@ -185,25 +229,23 @@ async function main() {
     case "login":
       return login();
     case "whoami": {
-      const { viewer } = await connection().getViewer({});
-      return flags.json
-        ? json(viewer)
-        : print(viewer?.authenticated ? `@${viewer.login}` : "anonymous");
+      const viewer = await connection().whoami();
+      return flags.json ? json(viewer.raw) : print(viewer.label);
     }
     case "list": {
-      const threads = await listFeedback(connection(), listOpts());
+      const threads = await connection().listFeedback(listOpts());
       return flags.json ? json(threads) : print(formatThreads(threads, { excerpt: flags.excerpt }));
     }
     case "show": {
       if (!arg) throw new ConfigError("usage: review-feedback show <thread-id>");
-      const t = await getThread(connection(), arg, { repoRoot: repoRoot() });
+      const t = await connection().getThread(arg, { repoRoot: repoRoot() });
       if (!t) throw new ConfigError(`no thread ${arg} (or no access to it)`);
       return flags.json ? json(t) : print(formatThread(t, { excerpt: true }));
     }
     case "pull": {
       const root = repoRoot();
       const out = flags.out ?? join(root ?? ".", ".review");
-      return pull(await listFeedback(connection(), listOpts()), out);
+      return pull(await connection().listFeedback(listOpts()), out);
     }
     case "reply": {
       if (!arg) throw new ConfigError("usage: review-feedback reply <thread-id> --body <md>");
@@ -212,13 +254,13 @@ async function main() {
         (flags.file === "-" ? readStdin() : flags.file ? readFileSync(flags.file, "utf8") : "");
       if (!body.trim()) throw new ConfigError("reply needs --body or --file");
       const c = connection();
-      const t = await getThread(c, arg, { repoRoot: repoRoot() });
+      const t = await c.getThread(arg, { repoRoot: repoRoot() });
       if (!t) throw new ConfigError(`no thread ${arg} (or no access to it)`);
       if (flags.applied && !t.suggestion) {
         throw new ConfigError(`thread ${t.id} has no suggestion to mark applied`);
       }
-      const posted = await reply(c, t, body);
-      if (flags.applied) await markSuggestionApplied(c, t.id);
+      const posted = await c.reply(t, body);
+      if (flags.applied) await c.markSuggestionApplied(t);
       const marked = flags.applied ? " and marked its suggestion applied" : "";
       return print(`Replied on ${t.page} thread ${t.id} (comment ${posted?.id ?? "?"})${marked}.`);
     }
@@ -231,7 +273,7 @@ async function main() {
       }
       const { area, project, slug } = listOpts();
       if (area === "model") throw new ConfigError("the model has no release status");
-      const pages = await listStatus(connection(), {
+      const pages = await connection().listStatus({
         area,
         project,
         slug,
@@ -249,7 +291,7 @@ async function main() {
       if (kind && !["page", "journey"].includes(kind)) {
         throw new ConfigError("--kind must be page or journey");
       }
-      const requests = await listRequests(connection(), {
+      const requests = await connection().listRequests({
         filter,
         kind,
         project: flags.project,
@@ -260,7 +302,7 @@ async function main() {
       if (!arg || !flags.planned) {
         throw new ConfigError("usage: review-feedback complete-request <id> --planned <id>");
       }
-      const r = await completeRequest(connection(), arg, flags.planned, flags.pr);
+      const r = await connection().completeRequest(arg, flags.planned, flags.pr);
       return print(`Marked request ${arg} done as ${r?.plannedId ?? flags.planned}.`);
     }
     case "check-ready":

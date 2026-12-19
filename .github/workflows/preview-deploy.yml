@@ -2,7 +2,8 @@
 # the Neon↔Vercel integration provisions for the preview, + a Vercel preview
 # build whose same-origin /api rewrite points at that branch's Function.
 #
-# Runs on every PR. Depends on the manually-provisioned Neon project, Function
+# Manual dispatch only, and disabled (`if: false` below): the Neon review app
+# is being replaced by olai-sigint's review pages. Depends on the manually-provisioned Neon project, Function
 # tooling, and Vercel project (see docs/deploy/runbook.md) plus the secrets/vars
 # below; if the integration hasn't provisioned the preview branch the env pull
 # fails loudly rather than deploying against the wrong DB.
@@ -37,8 +38,7 @@
 name: Preview deploy
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
+  workflow_dispatch: {}
 
 concurrency:
   # One in-flight preview deploy per PR; a new push supersedes the previous.

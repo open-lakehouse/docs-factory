@@ -3,8 +3,9 @@
 The code for the initial release is in place — the login gate, the view-mode
 selector, and the CI/CD workflows. Everything below is the **manual provisioning**
 a human performs once (creating accounts/projects, registering an OAuth app,
-setting secrets). The deploy workflows run on their triggers (previews on every
-PR, prod on push to `main`); the gate on prod is the `production` GitHub
+setting secrets). The deploy workflows run by hand (`gh workflow run
+deploy-function.yml`; previews are disabled) while olai-sigint's review pages
+become the record; the gate on prod is the `production` GitHub
 environment's main-only branch restriction, not a feature flag. Until the
 secrets/vars below exist a run fails loudly rather than deploying against nothing.
 
@@ -251,8 +252,8 @@ Vercel project (Root Directory is `site`):
    normally run; the harmless `echo` guards against a manual dashboard **Redeploy**
    (which ignores the Ignored Build Step) silently shipping an incomplete corpus via
    `build:vercel` on the bare Vercel image. Leave Output Directory on the Build
-   Output API default. To ship a fresh production build, re-run `deploy-function.yml`
-   (or push to `main`) — never "Redeploy" from the Vercel dashboard.
+   Output API default. To ship a fresh production build, run `deploy-function.yml`
+   by hand — never "Redeploy" from the Vercel dashboard.
 
 ### 3b. Vercel env
 
@@ -388,8 +389,8 @@ it to the SPA build directly.)
 
 ## Phase 6 — Smoke test
 
-With the secrets/vars in place, the workflows are already live (previews on every
-PR, prod on push to `main`). Verify end to end:
+With the secrets/vars in place, prod deploys by hand (`gh workflow run
+deploy-function.yml`); previews are disabled. Verify end to end:
 
 **Preview (open a PR):**
 1. The integration provisions the `preview/<head_ref>` Neon branch; the workflow
@@ -401,7 +402,7 @@ PR, prod on push to `main`). Verify end to end:
 3. Close the PR → the integration removes the preview's Neon branch (the workflow
    no longer runs a cleanup job).
 
-**Production (merge to main):**
+**Production (`gh workflow run deploy-function.yml`):**
 1. `deploy-function.yml` (`deploy` job) migrates the prod branch and redeploys the
    prod Function, exporting its host as a job output.
 2. The same workflow's `deploy-site` job builds the SPA in CI with

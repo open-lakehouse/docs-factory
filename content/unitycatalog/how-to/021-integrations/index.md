@@ -7,7 +7,7 @@ references:
   - unityCatalogServer
   - icebergRestSpec
   - deltaSpec
-status: draft
+status: ready
 ---
 
 Many engines and tools outside these docs connect to a

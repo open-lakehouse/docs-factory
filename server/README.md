@@ -78,8 +78,8 @@ The review layer keys comments to a content version. On each deploy:
    sections detach comment references without deleting feedback or its authored
    version provenance.
 
-PR CI builds the manifest and tests registration against disposable Postgres;
-registration against the live review API runs in the deploy pipeline.
+Registration against the live review API runs in the deploy pipeline. CI
+doesn't run the registration tests; run them locally (below).
 Locally `just dev` registers versions for you.
 By hand, run `API_URL=http://localhost:8787 just register-versions` against a
 running `server-dev`. RegisterVersion is dev-open when no OIDC pin is set (see
@@ -95,8 +95,8 @@ REVIEW_TEST_DATABASE_URL='<test-database-url>' bun test
 ```
 
 The registration suite applies the migrations and cleans up its test content.
-It never falls back to `DATABASE_URL`. CI runs both suites against a disposable
-PostgreSQL service.
+It never falls back to `DATABASE_URL`. CI runs neither suite: the
+`review-api` job type-checks the server only.
 
 ## Auth modes (`AUTH_MODE`)
 

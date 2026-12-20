@@ -8,8 +8,8 @@ import { ReviewService } from "../gen/docs_factory/review/v1/review_service_pb";
 import { sessionToken } from "./auth-actions";
 import { DEV_PERSONA_HEADER, readDevPersona } from "./dev-persona";
 
-// Same-origin in prod: Vercel rewrites `/api/*` → the Neon Function (see
-// site/vercel.json), so the browser never makes a cross-origin request. Auth
+// Same-origin in prod: Vercel rewrites `/api/*` → the Neon Function (the
+// route site/scripts/gen-vercel-config.mjs generates at build), so the browser never makes a cross-origin request. Auth
 // rides as an `Authorization: Bearer` header (the Neon Auth JWT; see
 // auth-actions.ts) rather than a cookie — Neon Auth scopes its session cookie to
 // the auth origin, which is NOT the Function's origin, so the cookie would never

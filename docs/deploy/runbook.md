@@ -275,9 +275,10 @@ Set on the Vercel project (per environment):
 
 Settings → **Environments** → New environment:
 
-- **`preview`** — **no** branch restriction (the `cleanup` job runs on PR *close*,
-  off `main`; a `main`-only restriction would block it from reading `NEON_API_KEY`).
-  No required reviewers (previews are automatic).
+- **`preview`** — **no** branch restriction: previews deploy from PR branches,
+  off `main`, so a `main`-only restriction would block them from reading
+  `NEON_API_KEY`. No required reviewers. There is no cleanup job; the Neon↔Vercel
+  integration removes a preview's branch.
 - **`production`** — **Deployment branches: restricted → `main` only.** A hard
   gate: GitHub refuses to expose this environment's secrets to any other ref,
   stronger than the workflows' `if: github.ref == 'refs/heads/main'` check (which

@@ -7,7 +7,7 @@ delta_features: [time-travel]
 references:
   - deltaSpec
   - deltaSpark
-status: draft
+status: ready
 ---
 
 In this tutorial you create a [Delta Lake](model:deltaSpec) table with Spark

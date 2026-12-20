@@ -173,7 +173,8 @@ Return this contract to the caller:
 - **Open questions:** missing facts, unverifiable steps, needed environment
   changes. Or an empty list.
 - **Requests:** the content-request id this page completes, so the caller can
-  run `complete_content_request` after the PR exists.
+  report it with the PR link once the PR exists; a reviewer marks it done in
+  olai-sigint.
 - **Slot threads:** the planned-slot thread ids the page answers, so the caller
   can `reply_to_thread` on each with what the page does and the PR link once it
   exists. The reviewer resolves them.

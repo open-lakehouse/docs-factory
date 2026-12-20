@@ -82,12 +82,12 @@ Diátaxis grouping above as the full content index.
 - **`private` pages are listed too.** They show in the review workspace like any
   page, and the emitter drops them along with drafts.
 - **Content requests become planned slots.** Reviewers request missing content
-  from a nav section in the review workspace. A maintainer accepts or declines
-  it. For an accepted request, an agent (`review-feedback requests`) adds
-  `planned: <new backlog id>`, `title:`, and `request: <request id>` under the
-  section the request names (its placement is the section trail, `A › B`),
-  opens a PR, and marks the request done with `complete-request`. Blog requests
-  land in `blogs/IDEAS.md` instead.
+  from a nav section in olai-sigint's review pages. A maintainer accepts or
+  declines it. For an accepted request, an agent (`review-feedback requests`)
+  adds `planned: <new backlog id>`, `title:`, and `request: <request id>` under
+  the section the request names (its placement is the section trail, `A › B`)
+  and opens a PR; a reviewer then marks the request done in olai-sigint. Blog
+  requests land in `blogs/IDEAS.md` instead.
 - **Another project's page can be cross-published.** List it as
   `page: <project>:<bucket>/<slug>` and this project's docs site carries a copy
   at `/<project>/<bucket>/<slug>`, so a reader never leaves the site to read it.

@@ -136,7 +136,8 @@ version-manifest: _site-deps
     cd site && node scripts/build-version-manifest.mjs
 
 # Push the manifest to the review API (RegisterVersion per entry). Run after a
-# deploy; needs API_URL + BUILD_SECRET. Locally, run `just server-dev` first.
+# deploy; needs API_URL, and in CI a GitHub Actions OIDC token (RegisterVersion
+# is dev-open locally). Locally, run `just server-dev` first.
 # Uses bun to run the script since it imports the generated TypeScript client.
 register-versions: version-manifest _server-deps
     cd server && set -a && [ -f .env ] && . ./.env; set +a; bun run scripts/register-versions.mjs

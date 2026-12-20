@@ -1,6 +1,6 @@
 /**
  * remark-likec4-blocks — resolve each ```` ```likec4 <viewId> ```` marker
- * (site/src/plugins/lib/likec4-ref.mjs) for an emit target.
+ * (emit/remark/lib/likec4-ref.mjs) for an emit target.
  *
  * Every marker is recorded on `entries` as `{ viewId, alt, mermaid }`, the
  * Mermaid read from `likec4Dir` (written by `generateLikeC4Mermaid`). The node is

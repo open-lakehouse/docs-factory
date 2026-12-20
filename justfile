@@ -4,56 +4,6 @@
 default:
     @just --list
 
-# --- Preview site (Vite + React + MDX, local only) -------------------------
-
-# Full local stack in one command: Postgres (migrated + seeded), the review API
-# (AUTH_MODE=mock) with content versions registered, and the preview at :4321.
-# Ctrl-C stops the API too. Without Docker it falls back to `just preview`
-# (offline mode: content only, no review features).
-dev: _site-deps _server-deps
-    #!/usr/bin/env bash
-    set -euo pipefail
-    [ -f server/.env ] || { cp server/.env.example server/.env; echo "Created server/.env from .env.example"; }
-    if ! docker info >/dev/null 2>&1; then
-        echo "Docker is not running — starting the site only (offline mode, no review API)."
-        exec just preview
-    fi
-    just db-up db-migrate db-seed
-    # Job control puts the API in its own process group, so the EXIT trap can
-    # stop bun and its --watch child together. mock is forced: an older
-    # server/.env may still say anon, under which the gated site admits nobody.
-    set -m
-    (cd server && set -a && . ./.env && set +a && AUTH_MODE=mock exec bun run dev) &
-    api=$!
-    trap 'kill -- -"$api" 2>/dev/null || true' EXIT
-    for _ in $(seq 60); do
-        curl -sf http://localhost:8787/healthz >/dev/null && break
-        kill -0 "$api" 2>/dev/null || { echo "review API exited during startup" >&2; exit 1; }
-        sleep 0.5
-    done
-    curl -sf http://localhost:8787/healthz >/dev/null || { echo "review API not healthy after 30s" >&2; exit 1; }
-    API_URL=http://localhost:8787 just register-versions
-    cd site && bun run dev
-
-# Start the unified local preview at http://localhost:4321 (installs deps first run).
-# Renders both content/ (Diátaxis docs) and blogs/ (narrative drafts). Without a
-# running review API (`just dev`) the site opens in offline mode as a local author.
-preview: _site-deps
-    cd site && bun run dev
-
-# Build the preview into site/dist/.
-preview-build: _site-deps
-    cd site && bun run build
-
-# Install site deps on first run.
-_site-deps:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    if [ ! -d site/node_modules ]; then
-        echo "Installing site dependencies…"
-        (cd site && bun install)
-    fi
-
 # --- Emit a blog draft to a downstream target ------------------------------
 
 # Emit blogs/<slug>/index.md to downstream targets: `unitycatalog`
@@ -63,7 +13,7 @@ _site-deps:
 #
 # `just emit review [--out DIR]` writes the review bundle for every page at HEAD
 # instead (ADR-0004), to emit/dist/review/<sha>/ by default.
-emit slug *targets: _emit-deps _site-deps
+emit slug *targets: _emit-deps
     cd emit && {{ if slug == "review" { "bun targets/review.mjs " + targets } else { "bun emit.mjs --slug " + slug + if targets == "" { "" } else { " --target " + replace(targets, " ", ",") } } }}
 
 # --- Emit a project's docs into a static target site ------------------------
@@ -74,7 +24,7 @@ emit slug *targets: _emit-deps _site-deps
 # page-level change report. Renders content/<project>/ into the site's target:
 # the uc-website checkout for the UC docs (UC_WEBSITE_DIR, default
 # ../uc-website), the static shell sites/<site>/ otherwise.
-emit-docs site *flags: _emit-deps _site-deps
+emit-docs site *flags: _emit-deps
     cd emit && bun docs/emit-docs.mjs --site {{site}} {{flags}}
 
 # Emit one site's docs (drafts included), then build and preview its static site.
@@ -100,10 +50,10 @@ _emit-deps:
         (cd emit && bun install)
     fi
 
-# --- Review API (proto → Connect RPC; backend on Neon Functions) -----------
+# --- Review protos (docs_factory.review.v1 + olai-sigint's vendored review.proto)
 
-# Regenerate TypeScript from proto/ into site/src/gen (client + connect-query
-# hooks) and server/src/gen (message/service types). Uses buf remote plugins.
+# Regenerate the review-feedback tool's TypeScript from proto/ and proto/vendor/
+# into tools/review-feedback/src/gen. Uses buf remote plugins.
 buf-gen:
     cd proto && buf generate
     cd proto/vendor && buf generate
@@ -130,74 +80,17 @@ buf-check:
 strip-lock-proxy:
     bun scripts/strip-bun-lock-proxy.ts
 
-# Regenerate site/src/generated/content-versions.json (body hashes + section
-# anchors) from blogs/ and content/. Heading ids match the rendered DOM exactly.
-version-manifest: _site-deps
-    cd site && node scripts/build-version-manifest.mjs
-
-# Push the manifest to the review API (RegisterVersion per entry). Run after a
-# deploy; needs API_URL, and in CI a GitHub Actions OIDC token (RegisterVersion
-# is dev-open locally). Locally, run `just server-dev` first.
-# Uses bun to run the script since it imports the generated TypeScript client.
-register-versions: version-manifest _server-deps
-    cd server && set -a && [ -f .env ] && . ./.env; set +a; bun run scripts/register-versions.mjs
-
-# Start the local Postgres (docker-compose in server/) and wait until healthy.
-# Credentials come from server/.env (copy server/.env.example first).
-db-up:
-    cd server && docker compose up -d --wait
-
-# Stop the local Postgres (keeps the data volume).
-db-down:
-    cd server && docker compose down
-
-# Purge the local Postgres: drop the container AND its data volume, then bring a
-# fresh one up and re-apply migrations from scratch. Use after a schema rewrite.
-db-reset: _server-deps
-    cd server && docker compose down -v && docker compose up -d --wait
-    just db-migrate
-    just db-seed
-
-# Apply db/migrations/*.sql. Reads DATABASE_URL or the PG* parts from server/.env.
-db-migrate: _server-deps
-    cd server && set -a && [ -f .env ] && . ./.env; set +a; node scripts/migrate.mjs
-
-# Apply db/seed/*.sql (LOCAL DEV ONLY): synthetic registered users + allowlist
-# grants matching the mock provider's personas, so the pickers have content.
-# Idempotent (on conflict do nothing). Runs as part of db-reset.
-db-seed: _server-deps
-    cd server && set -a && [ -f .env ] && . ./.env; set +a; node scripts/seed.mjs
-
-# Resolve null user_identity.github_login rows from their GitHub account id.
-# Point DATABASE_URL at the target DB (prod included); pass --dry-run to preview.
-# GITHUB_TOKEN (optional, no scopes) lifts GitHub's 60/h unauthenticated limit.
-db-backfill-github *args: _server-deps
-    cd server && set -a && [ -f .env ] && . ./.env; set +a; node scripts/backfill-github-logins.mjs {{args}}
-
-# Run the review backend locally (same Hono+Connect app the Neon Function runs).
-# Defaults AUTH_MODE=mock (x-dev-persona impersonation; under anon the login-gated
-# site admits nobody). Reads server/.env if present. See server/README.md.
-server-dev: _server-deps
-    cd server && set -a && [ -f .env ] && . ./.env; set +a; AUTH_MODE="${AUTH_MODE:-mock}" bun run dev
-
-_server-deps:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    if [ ! -d server/node_modules ]; then
-        echo "Installing server dependencies…"
-        (cd server && bun install)
-    fi
-
 # --- Agent access to review feedback (tools/review-feedback) ---------------
 
 # Agents use the same core through the review-feedback MCP server (.mcp.json);
-# see docs/design/agent-feedback.md. First run: `just feedback login --url <site>`.
+# see docs/design/agent-feedback.md. First run:
+# `just feedback login --sigint-url <app url> --profile <databricks profile>`.
 # Read and answer review threads from the terminal (`just feedback list`).
 feedback *args: _feedback-deps
     bun --use-system-ca run tools/review-feedback/src/cli.ts {{args}}
 
-# The CLI/MCP import content-core from site/, so they need site deps too.
-_feedback-deps: _site-deps
+# The CLI/MCP import content-core from emit/, so they need emit deps too.
+_feedback-deps: _emit-deps
     #!/usr/bin/env bash
     set -euo pipefail
     if [ ! -d tools/review-feedback/node_modules ]; then
@@ -273,9 +166,9 @@ bump-delta VERSION:
     uv run docsnip bump-delta {{VERSION}}
 
 # Validate frontmatter, snippets, and nav.yml manifests (CI gate).
-check: _site-deps _emit-deps
+check: _emit-deps
     uv run docsnip check
-    cd site && node scripts/check-nav.mjs
+    cd emit && node scripts/check-nav.mjs
     cd emit && bun docs/api-specs.mjs --check
 
 # Needs lychee (`brew install lychee`). Emits both sites with drafts first, as CI does.
@@ -293,30 +186,22 @@ lint:
 
 # Lint + format-check every JS/TS project with Biome (each project's biome.json
 # extends the root // config). Read-only; mirrors what CI's `biome ci` gates.
-lint-js: _site-deps _server-deps _emit-deps _feedback-deps
-    cd site && bunx biome check
-    cd server && bunx biome check
+lint-js: _emit-deps _feedback-deps
     cd emit && bunx biome check
     cd tools/review-feedback && bunx biome check
 
 # Apply Biome's safe fixes (formatting + safe lint autofixes) across all JS/TS.
-format-js: _site-deps _server-deps _emit-deps _feedback-deps
-    cd site && bunx biome check --write
-    cd server && bunx biome check --write
+format-js: _emit-deps _feedback-deps
     cd emit && bunx biome check --write
     cd tools/review-feedback && bunx biome check --write
 
 # CI-form gate: lint + format-check, non-zero exit on any error (never writes).
-format-check: _site-deps _server-deps _emit-deps _feedback-deps
-    cd site && bunx biome ci
-    cd server && bunx biome ci
+format-check: _emit-deps _feedback-deps
     cd emit && bunx biome ci
     cd tools/review-feedback && bunx biome ci
 
-# Typecheck the TypeScript projects (site, server, review-feedback) with tsc --noEmit.
-typecheck-js: _site-deps _server-deps _feedback-deps
-    cd site && bun run typecheck
-    cd server && bun run typecheck
+# Typecheck the TypeScript project (review-feedback) with tsc --noEmit.
+typecheck-js: _feedback-deps
     cd tools/review-feedback && bun run typecheck
 
 # Everything CI gates for JS/TS: Biome (lint+format) + tsc typecheck.

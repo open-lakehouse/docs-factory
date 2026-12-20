@@ -347,7 +347,7 @@ export function defaultModelDir() {
  * rich constructs per `target`, and return the rendered string + captured
  * frontmatter + image manifest. WRITES NOTHING — callers decide where output and
  * assets land (the blog CLI in `main()`; the site twin driver in
- * `site/scripts/build-md-twins.mjs`).
+ * `emit/lib/md-twins.mjs`).
  *
  * @param {object} o
  * @param {string} o.inputPath     absolute path to the source .md

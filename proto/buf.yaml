@@ -1,7 +1,6 @@
-# buf module for the docs-factory review API.
-# The proto here is the source of truth for the in-app review/release lifecycle
-# API (Connect RPC). Codegen fans out to the React client (site/) and the Neon
-# Function backend (server/) — see buf.gen.yaml.
+# buf module for docs_factory.review.v1, the review API the Neon review app
+# served. olai-sigint vendors it (its review shapes started here), and
+# review-feedback generates its message types from it (buf.gen.yaml).
 #
 # vendor/ is olai-sigint's ReviewService, copied verbatim from lakehouse-data
 # (vendor/SOURCE, `just sigint-proto`): its own module (vendor/buf.yaml), which

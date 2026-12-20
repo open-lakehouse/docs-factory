@@ -1,5 +1,5 @@
 // The md-twin target's pure hooks (emit/targets/md-twin.mjs) + the driver's pure
-// helpers (site/scripts/build-md-twins.mjs). The full emitter integration is
+// helpers (emit/lib/md-twins.mjs). The full emitter integration is
 // exercised in emit/; these cover the parts that shape twin paths, frontmatter,
 // and image URLs with no I/O.
 import { expect, test } from "bun:test";

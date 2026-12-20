@@ -12,10 +12,7 @@ import yaml from "js-yaml";
  * The frontmatter `status` value at which a page becomes part of the PUBLIC
  * corpus — the single git-authoritative publish gate shared by every build
  * surface (llms.txt, prerendered shells, the .md twins). `ready` on main is the
- * release (docs/decisions/ADR-0002). Pages default to `draft` when unset. The
- * review server keeps its own `READY_STATUS` mirror
- * (server/src/services/review.ts) by the repo's no-cross-package-import
- * convention; both must agree.
+ * release (docs/decisions/ADR-0002). Pages default to `draft` when unset.
  */
 export const PUBLISH_STATUS = "ready";
 

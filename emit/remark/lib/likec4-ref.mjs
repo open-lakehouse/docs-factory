@@ -7,7 +7,7 @@
  * ```
  *
  * Sites draw the interactive view; the .md twins get the view's Mermaid
- * (`likec4Mermaid`), which site/scripts/likec4-mermaid.mjs writes per view.
+ * (`likec4Mermaid`), which emit/lib/likec4-mermaid.mjs writes per view.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";

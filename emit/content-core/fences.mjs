@@ -3,8 +3,8 @@
  *
  * This is THE one implementation. Previously the region resolution lived in
  * three places that had to "mirror" each other by comment:
- *   - site/src/plugins/remark-code-snippets.mjs (render: dedented text)
- *   - site/scripts/build-version-manifest.mjs   (manifest: line ranges, NOT dedented)
+ *   - emit/remark/remark-code-snippets.mjs (render: dedented text)
+ *   - the version manifest (pipeline.mjs)          (line ranges, NOT dedented)
  *   - tools/docsnip/snippetcheck.py             (validation, Python — still validates)
  * The render side and the manifest disagreed on dedent, so the DB stored source
  * text/line ranges that did not match what a reviewer saw rendered, breaking

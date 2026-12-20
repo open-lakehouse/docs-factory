@@ -18,10 +18,10 @@ import yaml
 from . import vocab
 
 # Controlled vocabularies come from the single-source content/vocab.json (shared
-# with the site via site/src/content-core/vocab.mjs), so docsnip and the site
-# can no longer drift. `open-lakehouse` holds estate-wide, engine-neutral
+# with the emitters via emit/content-core/vocab.mjs), so docsnip and the JS side
+# can't drift. `open-lakehouse` holds estate-wide, engine-neutral
 # explanations of the reference model — concepts not specific to one upstream
-# project; it mirrors the site's implicit "all" scope (site/src/scope.ts).
+# project.
 DIATAXIS = vocab.diataxis()
 PROJECTS = vocab.projects()
 # The single canonical status vocabulary, shared by content pages and blog
@@ -64,7 +64,7 @@ def load_model_element_ids(model_json: Path) -> set[str]:
 
 
 # Element kinds that are "page-worthy" — the concepts that warrant a long-form
-# explanation page. From the shared vocab (site/src/explain.ts EXPLAIN_KINDS).
+# explanation page. From the shared vocab.
 PAGE_WORTHY_KINDS = vocab.page_worthy_kinds()
 
 
@@ -235,7 +235,7 @@ class PageValidation:
 # Frontmatter block: a leading ``---`` line, the YAML body, then a CLOSING
 # ``---`` that must be on its OWN line (newline before it, newline or EOF
 # after). This is the SAME contract as the site's canonical JS splitter
-# (site/src/content-core/frontmatter.mjs ``splitFrontmatter``): line-anchored
+# (emit/content-core/frontmatter.mjs ``splitFrontmatter``): line-anchored
 # ``---`` delimiters and CRLF tolerance. A plain ``partition("\n---")`` would
 # instead close on ``\n---`` anywhere (``\n----``, ``\n---foo``, mid-value),
 # diverging from JS and producing a different body/contentHash for such pages —

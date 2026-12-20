@@ -1,10 +1,6 @@
-# Codegen for the review API. Emits TypeScript for three consumers:
-#   - the React client (site/src/gen): message types + Connect clients +
-#     connect-query hooks (TanStack Query integration).
-#   - the Neon Function backend (server/src/gen): message types + Connect
-#     service definitions to implement against.
-#   - the review-feedback agent CLI/MCP (tools/review-feedback/src/gen):
-#     message types + service descriptors for a Connect client.
+# Codegen for docs_factory.review.v1. Its one consumer is the review-feedback
+# agent CLI/MCP (tools/review-feedback/src/gen), which shapes olai-sigint's
+# threads into these message types before locating them.
 #
 # Run via `just buf-gen` (which shells `buf generate` from proto/).
 # Uses remote plugins so no local protoc toolchain is required.
@@ -18,30 +14,8 @@ version: v2
 inputs:
   - directory: .
 plugins:
-  # --- shared: message types (used by both client and server) ---------------
-  - remote: buf.build/bufbuild/es:v2.13.0
-    out: ../site/src/gen
-    opt:
-      - target=ts
-      - import_extension=js
-  - remote: buf.build/bufbuild/es:v2.13.0
-    out: ../server/src/gen
-    opt:
-      - target=ts
-      - import_extension=js
   - remote: buf.build/bufbuild/es:v2.13.0
     out: ../tools/review-feedback/src/gen
     opt:
       - target=ts
       - import_extension=js
-
-  # --- client: connect-query query options / hooks for TanStack Query -------
-  - remote: buf.build/connectrpc/query-es:v2.3.1
-    out: ../site/src/gen
-    opt:
-      - target=ts
-      - import_extension=js
-
-  # --- server: connect service definitions to register handlers against -----
-  # (bufbuild/es above already emits the service descriptors connect-node needs;
-  #  no separate connect-es plugin is required for the server with es v2.)

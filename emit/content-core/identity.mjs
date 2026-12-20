@@ -9,12 +9,9 @@
  * identity, so it is stripped from the slug. A doc may override its URL slug with
  * a `slug:` frontmatter field.
  *
- * This is THE authority for that mapping. site/src/lib/content-source.ts
- * re-exports these pure functions (keeping only its Vite-only `docPaths` glob),
- * and site/scripts/build-version-manifest.mjs uses {@link docIdentity} — which
- * previously derived the slug inline as `parts[last]`, so folder-mode pages
- * registered `slug="index"` and could never match the site's docRef. Going
- * through one function fixes that by construction.
+ * This is THE authority for that mapping: the emitters, the version manifest
+ * and docsnip's Python port (checked by test_cross_language.py) all derive
+ * identity through it.
  */
 
 /**
@@ -88,12 +85,9 @@ export function docIdentity(path, meta = {}) {
 }
 
 /**
- * The in-app route for a logical identity, matching the site's App.tsx routing
- * and content.ts href construction: `/blog/<slug>` for blogs, and
- * `/docs/<project>/<bucket>/<slug>` for docs. This is the string form of
- * site/src/lib/content-ref.ts#refHref for a `docIdentity` value, kept here so
- * the framework-free content-core owns the mapping (used by remark-source-links
- * to resolve source-relative links). Returns null if a docs identity is missing
+ * The route for a logical identity: `/blog/<slug>` for blogs, and
+ * `/docs/<project>/<bucket>/<slug>` for docs (used by remark-source-links to
+ * resolve source-relative links). Returns null if a docs identity is missing
  * a component (project/bucket/slug).
  */
 export function hrefFromIdentity(identity) {

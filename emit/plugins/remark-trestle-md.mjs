@@ -1,6 +1,6 @@
 /**
  * remark-trestle-md — resolve each ```` ```trestle <ref> ```` diagram marker
- * (site/src/plugins/lib/trestle-ref.mjs) for an emit target.
+ * (emit/remark/lib/trestle-ref.mjs) for an emit target.
  *
  * Every marker is recorded on `entries` as `{ ref, env, snapshot, alt, url? }`
  * (`env` null for a snapshot beside the page, `snapshot` its path on disk, `url`

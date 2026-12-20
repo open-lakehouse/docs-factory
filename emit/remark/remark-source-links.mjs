@@ -25,7 +25,7 @@
  * has to know the on-disk prefix or the index.md filename.
  *
  * Unresolvable links (a target that isn't a published page — README.md,
- * `blogs/CONVENTIONS.md`, `../site/README.md`, or a typo) are left INERT: a
+ * `blogs/CONVENTIONS.md`, or a typo) are left INERT: a
  * single warning is logged and `node.url` is passed through unchanged, so the
  * preview never crashes.
  *

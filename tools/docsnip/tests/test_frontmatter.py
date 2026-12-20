@@ -16,7 +16,7 @@ import re
 import pytest
 from docsnip.frontmatter import parse
 
-# Faithful replica of the JS regex (site/src/content-core/frontmatter.mjs):
+# Faithful replica of the JS regex (emit/content-core/frontmatter.mjs):
 #   /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/
 # plus the JS body post-processing (raw.slice(match[0].length).replace(/^\n+/, "")).
 _JS_RE = re.compile(r"^---\r?\n([\s\S]*?)\r?\n---\r?\n?")

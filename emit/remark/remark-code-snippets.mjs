@@ -10,7 +10,7 @@
  *   ```
  *     -> inlines only the region between the marker lines (markers excluded).
  *
- * This is now a THIN ADAPTER over site/src/content-core/fences.mjs: it owns
+ * This is now a THIN ADAPTER over emit/content-core/fences.mjs: it owns
  * path resolution + meta rewriting, but the region resolution + dedent + line
  * numbers come from the shared resolveFence(), so the rendered block and the
  * version manifest's stored snippet are byte-identical (see
@@ -30,7 +30,7 @@ import {
   START_RE,
 } from "../content-core/fences.mjs";
 
-// Vite runs the site build from site/; the repo root is its parent. Used to emit
+// The emitter runs from emit/; the repo root is its parent. Used to emit
 // a repo-relative source path on each resolved fence so the rendered block can be
 // anchored back to its git-tracked source for review (matches the manifest keys).
 const REPO_ROOT = resolve(process.cwd(), "..");

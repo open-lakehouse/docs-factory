@@ -2,16 +2,11 @@
  * Canonical text normalization + line hashing for the content pipeline.
  *
  * This is THE one implementation of the normalization contract that the render
- * side, the version manifest, the server re-anchoring (server/src/anchor.ts),
- * and the browser comment client (site/src/lib/content-ref.ts) all depend on.
- * Previously each of those re-implemented it with a "must match X" comment; they
- * now import from here so they cannot drift.
+ * side, the version manifest, the review bundle and review-feedback's locate
+ * all depend on, so they cannot drift.
  *
- * DOM-free, Vite-free, AND Node-free: importable by Node/Bun (the manifest
- * script, the server) and by the browser (via the thin re-exports in
- * content-ref.ts). The line-hash helper that needs `node:crypto` lives in the
- * sibling hash.mjs, kept off the browser import path so Vite doesn't externalize
- * `node:crypto` into the client bundle.
+ * DOM-free and Node-free, so a browser bundle can import it too. The line-hash
+ * helper that needs `node:crypto` lives in the sibling hash.mjs.
  */
 
 /**

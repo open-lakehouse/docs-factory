@@ -1,9 +1,7 @@
 // The `:::tldr` flattening plugin (emit/plugins/remark-tldr-md.mjs) turns a
 // key-takeaways container directive into a **TL;DR**-led blockquote — the portable
-// form served in the .md twins. Colocated here so CI's `bun test src/content-core`
-// picks it up (the emit/ package has no test runner of its own). Driven against a
-// hand-built mdast tree so it needs no remark parser (site/ doesn't depend on
-// unified); the end-to-end parse→flatten path is covered by emit-one.test.mjs.
+// form served in the .md twins. Driven against a hand-built mdast tree; the
+// end-to-end parse→flatten path is covered by emit-one.test.mjs.
 import { expect, test } from "bun:test";
 import remarkTldrMd from "../../plugins/remark-tldr-md.mjs";
 

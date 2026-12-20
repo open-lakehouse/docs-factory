@@ -1,10 +1,9 @@
 """Load the single-source content vocabulary from ``content/vocab.json``.
 
 This is the Python half of the shared vocabulary contract: the JS side reads the
-same file via ``site/src/content-core/vocab.mjs``. Keeping the controlled
-vocabularies in one committed JSON means the site and docsnip can no longer
-drift apart (the old hand-maintained "mirror in engine-map.ts" comments are
-gone). Model element ids are NOT here — they come from the LikeC4 model
+same file via ``emit/content-core/vocab.mjs``. Keeping the controlled
+vocabularies in one committed JSON means content-core and docsnip can't
+drift apart. Model element ids are NOT here — they come from the LikeC4 model
 (``architecture/dist/model.json``), a separate authority.
 """
 

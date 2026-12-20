@@ -619,6 +619,9 @@ table formats (`architecture/journeys/equivalences.yml`) on any project's page,
 with the journeys that cover each side. `uv run docsnip compat --fix` renders these blocks; don't edit
 them by hand. `docsnip check` fails when one is stale (for example after a page
 is promoted) or when a claim doesn't hold up. The emitter strips the markers.
+A release pull request from the review app (a `release/**` branch) changes only
+the `status:` line, so `release-compat.yml` runs `compat --fix` on the branch
+and commits the result; promote a page by hand and you run it yourself.
 
 An engine is a model implementation together with every interface bound to it:
 UC's `spark` and `spark-4.2` are both Apache Spark, and Delta's four Spark

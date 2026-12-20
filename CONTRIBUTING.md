@@ -43,10 +43,12 @@ The details are in [`content/README.md`](content/README.md) and in
 ## Review and release
 
 New pages and posts start as `status: draft`. Reviewers comment and approve in
-the review app. Once a page is approved, a pull request sets `status: ready`,
-and merging that to `main` releases it to the docs sites
-([ADR-0002](docs/decisions/ADR-0002-git-ready-is-release.md)). Don't set `ready`
-on a page nobody has approved.
+olai-sigint's review pages. Once a page is approved, a pull request sets
+`status: ready` (olai-sigint's *Release* opens it), and merging that to `main`
+releases it to the docs sites
+([ADR-0002](docs/decisions/ADR-0002-git-ready-is-release.md)). The required
+`ready-approvals` check fails a pull request that sets `ready` on a page nobody
+has approved.
 
 ## Before you open a pull request
 

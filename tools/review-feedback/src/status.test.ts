@@ -3,16 +3,8 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { create } from "@bufbuild/protobuf";
-import type { ReviewClient } from "./client.js";
-import {
-  ApprovalSchema,
-  ContentArea,
-  ContentRefSchema,
-  DraftSummarySchema,
-  ReviewState,
-} from "./gen/docs_factory/review/v1/messages_pb.js";
-import { checkReady, readyFlips, toPageStatus } from "./status.js";
+import { ContentArea } from "./gen/docs_factory/review/v1/messages_pb.js";
+import { readyFlips } from "./status.js";
 
 const page = (status: string, title = "Create tables") =>
   `---\ntitle: ${title}\ndiataxis: how-to\nproject: unitycatalog\nstatus: ${status}\n---\n\nBody.\n`;
@@ -71,55 +63,4 @@ describe("readyFlips", () => {
       slug: "create-tables",
     });
   });
-});
-
-describe("checkReady", () => {
-  const ref = create(ContentRefSchema, {
-    area: ContentArea.DOCS,
-    project: "unitycatalog",
-    bucket: "how-to",
-    slug: "create-tables",
-  });
-  const client = {
-    listDrafts: async () => ({
-      drafts: [
-        create(DraftSummarySchema, {
-          ref,
-          title: "Create tables",
-          reviewState: ReviewState.APPROVED,
-          approvals: [create(ApprovalSchema, { approverLogin: "alice", approverUserId: "u1" })],
-        }),
-      ],
-    }),
-  } as unknown as ReviewClient;
-
-  test("approved pages pass; unknown or unapproved pages warn", async () => {
-    const checks = await checkReady(client, repo, base);
-    const byPath = new Map(checks.map((c) => [c.path, c]));
-    expect(byPath.get(FLIPPED)).toMatchObject({ approved: true, approvers: ["alice"] });
-    expect(byPath.get(BLOG)?.approved).toBe(false);
-    expect(byPath.get(NEW_READY)?.approved).toBe(false);
-  });
-});
-
-test("toPageStatus tells an agent to set ready once approved", () => {
-  const ref = create(ContentRefSchema, { area: ContentArea.BLOGS, slug: "post" });
-  const d = create(DraftSummarySchema, {
-    ref,
-    title: "Post",
-    frontmatterStatus: "draft",
-    reviewState: ReviewState.APPROVED,
-  });
-  const s = toPageStatus({ ...d, ref });
-  expect(s.state).toBe("approved");
-  expect(s.next).toContain("set `status: ready`");
-  const released = toPageStatus({
-    ...create(DraftSummarySchema, {
-      ref,
-      reviewState: ReviewState.RELEASED,
-      readyWithoutApproval: true,
-    }),
-    ref,
-  });
-  expect(released.next).toContain("released without an approval");
 });

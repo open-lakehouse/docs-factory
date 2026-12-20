@@ -1,6 +1,5 @@
 // Content requests from sigint. Reading them is the agent's; marking one done
-// is a reviewer's there, so the agent asks for it instead.
-import { ConfigError } from "../config.js";
+// is a reviewer's, so the agent tells the reviewer instead.
 import type { ContentRequest } from "../gen/olai/sigint/v1/review_pb.js";
 import type { FeedbackRequest, RequestFilter, RequestKind } from "../requests.js";
 import { personName } from "./feedback.js";
@@ -44,12 +43,4 @@ export async function listRequests(
     .filter((r) => !opts.project || r.project === opts.project)
     .filter((r) => !opts.kind || (r.kind === "journey" ? "journey" : "page") === opts.kind)
     .map(toFeedbackRequest);
-}
-
-export function completeRequest(id: string, plannedId: string, prUrl?: string): never {
-  const where = prUrl ? `${plannedId} in ${prUrl}` : plannedId;
-  throw new ConfigError(
-    `olai-sigint lets only reviewers mark a content request done, so request ${id} stays ` +
-      `open: tell the reviewer it landed as ${where}, and they mark it done in the review app`,
-  );
 }

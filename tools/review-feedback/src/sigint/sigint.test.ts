@@ -330,13 +330,6 @@ describe("content requests", () => {
     ]);
     expect(calls[0].body).toEqual({ statuses: ["accepted"] });
   });
-
-  test("completing one is a reviewer's: the agent is told what to say", async () => {
-    const { backend } = fake({});
-    expect(backend.completeRequest("r1", "H99", "https://github.com/x/y/pull/1")).rejects.toThrow(
-      /only reviewers .* H99 in https:\/\/github.com\/x\/y\/pull\/1/,
-    );
-  });
 });
 
 describe("whoami", () => {

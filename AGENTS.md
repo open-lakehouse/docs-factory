@@ -68,20 +68,20 @@ research/         existing research reports (leave alone)
    `project`. Blog drafts require `title`, `slug`, `status`, `tags`, `author`,
    `target` (tags must exist in `blogs/tags.yml`).
 
-   **Git `status` is the release; the review app tells you when to set it**
+   **Git `status` is the release; olai-sigint's review pages tell you when to set it**
    ([ADR-0002](docs/decisions/ADR-0002-git-ready-is-release.md)). Values:
    `idea` / `draft` (being written and reviewed), `ready` (approved; merging it
-   to main **is** the release), and `private` (reviewable in the factory app,
+   to main **is** the release), and `private` (reviewable in olai-sigint,
    never emitted or released — shared reference state such as feature or
    compatibility lists). Review happens on drafts: reviewers comment, request
-   changes, and approve in the app, and agents work the threads through the
+   changes, and approve in olai-sigint, and agents work the threads through the
    review-feedback MCP. An **approval** is the signal to set `status: ready` in
-   a PR; never set `ready` on an unapproved page, and never on a `private` one.
+   a PR (olai-sigint's *Release* opens that PR itself); never set `ready` on an unapproved page, and never on a `private` one.
    The review state (none → needs-review → changes-requested → approved →
    released) is derived in the DB and never written back to git; RELEASED just
    means the main version is `ready`. The emitted sites build DB-free from git
-   `ready`, and a non-blocking CI check warns when a PR sets `ready` without an
-   approval. Reviewers can also request missing content under a nav section; an
+   `ready`, and the required `ready-approvals` check fails a PR that sets
+   `ready` without an approval. Reviewers can also request missing content under a nav section; an
    accepted request becomes a `planned:` slot (see `content/README.md`). An
    explanation page also declares `explains: <c4-element-id>` (its canonical
    model concept); see `content/README.md`. The emitted sites publish only

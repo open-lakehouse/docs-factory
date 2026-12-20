@@ -306,30 +306,21 @@ jobs:
           bun run typecheck && bun test
 
   ready-approvals:
-    # Advisory (docs/decisions/ADR-0002): `status: ready` merged to main is the
-    # release, and an approval in the review app is what should precede it. Warns
-    # on pages this PR moves to ready without one; never fails. It becomes
-    # required at the review cutover (lakehouse-data docs/proposals/review.md).
+    # Required (docs/decisions/ADR-0002): `status: ready` merged to main is the
+    # release, and an approval in olai-sigint must precede it. Fails on a page
+    # this PR moves to ready without one, and when it can't ask.
     #
-    # Neon (the record until then): inert until the DOCS_REVIEW_API_URL +
-    # DOCS_REVIEW_TOKEN (a `feedback:read` token) repo secrets exist, and on fork
-    # PRs, which get no secrets.
-    #
-    # olai-sigint (the preview), behind vars.REVIEW_APPROVALS_SIGINT: asks
-    # ReviewService.GetReviewState, signed in through GitHub OIDC as
+    # Asks ReviewService.GetReviewState, signed in through GitHub OIDC as
     # vars.DATABRICKS_PR_CLIENT_ID (olai-docs-factory-pr). That principal has
     # CAN_USE on the App and nothing else, and its federation policy accepts
     # this repository's pull_request subject. Naming an `environment` would
-    # change the subject, so this job names none. Fork PRs get no OIDC token and
-    # skip.
-    if: github.event_name == 'pull_request'
+    # change the subject, so this job names none. Fork PRs get no OIDC token,
+    # so the job skips there, which a required check counts as passing.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    continue-on-error: true
     permissions:
       contents: read
       id-token: write
-    env:
-      SIGINT: ${{ vars.REVIEW_APPROVALS_SIGINT == 'true' && github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -337,15 +328,12 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/bun-setup
       - name: Sign in to olai-sigint
-        if: env.SIGINT == 'true'
-        # A failed sign-in is reported by the next step, which then skips.
-        continue-on-error: true
         env:
           DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
           DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_PR_CLIENT_ID }}
         run: |
           for v in DATABRICKS_HOST DATABRICKS_CLIENT_ID; do
-            [ -n "${!v}" ] || { echo "::warning::repository variable for ${v} not set; skipping the sigint check"; exit 0; }
+            [ -n "${!v}" ] || { echo "::error::repository variable for ${v} not set"; exit 1; }
           done
           # The same exchange as review-manifest.yml's RegisterManifest step.
           audience="${DATABRICKS_HOST%/}/oidc/v1/token"
@@ -357,22 +345,14 @@ jobs:
             --data-urlencode "subject_token=${id_token}" \
             --data-urlencode "client_id=${DATABRICKS_CLIENT_ID}" \
             --data-urlencode "scope=all-apis" | jq -r .access_token)
+          [ -n "$token" ] && [ "$token" != null ] || { echo "::error::olai-sigint sign-in returned no token"; exit 1; }
           echo "::add-mask::${token}"
           echo "DOCS_REVIEW_SIGINT_TOKEN=${token}" >> "$GITHUB_ENV"
-      - name: Warn on ready without approval
+      - name: Fail on ready without approval
         env:
-          DOCS_REVIEW_API_URL: ${{ secrets.DOCS_REVIEW_API_URL }}
-          DOCS_REVIEW_TOKEN: ${{ secrets.DOCS_REVIEW_TOKEN }}
           BASE_REF: ${{ github.base_ref }}
-          SIGINT_URL: ${{ vars.SIGINT_URL }}
+          DOCS_REVIEW_SIGINT_URL: ${{ vars.SIGINT_URL }}
         run: |
-          if [ "$SIGINT" = true ]; then
-            if [ -z "${DOCS_REVIEW_SIGINT_TOKEN:-}" ]; then
-              echo "::warning::couldn't sign in to olai-sigint; skipping the approval check"
-              exit 0
-            fi
-            export DOCS_REVIEW_BACKEND=sigint DOCS_REVIEW_SIGINT_URL="$SIGINT_URL"
-          fi
           cd site && bun install --frozen-lockfile && cd ../tools/review-feedback
           bun install --frozen-lockfile
           bun run cli check-ready --base "origin/$BASE_REF"

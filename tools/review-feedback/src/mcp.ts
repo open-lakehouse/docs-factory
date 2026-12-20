@@ -7,8 +7,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { type Backend, backend } from "./backend.js";
-import { describeError } from "./client.js";
 import { ConfigError } from "./config.js";
+import { describeError } from "./errors.js";
 import type { FeedbackThread } from "./feedback.js";
 import { formatRequests, formatStatuses, formatThread, formatThreads } from "./format.js";
 import type { ContentRef } from "./gen/docs_factory/review/v1/messages_pb.js";
@@ -25,14 +25,7 @@ function remember(threads: FeedbackThread[]) {
 // Config is resolved per call, not at startup: a user who runs
 // `review-feedback login` mid-session fixes the server without a restart.
 function client(): Backend {
-  try {
-    return backend();
-  } catch (e) {
-    if (e instanceof ConfigError && e.message.startsWith("no access token")) {
-      throw new ConfigError("no access token; run `review-feedback login` in a terminal");
-    }
-    throw e;
-  }
+  return backend();
 }
 
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
@@ -53,8 +46,7 @@ server.registerTool(
   {
     title: "List review feedback",
     description:
-      "List review threads from the docs-factory review app (or olai-sigint's preview, when " +
-      "configured), grouped by page, each mapped " +
+      "List review threads from olai-sigint's review pages, grouped by page, each mapped " +
       "to a file and line range in this checkout. By default returns only `open` threads " +
       "(a reviewer is waiting); `awaiting` returns threads where an agent already replied " +
       "and the reviewer hasn't responded yet. Threads on the estate model (area `model`) " +
@@ -150,8 +142,8 @@ server.registerTool(
   {
     title: "Review status",
     description:
-      "Pages by review state, each mapped to its file in this checkout. An approval in the " +
-      "review app is the signal to set `status: ready` in the page's frontmatter; merging " +
+      "Pages by review state, each mapped to its file in this checkout. An approval in " +
+      "olai-sigint is the signal to set `status: ready` in the page's frontmatter; merging " +
       "that to main releases it. Default filter `awaiting-ready` lists approved pages not " +
       "yet ready. `unapproved-ready` lists pages released without an approval. Never set " +
       "`ready` on a page that isn't approved, and never on a `private` page.",
@@ -174,14 +166,14 @@ server.registerTool(
   {
     title: "List content requests",
     description:
-      "Requests for new content filed in the review app. An `accepted` request is work. A " +
+      "Requests for new content filed in olai-sigint. An `accepted` request is work. A " +
       "`page` request: add a `planned:` slot (a fresh backlog id, the request's title, and " +
       "`request: <id>`) under the named section of `content/<project>/nav.yml`, or to " +
       "`blogs/IDEAS.md` for blogs. A `journey` request: add a journey (an `<area>.<task>` " +
       "id, the title, a one-sentence summary, its `asset` and `path`, and `request: <id>`) " +
       "to `architecture/journeys/journeys/<area>.yml`, and its id to the rows of the named " +
       "table in `content/<project>/compatibility.yml`, then run `uv run docsnip compat " +
-      "--fix`. Open a PR, then call complete_content_request.",
+      "--fix`. Open a PR, then tell the reviewer: they mark the request done in olai-sigint.",
     inputSchema: {
       filter: z.enum(["accepted", "open", "all"]).optional().describe("Default `accepted`."),
       kind: z.enum(["page", "journey"]).optional().describe("Default: both."),
@@ -190,30 +182,6 @@ server.registerTool(
     annotations: { readOnlyHint: true },
   },
   (opts) => run(async () => formatRequests(await client().listRequests(opts))),
-);
-
-server.registerTool(
-  "complete_content_request",
-  {
-    title: "Complete a content request",
-    description:
-      "Mark an accepted content request done once its planned slot (or journey) is in a PR. " +
-      "Needs a token with the `requests:write` scope. On olai-sigint only a reviewer marks it " +
-      "done; there this returns what to tell them.",
-    inputSchema: {
-      request_id: z.string().describe("Request id from list_content_requests."),
-      planned_id: z
-        .string()
-        .min(1)
-        .describe("The backlog id of the planned slot you added, or the journey id."),
-      pr_url: z.string().url().optional().describe("The PR that adds it."),
-    },
-  },
-  ({ request_id, planned_id, pr_url }) =>
-    run(async () => {
-      const r = await client().completeRequest(request_id, planned_id, pr_url);
-      return `Marked request ${request_id} done as ${r?.plannedId ?? planned_id}.`;
-    }),
 );
 
 await server.connect(new StdioServerTransport());

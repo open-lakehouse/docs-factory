@@ -1,6 +1,7 @@
-// sigint's review threads as the tool's FeedbackThreads. Each one becomes the
-// Neon shape first (a root comment carrying the anchor, then the replies), so
-// locate(), matchSuggestion and the formatters stay the single implementation.
+// sigint's review threads as the tool's FeedbackThreads. Each one becomes a
+// docs_factory.review.v1 Thread first (a root comment carrying the anchor, then
+// the replies), so locate(), matchSuggestion and the formatters stay the single
+// implementation.
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -37,7 +38,7 @@ export async function pageIndex(client: SigintClient): Promise<PageIndex> {
   return new Map(pages.map((v) => [keyOf(v), v]));
 }
 
-/** The tool's ContentRef for a sigint page: Neon's, which carries the bucket. */
+/** The tool's ContentRef for a sigint page, which also carries the bucket. */
 export function contentRef(
   page: Pick<PageRef, "area" | "project" | "slug"> | undefined,
   index: PageIndex,
@@ -125,7 +126,7 @@ export function repoPath(bundlePath: string, ref: ContentRef, repoRoot: string |
   return undefined;
 }
 
-/** The Neon-shaped thread, then FeedbackThread with sigint's own ids and authors. */
+/** The docs_factory-shaped thread, then FeedbackThread with sigint's own ids and authors. */
 export function toFeedbackThread(
   thread: Thread,
   index: PageIndex,

@@ -1,0 +1,80 @@
+name: Release compat output
+
+# olai-sigint's Release opens a `release/**` pull request whose one commit sets
+# a page's `status: ready`. A ready page's claims become verified cells, so
+# the compatibility tables and content/<project>/compatibility.json change with
+# it, and `docsnip check` fails until they're regenerated. The App can't run
+# docsnip, so this commits the regenerated output onto the branch.
+#
+# The push uses an App token: a push made with GITHUB_TOKEN starts no
+# workflows, and CI has to run again on the fixed head. The second run finds
+# nothing to commit.
+
+on:
+  push:
+    branches: ["release/**"]
+
+concurrency:
+  group: release-compat-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Holds the factory GitHub App's credentials; branch-restricted to release/**.
+    environment: release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No cache: this job holds a write token, so it doesn't restore caches
+      # a pull request could have written.
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          enable-cache: false
+      - uses: ./.github/actions/pypi-public
+      - run: uv sync --package docsnip
+      # Refuses to write when ready claims contradict each other or their
+      # evidence; that release needs a claims fix, not a regenerate.
+      - name: Regenerate compatibility output
+        run: uv run docsnip compat --fix
+
+      - name: Detect changes
+        id: changes
+        run: |
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Compatibility output is up to date."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --stat
+          fi
+
+      - name: Mint a docs-factory token
+        if: steps.changes.outputs.changed == 'true'
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+
+      - name: Commit and push
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          bot_id=$(gh api "/users/${APP_SLUG}[bot]" --jq .id)
+          git add -u
+          git -c user.name="${APP_SLUG}[bot]" \
+              -c user.email="${bot_id}+${APP_SLUG}[bot]@users.noreply.github.com" \
+              commit -q -m "chore: regenerate compatibility output"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/${BRANCH}"

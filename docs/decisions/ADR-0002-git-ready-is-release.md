@@ -88,6 +88,12 @@ review-feedback `status` tool. A non-blocking CI job (`check-ready`) warns when 
 PR sets `ready` on a page without an approval, and the dashboard lists pages
 "released without approval". Nothing hard-blocks a merge on the DB.
 
+**A release carries its generated output.** Setting `ready` turns the page's
+compatibility claims into verified cells, so the release PR also commits the
+regenerated `compat --fix` output. olai-sigint's release PR edits only the
+`status:` line, and `release-compat.yml` adds the rest on its `release/**`
+branch.
+
 **Content requests live in the DB, and the accepted backlog stays in git.** A
 reviewer files a request under a nav section trail (docs) or a blog series. A
 maintainer accepts or declines it. An agent turns an accepted request into a

@@ -4,7 +4,7 @@
  * Mirrors remark-tldr-md.mjs; runs before it so the result is plain Markdown
  * by the time the other constructs walk the tree.
  */
-import { takeDirectiveLabel } from "../../site/src/plugins/lib/mdx-helpers.mjs";
+import { takeDirectiveLabel } from "../remark/lib/mdx-helpers.mjs";
 
 const strong = (value) => ({
   type: "paragraph",

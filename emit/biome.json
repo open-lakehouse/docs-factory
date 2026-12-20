@@ -3,6 +3,14 @@
   "root": false,
   "extends": "//",
   "files": {
-    "includes": ["*.mjs", "lib/**", "docs/**", "!docs/specs/**"]
+    "includes": [
+      "*.mjs",
+      "lib/**",
+      "docs/**",
+      "content-core/**",
+      "remark/**",
+      "scripts/**",
+      "!docs/specs"
+    ]
   }
 }

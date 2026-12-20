@@ -1,6 +1,6 @@
 // Nav projection onto an emit's page selection, and rendered-section hashing.
 import { expect, test } from "bun:test";
-import { PREAMBLE_KEY } from "../../../site/src/content-core/tree.mjs";
+import { PREAMBLE_KEY } from "../../content-core/tree.mjs";
 import { projectNav } from "../nav.mjs";
 import { renderedSections } from "../sections.mjs";
 

@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
-import { entryFor } from "../../site/src/content-core/pipeline.mjs";
+import { entryFor } from "../content-core/pipeline.mjs";
 import { buildReviewBundle, SCHEMA_VERSION } from "../targets/review.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -223,7 +223,7 @@ describe("render data", () => {
   });
 
   // The layout comes from the site's LikeC4 CLI, as on CI's content job.
-  test.skipIf(!existsSync(join(HERE, "..", "..", "site", "node_modules", ".bin", "likec4")))(
+  test.skipIf(!existsSync(join(HERE, "..", "node_modules", ".bin", "likec4")))(
     "a LikeC4 view carries its layouted view and only the elements it draws",
     () => {
       const dump = data("likec4-view", "view");
@@ -253,7 +253,7 @@ test("the same tree gives a byte-identical bundle", async () => {
 // site's LikeC4 CLI, as CI's content job has.
 const REPO = join(HERE, "..", "..");
 const canEmitSites =
-  Bun.which("uv") !== null && existsSync(join(REPO, "site", "node_modules", "likec4"));
+  Bun.which("uv") !== null && existsSync(join(REPO, "emit", "node_modules", "likec4"));
 
 test.skipIf(!canEmitSites)(
   "the repository's bundle carries every page's companions",

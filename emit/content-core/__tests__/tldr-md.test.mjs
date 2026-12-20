@@ -5,7 +5,7 @@
 // hand-built mdast tree so it needs no remark parser (site/ doesn't depend on
 // unified); the end-to-end parse→flatten path is covered by emit-one.test.mjs.
 import { expect, test } from "bun:test";
-import remarkTldrMd from "../../../../emit/plugins/remark-tldr-md.mjs";
+import remarkTldrMd from "../../plugins/remark-tldr-md.mjs";
 
 /** A minimal containerDirective mdast node for `:::tldr[label?]` with bullet text. */
 function tldrTree({ label, bullets }) {

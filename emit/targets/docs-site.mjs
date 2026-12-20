@@ -16,10 +16,10 @@
  * docs change rather than a JSX diff.
  */
 import { basename } from "node:path";
-import { markerNode as likec4MarkerNode } from "../../site/src/plugins/lib/likec4-ref.mjs";
-import { markerNode, trestleMermaid } from "../../site/src/plugins/lib/trestle-ref.mjs";
 import remarkImagesMd from "../plugins/remark-images-md.mjs";
 import { mermaidFallback } from "../plugins/remark-trestle-md.mjs";
+import { markerNode as likec4MarkerNode } from "../remark/lib/likec4-ref.mjs";
+import { markerNode, trestleMermaid } from "../remark/lib/trestle-ref.mjs";
 import { trestleEnvSnapshot } from "./md-twin.mjs";
 
 /** Where the site serves a diagram marker's snapshot: an environment's

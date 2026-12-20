@@ -16,10 +16,7 @@ import { fileURLToPath } from "node:url";
 
 export const LIKEC4_LANG = "likec4";
 
-const GENERATOR = resolve(
-  dirname(fileURLToPath(import.meta.url)),
-  "../../../scripts/likec4-mermaid.mjs",
-);
+const GENERATOR = resolve(dirname(fileURLToPath(import.meta.url)), "../../lib/likec4-mermaid.mjs");
 
 /** `{ viewId, alt }` for a marker node, else null. */
 export function likec4Marker(node) {

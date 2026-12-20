@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { DIATAXIS, PAGE_WORTHY_KINDS, PROJECTS, STATUSES } from "../vocab.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const json = JSON.parse(readFileSync(resolve(here, "../../../../content/vocab.json"), "utf8"));
+const json = JSON.parse(readFileSync(resolve(here, "../../../content/vocab.json"), "utf8"));
 
 test("content/vocab.json has the four expected keys, all non-empty", () => {
   for (const key of ["diataxis", "projects", "statuses", "pageWorthyKinds"]) {

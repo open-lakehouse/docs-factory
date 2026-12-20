@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "Deterministic emitter core for the writing repo's blog drafts. Resolves a canonical, portable index.md (inlining file= snippets) and renders its rich constructs (::::journey, :::callouts, likec4 and trestle diagram blocks) per target \u2014 a rich MDX post for the unitycatalog.io / delta.io sites, or flattened Markdown for the internal md-twin \u2014 so a self-contained dist/<target>/ render can be delivered downstream. Reuses the two target-agnostic remark plugins from ../site/src/plugins/ verbatim \u2014 one implementation of the snippet extraction and the prose guard. NEVER edits index.md.",
+  "description": "Deterministic emitter core for the writing repo's blog drafts. Resolves a canonical, portable index.md (inlining file= snippets) and renders its rich constructs (::::journey, :::callouts, likec4 and trestle diagram blocks) per target — a rich MDX post for the unitycatalog.io / delta.io sites, or flattened Markdown for the internal md-twin — so a self-contained dist/<target>/ render can be delivered downstream. Shares its remark plugins (remark/) and parsing contract (content-core/) with the docs-site emitter — one implementation of the snippet extraction and the prose guard. NEVER edits index.md.",
   "bin": {
     "emit": "./emit.mjs"
   },
@@ -12,10 +12,15 @@
   },
   "dependencies": {
     "github-slugger": "2.0.0",
+    "js-yaml": "4.3.3",
+    "likec4": "1.61.1",
     "mdast-util-directive": "3.2.1",
+    "mdast-util-from-markdown": "2.1.0",
+    "mdast-util-gfm": "3.1.0",
     "mdast-util-mdx": "3.0.0",
     "mdast-util-to-markdown": "2.2.5",
     "mdast-util-to-string": "4.0.0",
+    "micromark-extension-gfm": "3.0.0",
     "remark-directive": "4.0.0",
     "remark-frontmatter": "5.0.0",
     "remark-gfm": "4.0.1",
@@ -28,6 +33,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
-    "ajv": "8.17.1"
+    "ajv": "8.17.1",
+    "rehype-slug": "6.0.0"
   }
 }

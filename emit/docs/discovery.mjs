@@ -10,17 +10,17 @@ import { execFileSync } from "node:child_process";
 import { statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { archiveUrl, composeParts } from "../../site/src/content-core/environment.mjs";
-import { isPublic } from "../../site/src/content-core/frontmatter.mjs";
+import { archiveUrl, composeParts } from "../content-core/environment.mjs";
+import { isPublic } from "../content-core/frontmatter.mjs";
 import {
   canonicalUrl,
   metaDescription,
   siteOrigin,
   twinOf,
   twinUrl,
-} from "../../site/src/content-core/head.mjs";
-import { docIdentity, hrefFromIdentity } from "../../site/src/content-core/identity.mjs";
-import { DIATAXIS } from "../../site/src/content-core/vocab.mjs";
+} from "../content-core/head.mjs";
+import { docIdentity, hrefFromIdentity } from "../content-core/identity.mjs";
+import { DIATAXIS } from "../content-core/vocab.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 

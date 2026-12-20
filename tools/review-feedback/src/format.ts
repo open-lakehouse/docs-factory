@@ -1,5 +1,5 @@
 // Compact markdown views of feedback threads, for agents and terminals alike.
-import { isPreambleAnchor } from "../../../site/src/content-core/slug.mjs";
+import { isPreambleAnchor } from "../../../emit/content-core/slug.mjs";
 import type { FeedbackThread } from "./feedback.js";
 import type { Location } from "./locate.js";
 import type { FeedbackRequest } from "./requests.js";

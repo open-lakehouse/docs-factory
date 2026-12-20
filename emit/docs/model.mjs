@@ -4,13 +4,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  elementSummary,
-  PUBLIC_TAG,
-  publicProjection,
-} from "../../site/src/content-core/projection.mjs";
-import { loadRegistry } from "../../site/src/content-core/registry.mjs";
-import { buildTrestleRefs } from "../../site/src/content-core/trestle-refs.mjs";
+import { elementSummary, PUBLIC_TAG, publicProjection } from "../content-core/projection.mjs";
+import { loadRegistry } from "../content-core/registry.mjs";
+import { buildTrestleRefs } from "../content-core/trestle-refs.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const MODEL_JSON = join(REPO_ROOT, "architecture", "dist", "model.json");

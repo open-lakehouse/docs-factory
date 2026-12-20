@@ -32,11 +32,11 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
-import { splitFrontmatter } from "../../site/src/content-core/frontmatter.mjs";
-import { resolveNav } from "../../site/src/content-core/nav.mjs";
-import { entryFor, gitSha } from "../../site/src/content-core/pipeline.mjs";
-import { walkBlogs, walkContent } from "../../site/src/content-core/walk.mjs";
 import { blogLinkPlugins } from "../blog-links.mjs";
+import { splitFrontmatter } from "../content-core/frontmatter.mjs";
+import { resolveNav } from "../content-core/nav.mjs";
+import { entryFor, gitSha } from "../content-core/pipeline.mjs";
+import { walkBlogs, walkContent } from "../content-core/walk.mjs";
 import { blogTargets, crossPostCanonical, emitOne, findThumbnail, readSidecar } from "../emit.mjs";
 import remarkStripSourceMeta from "../plugins/remark-strip-source-meta.mjs";
 import { pageHast } from "../review/hast.mjs";
@@ -116,11 +116,11 @@ function checkoutFiles(repoRoot, dir) {
  * The model with every view laid out, as the site's LikeC4 runtime draws it:
  * `likec4 export json` without `--skip-layout`, relation ids made stable the
  * way architecture/dist/model.json's are, so the bundle stays a pure function
- * of the tree. Null without a model or the site's LikeC4 CLI.
+ * of the tree. Null without a model or emit's LikeC4 CLI.
  */
 function layoutedModel(repoRoot) {
   const modelDir = join(repoRoot, "architecture", "model");
-  const bin = join(REPO_ROOT, "site", "node_modules", ".bin", "likec4");
+  const bin = join(REPO_ROOT, "emit", "node_modules", ".bin", "likec4");
   if (!existsSync(modelDir) || !existsSync(bin)) return null;
   const tmp = mkdtempSync(join(tmpdir(), "review-likec4-"));
   try {

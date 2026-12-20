@@ -6,10 +6,10 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
-import { splitFrontmatter } from "../src/content-core/frontmatter.mjs";
-import { docIdentity } from "../src/content-core/identity.mjs";
-import { resolveNav } from "../src/content-core/nav.mjs";
-import { walkContent } from "../src/content-core/walk.mjs";
+import { splitFrontmatter } from "../content-core/frontmatter.mjs";
+import { docIdentity } from "../content-core/identity.mjs";
+import { resolveNav } from "../content-core/nav.mjs";
+import { walkContent } from "../content-core/walk.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "../..");

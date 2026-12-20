@@ -12,8 +12,8 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-// site/src/content-core -> repo root -> content/vocab.json
-const vocabPath = resolve(here, "../../../content/vocab.json");
+// emit/content-core -> repo root -> content/vocab.json
+const vocabPath = resolve(here, "../../content/vocab.json");
 
 /** @type {{diataxis:string[],projects:string[],statuses:string[],pageWorthyKinds:string[]}} */
 export const vocab = JSON.parse(readFileSync(vocabPath, "utf8"));

@@ -3,19 +3,15 @@
 // exercised in emit/; these cover the parts that shape twin paths, frontmatter,
 // and image URLs with no I/O.
 import { expect, test } from "bun:test";
-import mdTwin, { frontmatter, renderImage } from "../../../../emit/targets/md-twin.mjs";
 import {
   companionsFrontmatter,
   companionsSection,
   environmentFrontmatter,
-  homeCanonical,
   injectCanonical,
   injectFrontmatter,
   prependSection,
-  runnableExamplesSection,
-  scaffoldSections,
-  twinPathForHref,
-} from "../../../scripts/build-md-twins.mjs";
+} from "../../lib/md-twins.mjs";
+import mdTwin, { frontmatter, renderImage } from "../../targets/md-twin.mjs";
 
 test("renderImage leaves an image at its bare filename, wrapped in a paragraph", () => {
   const node = renderImage({ filename: "screenshot.png", altText: "Shot" });
@@ -49,41 +45,6 @@ test("the md-twin target is a flattening target (no title H1, reflows prose)", (
   expect(mdTwin.constructs.callouts).toBeDefined();
 });
 
-test("twinPathForHref maps a route to canonical-route + .md under dist/", () => {
-  expect(twinPathForHref("/docs/delta/how-to/read")).toMatch(
-    /\/dist\/docs\/delta\/how-to\/read\.md$/,
-  );
-  expect(twinPathForHref("/blog/my-post")).toMatch(/\/dist\/blog\/my-post\.md$/);
-});
-
-test("homeCanonical names the page on its project's docs site", () => {
-  const sites = [
-    {
-      project: "unitycatalog",
-      origin: "https://uc.test",
-      hrefFor: (i) => `/${i.bucket}/${i.slug}`,
-    },
-    { project: "delta", origin: "https://delta.test", hrefFor: (i) => `/${i.bucket}/${i.slug}` },
-  ];
-  const page = (project) => ({ area: "docs", project, bucket: "how-to", slug: "a" });
-  expect(homeCanonical(page("unitycatalog"), { sites })).toBe("https://uc.test/how-to/a");
-  expect(homeCanonical(page("delta"), { sites })).toBe("https://delta.test/how-to/a");
-  // No docs site of its own: the open-lakehouse origin.
-  expect(homeCanonical(page("open-lakehouse"), { sites })).toMatch(
-    /\/docs\/open-lakehouse\/how-to\/a$/,
-  );
-});
-
-test("homeCanonical names a blog post's delivered primary, else the fallback", () => {
-  const post = { area: "blogs", slug: "p" };
-  const meta = { target: ["unitycatalog", "delta"] };
-  const emitted = { unitycatalog: { post_dir: "2026-07-03-p" } };
-  // unitycatalog.io serves a post at its folder name after the date.
-  expect(homeCanonical(post, { meta, emitted })).toBe("https://unitycatalog.io/blogs/p/");
-  expect(homeCanonical(post, { meta, emitted: {} })).toMatch(/\/blog\/p$/);
-  expect(homeCanonical(post, { meta: { target: "openlakehouse" }, emitted })).toMatch(/\/blog\/p$/);
-});
-
 test("injectCanonical adds canonical into an existing frontmatter block", () => {
   const out = injectCanonical("---\ntitle: T\n---\n\nBody\n", "https://x.test/docs/a");
   expect(out).toContain("title: T");
@@ -95,83 +56,6 @@ test("injectCanonical adds canonical into an existing frontmatter block", () => 
 test("injectCanonical prepends a frontmatter block when the twin has none", () => {
   const out = injectCanonical("Body only\n", "https://x.test/docs/a");
   expect(out.startsWith("---\ncanonical: https://x.test/docs/a\n---\n")).toBe(true);
-});
-
-test("scaffoldSections appends Related concepts; Runnable examples only for tutorials", () => {
-  const doc = scaffoldSections("Body\n", { isTutorial: false });
-  expect(doc).toContain("## Related concepts");
-  expect(doc).not.toContain("## Runnable examples");
-
-  const tut = scaffoldSections("Body\n", { isTutorial: true });
-  expect(tut).toContain("## Related concepts");
-  expect(tut).toContain("## Runnable examples");
-  expect(tut).toContain("_None yet._"); // placeholder when no examples supplied
-});
-
-test("scaffoldSections uses a supplied Runnable examples body over the placeholder", () => {
-  const examples = "## Runnable examples\n\n- [`x.py`](/docs/a/tutorials/b/x.py)\n";
-  const tut = scaffoldSections("Body\n", { isTutorial: true, examples });
-  expect(tut).toContain("- [`x.py`](/docs/a/tutorials/b/x.py)");
-  expect(tut).not.toContain("## Runnable examples\n\n_None yet._");
-});
-
-test("runnableExamplesSection lists fetch URL + PEP 723 contract; empty when no scripts", () => {
-  expect(runnableExamplesSection([])).toBe("");
-  const md = runnableExamplesSection([
-    {
-      kind: "python",
-      fetchUrl: "/docs/uc/tutorials/getting-started/snippets/catalog_flow.py",
-      requiresPython: ">=3.11",
-      dependencies: ["unitycatalog-client>=0.5"],
-      compose: "compose.yaml",
-      services: ["unitycatalog"],
-    },
-  ]);
-  expect(md).toContain("## Runnable examples");
-  expect(md).toContain("the script *is* the test");
-  expect(md).toContain(
-    "[`catalog_flow.py`](/docs/uc/tutorials/getting-started/snippets/catalog_flow.py)",
-  );
-  expect(md).toContain("requires Python `>=3.11`");
-  expect(md).toContain("`unitycatalog-client>=0.5`");
-  expect(md).toContain("needs Docker Compose `compose.yaml`");
-  expect(md).toContain("services: `unitycatalog`");
-});
-
-test("runnableExamplesSection tells readers to run a shell example with bash", () => {
-  const md = runnableExamplesSection([
-    {
-      kind: "shell",
-      fetchUrl: "/docs/uc/tutorials/getting-started/snippets/first_catalog.sh",
-      requiresPython: null,
-      dependencies: [],
-      compose: "../compose.yaml",
-      services: ["unitycatalog"],
-    },
-  ]);
-  expect(md).toContain(
-    "[`first_catalog.sh`](/docs/uc/tutorials/getting-started/snippets/first_catalog.sh)",
-  );
-  expect(md).toContain("run with `bash first_catalog.sh`");
-  expect(md).not.toContain("uv run");
-  expect(md).not.toContain("requires Python");
-  expect(md).toContain("needs Docker Compose `../compose.yaml` (services: `unitycatalog`)");
-});
-
-test("runnableExamplesSection sends a SQL example to the page's shell, not a runner", () => {
-  const md = runnableExamplesSection([
-    {
-      kind: "sql",
-      fetchUrl: "/docs/delta/how-to/read-a-delta-table/snippets/read_spark.sql",
-      requiresPython: null,
-      dependencies: [],
-      compose: null,
-      services: [],
-    },
-  ]);
-  expect(md).toContain("enter its statements in the SQL shell the page opens");
-  expect(md).not.toContain("uv run");
-  expect(md).not.toContain("bash ");
 });
 
 test("companions list a SQL file without a run command", () => {
@@ -205,9 +89,6 @@ test("Scala and Java companions run with scala-cli and JBang", () => {
   expect(md).toContain("  - run: `scala-cli run read.sc`");
   expect(md).toContain("(Java): Read a Delta table.");
   expect(md).toContain("  - run: `jbang Read.java`");
-  expect(runnableExamplesSection([script("java", "Read.java")])).toContain(
-    "run with `jbang Read.java`",
-  );
 });
 
 test("a Rust companion is a Cargo project's main.rs, set up with cargo add", () => {
@@ -225,7 +106,6 @@ test("a Rust companion is a Cargo project's main.rs, set up with cargo add", () 
   const md = companionsSection([rust]);
   expect(md).toContain("(Rust): Read a Delta table.");
   expect(md).toContain(`  - run: \`${run}\`, in a new Cargo project with it as \`src/main.rs\``);
-  expect(runnableExamplesSection([rust])).toContain(`\`${run}\``);
 });
 
 const COMPANIONS = [

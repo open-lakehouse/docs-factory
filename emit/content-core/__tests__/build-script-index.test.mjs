@@ -7,7 +7,7 @@ import {
   scriptEntry,
   scriptSummary,
   stripSectionMarkers,
-} from "../../../scripts/build-script-index.mjs";
+} from "../../lib/script-index.mjs";
 
 const DOCSNIP_ENTRY = {
   path: "content/delta/how-to/001-read-a-delta-table/snippets/read_delta_table.py",

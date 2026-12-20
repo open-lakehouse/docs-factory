@@ -5,9 +5,9 @@ import remarkDirective from "remark-directive";
 import remarkParse from "remark-parse";
 import remarkStringify from "remark-stringify";
 import { unified } from "unified";
-import remarkJourney from "../../../site/src/plugins/remark-journey.mjs";
 import remarkJourneyMd from "../../plugins/remark-journey-md.mjs";
 import remarkPromoteJourneySteps from "../../plugins/remark-promote-journey-steps.mjs";
+import remarkJourney from "../../remark/remark-journey.mjs";
 
 const parse = (md) => unified().use(remarkParse).use(remarkDirective).parse(md);
 const promote = (md) => {

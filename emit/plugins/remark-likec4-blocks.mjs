@@ -11,7 +11,7 @@
  * A marker with no view id, or a view the model doesn't have, fails the emit;
  * `docsnip check` reports the same before it gets here.
  */
-import { likec4Marker, likec4Mermaid } from "../../site/src/plugins/lib/likec4-ref.mjs";
+import { likec4Marker, likec4Mermaid } from "../remark/lib/likec4-ref.mjs";
 import { altAndMermaid } from "./remark-trestle-md.mjs";
 
 const defaultRender = (entry) => altAndMermaid(entry.alt, entry.mermaid);

@@ -39,13 +39,9 @@ import remarkParse from "remark-parse";
 import remarkStringify from "remark-stringify";
 import { unified } from "unified";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
-
-// Shared, target-agnostic transforms — imported verbatim from the preview.
-import { isPublic, splitFrontmatter } from "../site/src/content-core/frontmatter.mjs";
-import { generateLikeC4Mermaid, hasLikeC4Marker } from "../site/src/plugins/lib/likec4-ref.mjs";
-import remarkCodeSnippets from "../site/src/plugins/remark-code-snippets.mjs";
-import remarkDirectiveProseGuard from "../site/src/plugins/remark-directive-prose-guard.mjs";
 import { blogLinkPlugins } from "./blog-links.mjs";
+// Shared, target-agnostic transforms — imported verbatim from the preview.
+import { isPublic, splitFrontmatter } from "./content-core/frontmatter.mjs";
 // The construct renderers (journey / callout / images / code-caption) and the
 // prose-unwrap are now TARGET-PROVIDED (each target module declares which plugins
 // it uses via its `constructs` map + flags), so the core imports none of them
@@ -55,6 +51,9 @@ import remarkLikeC4Blocks from "./plugins/remark-likec4-blocks.mjs";
 import remarkStripSourceMeta from "./plugins/remark-strip-source-meta.mjs";
 import remarkTrestleMd, { trestleFiles } from "./plugins/remark-trestle-md.mjs";
 import remarkUnwrapProse from "./plugins/remark-unwrap-prose.mjs";
+import { generateLikeC4Mermaid, hasLikeC4Marker } from "./remark/lib/likec4-ref.mjs";
+import remarkCodeSnippets from "./remark/remark-code-snippets.mjs";
+import remarkDirectiveProseGuard from "./remark/remark-directive-prose-guard.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, "..");
@@ -240,7 +239,7 @@ export function generateLikeC4WebComponent(modelDir, outFile, hasLikeC4Refs) {
   if (!hasLikeC4Refs) return null;
   if (!existsSync(modelDir)) return null;
   mkdirSync(dirname(outFile), { recursive: true });
-  const localBin = join(REPO_ROOT, "site", "node_modules", ".bin", "likec4");
+  const localBin = join(REPO_ROOT, "emit", "node_modules", ".bin", "likec4");
   const useLocal = existsSync(localBin);
   const bin = useLocal ? localBin : "bunx";
   const base = ["gen", "webcomponent", "-o", outFile, modelDir];

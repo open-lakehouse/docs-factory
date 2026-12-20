@@ -7,13 +7,13 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import remarkSourceLinks from "../../../site/src/plugins/remark-source-links.mjs";
 import { emitOne } from "../../emit.mjs";
 import remarkAbsoluteLinks from "../../plugins/remark-absolute-links.mjs";
 import remarkModelLinks from "../../plugins/remark-model-links.mjs";
 import remarkScriptLinks from "../../plugins/remark-script-links.mjs";
 import remarkStripSourceMeta from "../../plugins/remark-strip-source-meta.mjs";
 import remarkUnwrapDeadLinks from "../../plugins/remark-unwrap-dead-links.mjs";
+import remarkSourceLinks from "../../remark/remark-source-links.mjs";
 import { docsSiteTarget } from "../../targets/docs-site.mjs";
 import mdTwin from "../../targets/md-twin.mjs";
 

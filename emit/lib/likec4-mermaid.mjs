@@ -1,7 +1,7 @@
 // Write every LikeC4 view's Mermaid to <outDir>/<viewId>.mmd, the text form of a
 // diagram that the .md twins and the docs sites' no-JS fallback carry.
 //
-//   node scripts/likec4-mermaid.mjs <modelDir> <outDir>
+//   node lib/likec4-mermaid.mjs <modelDir> <outDir>
 //
 // `likec4 gen mermaid` writes every view as a `graph`, so a dynamic view that
 // declares `variant sequence` loses its step order (likec4/likec4#3359). Those
@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const siteRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const emitRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 // `#` and `;` are Mermaid's entity syntax (`#59;`), and a raw newline ends the
 // statement.
@@ -83,7 +83,7 @@ export function sequenceDiagram(view) {
 const isSequence = (view) => view._type === "dynamic" && view.variant === "sequence";
 
 function likec4Bin() {
-  return join(siteRoot, "node_modules", ".bin", "likec4");
+  return join(emitRoot, "node_modules", ".bin", "likec4");
 }
 
 export async function writeLikeC4Mermaid(modelDir, outDir) {
@@ -118,7 +118,7 @@ export async function writeLikeC4Mermaid(modelDir, outDir) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [modelDir, outDir] = process.argv.slice(2);
   if (!modelDir || !outDir) {
-    console.error("usage: node scripts/likec4-mermaid.mjs <modelDir> <outDir>");
+    console.error("usage: node lib/likec4-mermaid.mjs <modelDir> <outDir>");
     process.exit(2);
   }
   await writeLikeC4Mermaid(resolve(modelDir), resolve(outDir));

@@ -2,7 +2,7 @@
 // panel of a tab group in order, each led by its bold label. Hand-built mdast,
 // like tldr-md.test.mjs; colocated here so CI's `bun test src/content-core` runs it.
 import { expect, test } from "bun:test";
-import remarkTabsMd from "../../../../emit/plugins/remark-tabs-md.mjs";
+import remarkTabsMd from "../../plugins/remark-tabs-md.mjs";
 
 const text = (value) => ({ type: "paragraph", children: [{ type: "text", value }] });
 const bold = (value) => ({
@@ -36,6 +36,6 @@ test("tabs nested inside another container are flattened in place", () => {
 });
 
 test("the md-twin target registers the tabs construct", async () => {
-  const { default: mdTwin } = await import("../../../../emit/targets/md-twin.mjs");
+  const { default: mdTwin } = await import("../../targets/md-twin.mjs");
   expect(mdTwin.constructs.tabs).toBe(remarkTabsMd);
 });

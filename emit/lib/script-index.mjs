@@ -1,32 +1,17 @@
-// Emit dist/scripts.json + copy the raw runnable scripts into dist/ (Phase 3 of
-// the agentic-docs plan): PEP 723 .py scripts, plus the .sh a harness verifies.
-//
-// From a page's .md twin (and /llms.txt, and the future MCP), an agent gets a
-// machine-readable pointer to each git-committed, CI-verified PEP 723 script plus
-// its runtime contract, so it can fetch the exact source and `uv run` it. Scripts
-// come from BOTH tutorial pages (content/) and blog posts (blogs/) — docsnip
-// discovers both. There is ONE parser: this shells out to `docsnip scripts --json`
-// (scriptmeta.py) rather than re-implementing PEP 723 in JS. The served .py is
-// the committed source without the `--8<--` section markers or the factory-only
-// PEP 723 tables (see publishScript): authoring scaffolding that is noise, or
-// breaks `uv run`, for someone who fetches the whole script. The result is
-// still a runnable PEP 723 script. gen-vercel-config serves it noindex +
-// text/x-python.
-//
-// Run order (CI prebuild, where uv is available): before build-md-twins (which
-// enriches tutorial twins' "Runnable examples" from dist/scripts.json). First
-// JS→docsnip shell-out in the build; a non-zero exit fails the build.
+// The runnable scripts the docs emitter publishes beside each page. There is ONE
+// parser: this shells out to `docsnip scripts --json` (scriptmeta.py) rather
+// than re-implementing PEP 723 in JS. The served .py is the committed source
+// without the `--8<--` section markers or the factory-only PEP 723 tables (see
+// publishScript): authoring scaffolding that is noise, or breaks `uv run`, for
+// someone who fetches the whole script. The result is still a runnable PEP 723
+// script.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, relative, resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SECTION_MARKER_LINE_RE } from "../src/content-core/fences.mjs";
-import { hrefFromIdentity } from "../src/content-core/identity.mjs";
+import { SECTION_MARKER_LINE_RE } from "../content-core/fences.mjs";
+import { hrefFromIdentity } from "../content-core/identity.mjs";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const siteRoot = resolve(here, "..");
-const repoRoot = resolve(siteRoot, "..");
-const distDir = resolve(siteRoot, "dist");
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
 // The docsnip JSON contract version this script understands (asserted below).
 const EXPECTED_VERSION = 4;
@@ -235,41 +220,4 @@ export function scriptEntry(entry, { hrefFor = hrefFromIdentity } = {}) {
           fetchUrl: servedPaths(path, slug, hrefFor).fetchUrl,
         })),
   };
-}
-
-function main() {
-  const payload = runDocsnipScripts();
-  if (payload === null) return; // uv unavailable — skip (CI prebuild produces it)
-  const scripts = payload.scripts.map((e) => {
-    const s = scriptEntry(e);
-    return {
-      ...s,
-      summary: scriptSummary(readFileSync(resolve(repoRoot, s.gitPath), "utf8"), s.kind),
-    };
-  });
-
-  mkdirSync(distDir, { recursive: true });
-  writeFileSync(
-    resolve(distDir, "scripts.json"),
-    `${JSON.stringify({ version: EXPECTED_VERSION, scripts }, null, 2)}\n`,
-  );
-
-  // Copy each script to its served path under dist/ as publishScript() shapes it
-  // (still runnable; the git source keeps its markers and factory tables).
-  let copied = 0;
-  for (const s of scripts) {
-    if (!s.fetchUrl) continue;
-    const dest = resolve(distDir, s.fetchUrl.replace(/^\//, ""));
-    mkdirSync(dirname(dest), { recursive: true });
-    const raw = readFileSync(resolve(repoRoot, s.gitPath), "utf8");
-    writeFileSync(dest, publishScript(raw));
-    copied++;
-  }
-  console.log(
-    `build-script-index: wrote scripts.json (${scripts.length}) + copied ${copied} script(s) into ${relative(siteRoot, distDir)}/.`,
-  );
-}
-
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main();
 }

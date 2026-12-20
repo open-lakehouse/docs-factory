@@ -2,16 +2,16 @@
 
 The JS content-core is the authority for the parsing contract (frontmatter
 split, body hashing, path identity), and docsnip must agree with it wherever the
-two overlap — otherwise the DB refs the JS manifest registers won't match what
-docsnip validates. This builds the JS manifest with `node`, then asserts:
+two overlap — otherwise the review bundle's page refs won't match what docsnip
+validates. This builds the JS version manifest with `node`, then asserts:
 
   * every doc/blog docsnip parses hashes to the SAME contentHash the JS manifest
     recorded (frontmatter split + body hashing parity), and
   * docsnip's derived path identity matches the JS manifest's (area/project/
     bucket/slug) — the folder-mode fix must hold on both sides.
 
-Skips (rather than fails) if `node` or the site's node_modules are unavailable,
-so a Python-only checkout still runs the rest of the suite; CI has both.
+Skips (rather than fails) if `node` or emit's node_modules are unavailable, so
+a Python-only checkout still runs the rest of the suite.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ def _py_doc_identity(rel_path: str, meta: dict) -> tuple[str, str, str]:
     """(project, bucket, slug) the way the JS identity.docIdentity derives them.
 
     Mirrors normalizeDocPath + stripOrderPrefix + the `slug:` override, so this
-    test also guards that docsnip and the site agree on folder-mode identity.
+    test also guards that docsnip and content-core agree on folder-mode identity.
     """
     parts = rel_path.split("/")
     if re.fullmatch(r"index\.mdx?", parts[-1]):
@@ -54,19 +54,25 @@ def _py_doc_identity(rel_path: str, meta: dict) -> tuple[str, str, str]:
     return project, bucket, slug
 
 
+_MANIFEST_JS = """
+import { buildVersionManifest } from "./content-core/pipeline.mjs";
+process.stdout.write(JSON.stringify(buildVersionManifest("..")));
+"""
+
+
 @pytest.fixture(scope="module")
 def js_manifest() -> list[dict]:
     root = _repo_root()
-    if shutil.which("node") is None or not (root / "site" / "node_modules").is_dir():
-        pytest.skip("node or site/node_modules unavailable")
-    subprocess.run(
-        ["node", "scripts/build-version-manifest.mjs"],
-        cwd=root / "site",
+    if shutil.which("node") is None or not (root / "emit" / "node_modules").is_dir():
+        pytest.skip("node or emit/node_modules unavailable")
+    proc = subprocess.run(
+        ["node", "--input-type=module", "-e", _MANIFEST_JS],
+        cwd=root / "emit",
         check=True,
         capture_output=True,
+        text=True,
     )
-    manifest_path = root / "site" / "src" / "generated" / "content-versions.json"
-    return json.loads(manifest_path.read_text())
+    return json.loads(proc.stdout)
 
 
 def test_content_hashes_agree(js_manifest: list[dict]) -> None:

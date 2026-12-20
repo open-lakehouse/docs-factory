@@ -13,8 +13,8 @@ import remarkFrontmatter from "remark-frontmatter";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
-import { modelLinkIds } from "../../site/src/content-core/projection.mjs";
-import { extractHeadings } from "../../site/src/content-core/slug.mjs";
+import { modelLinkIds } from "../content-core/projection.mjs";
+import { extractHeadings } from "../content-core/slug.mjs";
 
 const parser = unified()
   .use(remarkParse)

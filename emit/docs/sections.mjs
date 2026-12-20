@@ -8,8 +8,8 @@
  * heading's own content up to the next heading of any level; anything before
  * the first heading is PREAMBLE_KEY.
  */
-import { extractHeadings } from "../../site/src/content-core/slug.mjs";
-import { PREAMBLE_KEY } from "../../site/src/content-core/tree.mjs";
+import { extractHeadings } from "../content-core/slug.mjs";
+import { PREAMBLE_KEY } from "../content-core/tree.mjs";
 import { sha256 } from "./sync.mjs";
 
 const hash = (text) => sha256(text).slice(0, 16);

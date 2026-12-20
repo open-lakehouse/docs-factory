@@ -15,11 +15,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import {
-  resolveTrestleRef,
-  trestleMarker,
-  trestleMermaid,
-} from "../../site/src/plugins/lib/trestle-ref.mjs";
+import { resolveTrestleRef, trestleMarker, trestleMermaid } from "../remark/lib/trestle-ref.mjs";
 
 /** A diagram as plain Markdown: the alt text as a paragraph, then the Mermaid fence. */
 export function altAndMermaid(alt, mermaid) {

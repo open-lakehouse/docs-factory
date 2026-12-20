@@ -52,7 +52,7 @@ export function guestKey({ project, bucket, slug }) {
 }
 
 /** Where a route's `.md` twin is served (content-core `twinOf`). */
-export { twinOf as twinPath } from "../../../site/src/content-core/head.mjs";
+export { twinOf as twinPath } from "../../content-core/head.mjs";
 
 function routeShape({ base, trailingSlash }) {
   return (path) => `${base}${path}${trailingSlash ? "/" : ""}`;

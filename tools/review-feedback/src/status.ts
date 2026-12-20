@@ -5,8 +5,8 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { create } from "@bufbuild/protobuf";
-import { splitFrontmatter } from "../../../site/src/content-core/frontmatter.mjs";
-import { docIdentity } from "../../../site/src/content-core/identity.mjs";
+import { splitFrontmatter } from "../../../emit/content-core/frontmatter.mjs";
+import { docIdentity } from "../../../emit/content-core/identity.mjs";
 import {
   ContentArea,
   type ContentRef,

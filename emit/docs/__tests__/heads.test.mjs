@@ -1,7 +1,7 @@
 // docPageHead is the one place a content page's head is built, for the emitted
 // site and the review app's Head tab alike.
 import { expect, test } from "bun:test";
-import { publicProjection } from "../../../site/src/content-core/projection.mjs";
+import { publicProjection } from "../../content-core/projection.mjs";
 import { docPageHead } from "../heads.mjs";
 import delta from "../sites/delta-docs.mjs";
 import { DOCS_SITES } from "../sites/index.mjs";

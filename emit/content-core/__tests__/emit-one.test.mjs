@@ -7,8 +7,8 @@ import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { emitOne } from "../../../../emit/emit.mjs";
-import mdTwin from "../../../../emit/targets/md-twin.mjs";
+import { emitOne } from "../../emit.mjs";
+import mdTwin from "../../targets/md-twin.mjs";
 
 function makeFixture() {
   const dir = mkdtempSync(join(tmpdir(), "emit-one-"));

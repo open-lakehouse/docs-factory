@@ -157,27 +157,29 @@ jobs:
     needs: upload
     if: needs.upload.outputs.complete == 'true'
     runs-on: ubuntu-latest
-    # Holds the uc-docs-sync GitHub App's credentials. This job doesn't sign in
-    # to Databricks, so naming an environment is fine here.
+    # Holds the uc-docs-sync GitHub App's client ID. The App's workload
+    # federation policy trusts this workflow on main in this environment, so the
+    # token comes from OIDC, with no private key. This job doesn't sign in to
+    # Databricks, so naming an environment is fine here.
     environment: uc-docs-sync
-    permissions: {}
+    permissions:
+      id-token: write
     steps:
       # Fails when the App isn't installed on olai-matrix; that skips the
       # dispatch with a warning instead of failing the upload's run.
       - name: Mint an olai-matrix token
         id: app-token
         continue-on-error: true
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ vars.UC_DOCS_APP_CLIENT_ID }}
-          private-key: ${{ secrets.UC_DOCS_APP_PRIVATE_KEY }}
           owner: open-lakehouse
           repositories: olai-matrix
           permission-contents: write
 
       - name: No olai-matrix token
         if: steps.app-token.outcome != 'success'
-        run: echo "::warning::The uc-docs-sync GitHub App can't mint a token for open-lakehouse/olai-matrix (not installed there?); skipping the dispatch."
+        run: echo "::warning::The uc-docs-sync GitHub App can't mint a token for open-lakehouse/olai-matrix (not installed there, or no federation policy for this workflow?); skipping the dispatch."
 
       - name: Dispatch docs-factory-main to olai-matrix
         if: steps.app-token.outcome == 'success'

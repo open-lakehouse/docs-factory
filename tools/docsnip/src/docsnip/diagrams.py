@@ -10,7 +10,7 @@
 
 A ``likec4`` block names a view of the architecture model
 (``architecture/dist/model.json``). The sites draw it interactively; the ``.md``
-twins get its Mermaid (site/scripts/likec4-mermaid.mjs).
+twins get its Mermaid (emit/lib/likec4-mermaid.mjs).
 
 A diagram is a graph snapshot (``<stem>.trestle-graph.json``, the envelope
 ``@open-lakehouse/trestle-diagram`` draws). ``<ref>`` names a generated
@@ -19,7 +19,7 @@ environment, whose snapshot ``docsnip envs --fix`` writes from its ``plan.json``
 page, exported from Trestle's editor. The sites draw the snapshot as the
 interactive canvas; the ``.md`` twins get Trestle's Mermaid flowchart instead,
 an environment's from its README's ``## Architecture``, an exported snapshot's
-from its ``mermaid`` field (site/src/plugins/lib/trestle-ref.mjs).
+from its ``mermaid`` field (emit/remark/lib/trestle-ref.mjs).
 """
 
 from __future__ import annotations

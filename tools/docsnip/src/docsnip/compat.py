@@ -50,8 +50,8 @@ from .snippetcheck import iter_fences
 FILE = "compatibility.yml"
 # The estate-wide journey catalog, relative to the repo root.
 CATALOG = Path("architecture") / "journeys"
-# The resolved matrix the review app loads (site/src/compat.ts); committed, so
-# the site builds without uv.
+# The resolved matrix the emitters and review bundle load; committed, so they
+# build without uv.
 ARTIFACT = "compatibility.json"
 # The catalog itself, resolved, for the review app's Model section.
 ESTATE_ARTIFACT = Path("architecture") / "dist" / "journeys.json"

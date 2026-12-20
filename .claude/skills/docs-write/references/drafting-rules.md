@@ -77,7 +77,7 @@ Change the source:
 | `envs/<name>/` renders, `plan.json`, `diagram.trestle-graph.json` | `envs/<name>/env.toml` → `just env-render <name>` (snapshot via `docsnip envs --fix`) |
 | `envs/environments.generated.json` | `uv run docsnip envs --fix` |
 | `architecture/dist/**` | `architecture/model/**` → `just arch-model` |
-| `sites/**`, `site/src/generated/**` | the emitter and site build |
+| `sites/**` | the emitter and site build |
 
 Pins across pages are rewritten by `just bump-uc` / `just bump-delta`, never
 by hand.

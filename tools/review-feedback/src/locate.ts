@@ -6,12 +6,12 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { splitFrontmatter } from "../../../site/src/content-core/frontmatter.mjs";
-import { hashLineSync } from "../../../site/src/content-core/hash.mjs";
-import { docIdentity } from "../../../site/src/content-core/identity.mjs";
-import { normalizeText } from "../../../site/src/content-core/normalize.mjs";
-import { extractHeadings, isPreambleAnchor } from "../../../site/src/content-core/slug.mjs";
-import { walkContent } from "../../../site/src/content-core/walk.mjs";
+import { splitFrontmatter } from "../../../emit/content-core/frontmatter.mjs";
+import { hashLineSync } from "../../../emit/content-core/hash.mjs";
+import { docIdentity } from "../../../emit/content-core/identity.mjs";
+import { normalizeText } from "../../../emit/content-core/normalize.mjs";
+import { extractHeadings, isPreambleAnchor } from "../../../emit/content-core/slug.mjs";
+import { walkContent } from "../../../emit/content-core/walk.mjs";
 import {
   type Comment,
   CommentScope,

@@ -5,13 +5,10 @@ import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  pageEnvironment,
-  registryEnvironment,
-} from "../../../site/src/content-core/environment.mjs";
-import { markerNode } from "../../../site/src/plugins/lib/trestle-ref.mjs";
-import remarkPrerequisitesEnv from "../../../site/src/plugins/remark-prerequisites-env.mjs";
+import { pageEnvironment, registryEnvironment } from "../../content-core/environment.mjs";
 import { emitOne } from "../../emit.mjs";
+import { markerNode } from "../../remark/lib/trestle-ref.mjs";
+import remarkPrerequisitesEnv from "../../remark/remark-prerequisites-env.mjs";
 import { docsSiteTarget } from "../../targets/docs-site.mjs";
 import mdTwin from "../../targets/md-twin.mjs";
 

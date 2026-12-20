@@ -2,8 +2,7 @@
 
 A blog `index.md` is **canonical, portable CommonMark** — richness is a property
 of the *renderer*, never the source (see [`blogs/CONVENTIONS.md`](../blogs/CONVENTIONS.md)
-§5). The `site/` preview is one renderer (rich, interactive). This `emit/`
-package is the **other end**: it *resolves* a draft and *flattens* its rich
+§5). This `emit/` package *resolves* a draft and *flattens* its rich
 constructs into portable, self-contained Markdown that a downstream target can
 consume.
 
@@ -23,11 +22,10 @@ and no network. Actual *delivery* to a target
 agent-driven step — the `/blog-emit` skill — because that needs judgment and
 filesystem writes into another repo.
 
-> **Review happens in-app, not in an external Google Doc.** The `site/` app has a
-> per-section commenting + review/release surface (allowlisted reviewers comment
-> on the deployed draft; re-editing re-anchors comments instead of orphaning
-> them). The old `gdocs` export target was removed once this landed — share the
-> deployed draft URL for review instead.
+> **Review happens in olai-sigint, not in an external Google Doc.** Its review
+> pages read the review bundle (`targets/review.mjs`, ADR-0004): reviewers comment
+> per section and approve, and re-editing re-anchors comments instead of
+> orphaning them.
 
 ## What it produces
 
@@ -73,25 +71,25 @@ remark-directive and provides its components to MDX, so it writes the site's own
 `<Callout>`, `<Steps><Step>`, and `<Figure>` (images imported), with no component
 imports, and fails on any directive it can't map.
 
-The one **FLATTENING** target is the internal `md-twin` (used by the site build,
-not `/blog-emit`): it renders portable CommonMark instead of MDX components —
+The one **FLATTENING** target is the internal `md-twin` (used by the docs-site
+emitter and the review bundle, not `/blog-emit`): it renders portable CommonMark instead of MDX components —
 `::::journey` → numbered `### Step N — …` headings, `:::` callouts → bold-led
 blockquotes, `likec4` and `trestle` blocks → the alt text plus the diagram's Mermaid,
 and hard-wrapped prose reflowed to one
 line per paragraph. See [`targets/md-twin.mjs`](targets/md-twin.mjs).
 
-## How it reuses the preview's transforms
+## Shared transforms
 
 The snippet-extraction and prose-colon guard are **target-agnostic** — they must
-have exactly one implementation. `emit.mjs` imports them **verbatim** from `site/`
-by relative path (they are dependency-free ESM):
+have exactly one implementation, in `remark/`:
 
-- `../site/src/plugins/remark-code-snippets.mjs` — inlines `file=`/`start=`/`end=`.
-- `../site/src/plugins/remark-directive-prose-guard.mjs` — undoes false-positive
+- `remark/remark-code-snippets.mjs` — inlines `file=`/`start=`/`end=`.
+- `remark/remark-directive-prose-guard.mjs` — undoes false-positive
   text directives so prose colons (`**1:1**`, `8080:8080`) survive.
 
-The rich constructs need a *different* rendering per target — the preview emits
-React (JSX) components; this emitter emits Markdown. So the journey/callout/image
+The rich constructs need a *different* rendering per target — the docs sites'
+vendored `remark/` plugins emit React (JSX) components; the blog targets emit
+Markdown. So the journey/callout/image
 transforms have **Markdown-emitting** variants living here in `plugins/`
 (`remark-journey-md.mjs`, `remark-callouts-md.mjs`, `remark-images-md.mjs`,
 `remark-code-caption.mjs`). Diagram markers are resolved by core passes every
@@ -179,8 +177,9 @@ with a warning. See `blog-links.mjs`.
   a RICH target written in the site's own MDX components.
 
 Delivery for all three is the single `/blog-emit` skill (`--target` picks the runbook).
-There is also an internal **`md-twin`** (FLATTENING) target, invoked by the site
-build (`site/scripts/build-md-twins.mjs`), not by `/blog-emit`.
+There is also an internal **`md-twin`** (FLATTENING) target, invoked by the
+docs-site emitter (`docs/emit-docs.mjs`, with `lib/md-twins.mjs`), not by
+`/blog-emit`.
 
 The pipeline is **target-aware**: a target module declares its per-construct
 renderers (`constructs: { callouts, journey, codeCaption, likec4, trestle }`, and
@@ -248,7 +247,7 @@ string: `data` on the coverage elements (the grid or engine report) and on
 `trestle-diagram` (the snapshot, the files it lists, and the refs its nodes link
 through), and `view` on `likec4-view` (the model cut down to that view, laid
 out by the site's LikeC4 CLI). Links in that data are host-neutral (`page:`,
-`script:`, `model:`). `site/src/content-core/view-data.mjs` computes it, for
+`script:`, `model:`). `emit/content-core/view-data.mjs` computes it, for
 `@open-lakehouse/content-view` to render.
 
 `manifest.json` lists every other file with its SHA-256, size, media type, kind
@@ -262,7 +261,7 @@ bundle to the staging review volume, `manifest.json` last. Tests:
 
 ## Prerequisites
 
-- Bun (matches `preview/`). Deps installed via `bun install`, plus `site/`'s
-  (`likec4`, for the views' Mermaid).
+- Bun. Deps installed via `bun install` (they include `likec4`, for the views'
+  Mermaid).
 - The Trestle bundle installs its own pinned dependencies
   (`webcomponents/trestle/`, `bun install --frozen-lockfile`) on first use.

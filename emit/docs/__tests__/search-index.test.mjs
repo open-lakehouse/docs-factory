@@ -1,7 +1,7 @@
 // Search records over a rendered page body: section anchors, and text clean
 // enough to show as a result excerpt.
 import { expect, test } from "bun:test";
-import { extractHeadings } from "../../../site/src/content-core/slug.mjs";
+import { extractHeadings } from "../../content-core/slug.mjs";
 import { searchContext, searchRecords } from "../search.mjs";
 
 const page = { route: "/how-to/demo", title: "Demo", section: ["Start here"] };

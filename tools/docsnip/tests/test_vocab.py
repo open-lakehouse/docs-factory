@@ -2,7 +2,7 @@
 
 docsnip's controlled vocabularies are derived from content/vocab.json via
 docsnip.vocab. This asserts the derived constants match the JSON exactly — the
-same file the site derives from (site/src/content-core/vocab.mjs). If someone
+same file content-core derives from (emit/content-core/vocab.mjs). If someone
 re-hardcodes a vocabulary in frontmatter.py, this fails loudly.
 """
 

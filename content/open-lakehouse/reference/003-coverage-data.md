@@ -87,8 +87,8 @@ serve it, so no client can do it) and `untracked` (no journey in this column
 covers the obligation, so nothing could answer it yet).
 
 The three vocabularies line up but aren't defined in one place:
-`docsnip.compat` owns the cell states, `site/src/content-core/coverage.mjs`
-the docs-site buckets, and `site/src/lib/estate-graph.ts` the review-app ones.
+`docsnip.compat` owns the cell states, `emit/content-core/coverage.mjs`
+the docs-site buckets, and olai-sigint's review pages the review-app ones.
 One difference shows: a draft claim that a journey *fails* is `draft` in the
 review app but `no` on the docs sites. Settle on one vocabulary before the data
 goes public.

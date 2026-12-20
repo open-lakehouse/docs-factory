@@ -13,13 +13,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { isEmitted, splitFrontmatter } from "../site/src/content-core/frontmatter.mjs";
-import { canonicalUrl } from "../site/src/content-core/head.mjs";
-import { docIdentity } from "../site/src/content-core/identity.mjs";
-import { walkContent } from "../site/src/content-core/walk.mjs";
-import remarkSourceLinks from "../site/src/plugins/remark-source-links.mjs";
+import { isEmitted, splitFrontmatter } from "./content-core/frontmatter.mjs";
+import { canonicalUrl } from "./content-core/head.mjs";
+import { docIdentity } from "./content-core/identity.mjs";
+import { walkContent } from "./content-core/walk.mjs";
 import { DOCS_SITES } from "./docs/sites/index.mjs";
 import remarkUnwrapDeadLinks from "./plugins/remark-unwrap-dead-links.mjs";
+import remarkSourceLinks from "./remark/remark-source-links.mjs";
 
 /** A docs identity's absolute URL on its project's own site, or null. */
 export function docsUrlFor(identity, sites = DOCS_SITES) {

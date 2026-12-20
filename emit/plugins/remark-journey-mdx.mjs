@@ -6,7 +6,7 @@
  * element for an MDX target (UnityCatalog's Astro site) whose `Journey.astro`
  * renders the rich vertical timeline.
  *
- * It is a near-verbatim twin of the preview's site/src/plugins/remark-journey.mjs
+ * It is a near-verbatim twin of the preview's emit/remark/remark-journey.mjs
  * (same step-splitting at depth-3 headings, same auto-numbering-in-the-component
  * contract) — the differences are (1) the component import base is
  * TARGET-CONFIGURABLE via `componentImportBase`, and (2) it emits `mdxjsEsm`

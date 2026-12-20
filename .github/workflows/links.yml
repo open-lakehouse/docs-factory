@@ -36,9 +36,8 @@ jobs:
       - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
       - uses: ./.github/actions/pypi-public
       # The emitter exports runnable scripts via `uv run docsnip scripts --json`,
-      # and generates LikeC4 views' Mermaid with site/'s likec4.
+      # and generates LikeC4 views' Mermaid with emit's likec4.
       - run: uv sync --package docsnip
-      - run: cd site && bun install --frozen-lockfile
       # --drafts: a draft's links are worth fixing before it's approved. The UC
       # docs normally emit into a uc-website checkout; a scratch target with a
       # package.json is enough to check their links.

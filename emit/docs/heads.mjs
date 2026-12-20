@@ -3,8 +3,8 @@
  * site's heads.json, and the review app's Head tab shows the same object, so
  * both must build it here.
  */
-import { isPublic } from "../../site/src/content-core/frontmatter.mjs";
-import { pageHead } from "../../site/src/content-core/head.mjs";
+import { isPublic } from "../content-core/frontmatter.mjs";
+import { pageHead } from "../content-core/head.mjs";
 
 const RUNS_STACK = new Set(["how-to", "tutorial"]);
 
@@ -34,7 +34,7 @@ function pageConcepts(projection, page, environment) {
  * @param {{ identity: object, meta: Record<string, unknown>, body: string }} page
  * `canonical` overrides the page's own URL, for a copy cross-published from
  * another project's site.
- * @param {{ projection?: ReturnType<typeof import("../../site/src/content-core/projection.mjs").publicProjection> | null,
+ * @param {{ projection?: ReturnType<typeof import("../content-core/projection.mjs").publicProjection> | null,
  *   environment?: { key: string, title: string, bundleUrl: string } | null,
  *   canonical?: string | null }} [context]
  */

@@ -22,7 +22,7 @@
  *     single-line paragraphs (see remark-unwrap-prose.mjs).
  *   - `frontmatter` emits a small agent-readable preamble; the driver post-injects
  *     the `canonical:` line (it alone knows identity/origin), so this module stays
- *     free of any site/content-core dependency.
+ *     free of any content-core dependency.
  */
 
 import remarkCalloutsMd from "../plugins/remark-callouts-md.mjs";
@@ -59,7 +59,7 @@ export function renderImage(entry) {
  * The twin's leading frontmatter block — a small, stable, agent-readable preamble
  * derived from the draft frontmatter alone. The `canonical:` line is intentionally
  * absent here; the driver post-injects it (it knows the site origin + identity),
- * keeping this module decoupled from site/content-core.
+ * keeping this module decoupled from content-core.
  */
 export function frontmatter(draft) {
   const fm = {};

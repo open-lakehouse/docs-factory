@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
-import { parsePlannedSlug } from "../../../site/src/content-core/identity.mjs";
+import { parsePlannedSlug } from "../../../emit/content-core/identity.mjs";
 import {
   AnchorState,
   type Comment,

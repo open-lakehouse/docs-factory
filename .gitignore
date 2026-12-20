@@ -32,13 +32,12 @@ coverage.xml
 # Pinned tool installs (just trestle-install)
 /.tools/
 
-# Node — the site (site/) root symlink points at site/node_modules so
-# content/*.mdx can resolve component imports; server/ and emit/ each have their
-# own. Ignore node_modules anywhere in the tree.
+# Node: each JS project (emit/, tools/review-feedback/, packages/, sites/) has
+# its own. Ignore node_modules anywhere in the tree.
 /node_modules
 node_modules/
 
-# Generated proto code (site/src/gen, server/src/gen) IS committed — CI
+# Generated proto code (tools/review-feedback/src/gen) IS committed — CI
 # regenerates and checks it is up to date (see just buf-gen).
 
 # Local env files (secrets / connection strings). .env.example is tracked.
@@ -53,9 +52,6 @@ node_modules/
 !envs/*/client/*.env
 !envs/*/modules/*/.env/
 !envs/*/modules/*/.env/*.env
-
-# Generated site artifacts (built locally / in CI; not committed).
-site/src/generated/content-versions.json
 
 # OS
 .DS_Store

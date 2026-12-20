@@ -21,8 +21,6 @@ on:
       - content/unitycatalog/**
       - envs/**
       - emit/**
-      - site/src/content-core/**
-      - site/src/plugins/**
       - architecture/model/**
       - .github/workflows/uc-docs-sync.yml
   workflow_dispatch:
@@ -62,10 +60,6 @@ jobs:
       # The emitter exports runnable scripts via `uv run docsnip scripts --json`.
       - name: Sync Python env (docsnip)
         run: uv sync --package docsnip
-      # The emitter generates LikeC4 views' Mermaid with site/'s likec4.
-      - name: Install site dependencies
-        run: cd site && bun install --frozen-lockfile
-
       - name: Split upstream repo
         id: upstream
         run: |
@@ -158,7 +152,7 @@ jobs:
               echo "### Source commits since the last merged sync"
               echo
               git log --no-merges --format="- \`%h\` %s" "$PREV_COMMIT..$GITHUB_SHA" -- \
-                content/unitycatalog envs emit site/src/content-core site/src/plugins \
+                content/unitycatalog envs emit \
                 architecture/model | head -n 100
               echo
             fi

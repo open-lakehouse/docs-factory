@@ -72,7 +72,7 @@ agent answered drops out until a human responds.
 
 ## Locating a thread
 
-`locate.ts` uses content-core (`site/src/content-core`) for identity, heading
+`locate.ts` uses content-core (`emit/content-core`) for identity, heading
 slugs, normalization, and line hashes. These are the same functions the review
 bundle is built with, so ids and hashes agree by construction.
 

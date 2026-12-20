@@ -1,5 +1,9 @@
 # Interactive docs site — planning & findings
 
+> **Retired (#512).** The Neon review app this describes (`site/`, `server/`)
+> was removed when review moved to olai-sigint (lakehouse-data
+> `docs/design.md#review`). Kept as history; the paths below no longer exist.
+
 > **Status:** planning / ideation, partly overtaken by implementation. This is the
 > original feasibility study; the island-based site (`site/`) and the review/release
 > backend (`server/`) have since shipped. Two things named here have since changed:
@@ -44,7 +48,7 @@ decision must preserve — they are the real asset, not the SSG:
    frontmatter; the SSG tolerates the contract, the content owns it.
 2. **Snippet fences** — ` ```lang file=… start=… end=… ` resolved from tested
    `examples/`, with rules mirrored between the remark plugin
-   (`site/src/plugins/remark-code-snippets.mjs`) and the Python `docsnip` CI tool
+   (`emit/remark/remark-code-snippets.mjs`) and the Python `docsnip` CI tool
    (`tools/docsnip/…/snippetcheck.py`). Docs never inline code.
 3. **Sidebar ordering** from each doc's **filename numeric prefix**
    (`site/src/sidebar.ts`, e.g. `001-…`, `002-…`; the prefix is stripped from the
@@ -291,7 +295,7 @@ OAuth. Findings from the Neon docs (sources at bottom):
 ## Files referenced (for implementation)
 
 - `site/src/content.config.ts` — neutral frontmatter contract (preserve).
-- `site/src/plugins/remark-code-snippets.mjs` + `tools/docsnip/…/snippetcheck.py` — snippet contract (preserve).
+- `emit/remark/remark-code-snippets.mjs` + `tools/docsnip/…/snippetcheck.py` — snippet contract (preserve).
 - `site/src/sidebar.ts` — nav ordering from filename numeric prefixes (preserve; no `_meta.yaml`).
 - `content/delta/explanation/delta-kernel-architecture.md` — source for diagram #2.
 - `research/delta-matrix.json` — data for #1 & #3.

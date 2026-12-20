@@ -2,7 +2,7 @@
 
 A project whose ``compatibility.yml`` labels interfaces ``<Engine> · <Language>``
 names its page tabs after them, and the renderer picks such a group on two axes
-(site/src/lib/tab-axes.ts). So in that project an axis label must be an
+(sites/docs-shell/src/lib/tab-axes.ts). So in that project an axis label must be an
 interface label, a group must keep the interfaces' order, and a group can't mix
 axis labels with plain ones, which would quietly render it as one flat row.
 """

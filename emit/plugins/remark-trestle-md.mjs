@@ -1,6 +1,6 @@
 /**
  * remark-trestle-md — resolve each ```` ```trestle <ref> ```` diagram marker
- * (site/src/plugins/lib/trestle-ref.mjs) for an emit target.
+ * (emit/remark/lib/trestle-ref.mjs) for an emit target.
  *
  * Every marker is recorded on `entries` as `{ ref, env, snapshot, alt, url? }`
  * (`env` null for a snapshot beside the page, `snapshot` its path on disk, `url`
@@ -15,11 +15,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import {
-  resolveTrestleRef,
-  trestleMarker,
-  trestleMermaid,
-} from "../../site/src/plugins/lib/trestle-ref.mjs";
+import { resolveTrestleRef, trestleMarker, trestleMermaid } from "../remark/lib/trestle-ref.mjs";
 
 /** A diagram as plain Markdown: the alt text as a paragraph, then the Mermaid fence. */
 export function altAndMermaid(alt, mermaid) {

@@ -38,7 +38,7 @@ def _repo_root() -> Path:
 
 _JS = """
 import { readFileSync } from "node:fs";
-import { extractHeadings } from "./src/content-core/slug.mjs";
+import { extractHeadings } from "./content-core/slug.mjs";
 const bodies = JSON.parse(readFileSync(0, "utf8"));
 process.stdout.write(JSON.stringify(bodies.map((b) => extractHeadings(b).map((h) => h.id))));
 """
@@ -46,12 +46,12 @@ process.stdout.write(JSON.stringify(bodies.map((b) => extractHeadings(b).map((h)
 
 def test_ids_match_the_js_content_core() -> None:
     root = _repo_root()
-    if shutil.which("node") is None or not (root / "site" / "node_modules").is_dir():
-        pytest.skip("node or site/node_modules unavailable")
+    if shutil.which("node") is None or not (root / "emit" / "node_modules").is_dir():
+        pytest.skip("node or emit/node_modules unavailable")
     pages = [parse(p) for p in iter_content_files(root / "content")]
     proc = subprocess.run(
         ["node", "--input-type=module", "-e", _JS],
-        cwd=root / "site",
+        cwd=root / "emit",
         input=json.dumps([p.body for p in pages]),
         capture_output=True,
         text=True,

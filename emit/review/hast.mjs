@@ -29,18 +29,14 @@ import {
   parseFenceMeta,
   resolveFence,
   START_RE,
-} from "../../site/src/content-core/fences.mjs";
-import { hashSource } from "../../site/src/content-core/frontmatter.mjs";
-import {
-  coverageElementData,
-  likec4ViewDump,
-  trestleData,
-} from "../../site/src/content-core/view-data.mjs";
-import { likec4Marker } from "../../site/src/plugins/lib/likec4-ref.mjs";
-import { resolveTrestleRef, trestleMarker } from "../../site/src/plugins/lib/trestle-ref.mjs";
-import remarkDirectiveProseGuard from "../../site/src/plugins/remark-directive-prose-guard.mjs";
-import { collapseCoverageEmbeds } from "../../site/src/plugins/remark-engine-coverage.mjs";
-import { splitSteps } from "../../site/src/plugins/remark-journey.mjs";
+} from "../content-core/fences.mjs";
+import { hashSource } from "../content-core/frontmatter.mjs";
+import { coverageElementData, likec4ViewDump, trestleData } from "../content-core/view-data.mjs";
+import { likec4Marker } from "../remark/lib/likec4-ref.mjs";
+import { resolveTrestleRef, trestleMarker } from "../remark/lib/trestle-ref.mjs";
+import remarkDirectiveProseGuard from "../remark/remark-directive-prose-guard.mjs";
+import { collapseCoverageEmbeds } from "../remark/remark-engine-coverage.mjs";
+import { splitSteps } from "../remark/remark-journey.mjs";
 
 const COVERAGE_ELEMENTS = {
   "compat-grid": "compatibility-grid",

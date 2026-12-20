@@ -13,7 +13,7 @@ on:
     branches: [main]
     paths:
       - packages/content-view/**
-      - site/src/content-core/view-data.mjs
+      - emit/content-core/view-data.mjs
       - .github/workflows/content-view-release.yml
   workflow_dispatch:
 

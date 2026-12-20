@@ -1,6 +1,6 @@
 """Heading ids for a Markdown page, as the sites generate them.
 
-The JS authority is ``extractHeadings`` in ``site/src/content-core/slug.mjs``:
+The JS authority is ``extractHeadings`` in ``emit/content-core/slug.mjs``:
 github-slugger over each top-level heading's plain text, one slugger per
 document, so a repeated heading gets ``-1``, ``-2``. This port covers the
 Markdown the content uses (ATX headings, inline code, links, emphasis), and

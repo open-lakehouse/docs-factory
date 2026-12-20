@@ -37,42 +37,39 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
 import {
+  COVERAGE_FORMAT,
+  COVERAGE_VERSION,
+  coverageReports,
+  tableReports,
+} from "../content-core/coverage.mjs";
+import {
+  declaredEnvironment,
+  environmentGuide,
+  pageEnvironment,
+  registryEnvironment,
+} from "../content-core/environment.mjs";
+import { isEmitted, splitFrontmatter } from "../content-core/frontmatter.mjs";
+import { canonicalUrl, pageHead } from "../content-core/head.mjs";
+import { docIdentity } from "../content-core/identity.mjs";
+import { resolveNav } from "../content-core/nav.mjs";
+import { entryFor, gitSha } from "../content-core/pipeline.mjs";
+import { extractHeadings } from "../content-core/slug.mjs";
+import { walkContent } from "../content-core/walk.mjs";
+import { defaultModelDir, emitOne, generateLikeC4WebComponent } from "../emit.mjs";
+import {
   companionsFrontmatter,
   companionsSection,
   environmentFrontmatter,
   injectCanonical,
   injectFrontmatter,
   prependSection,
-} from "../../site/scripts/build-md-twins.mjs";
+} from "../lib/md-twins.mjs";
 import {
   publishScript,
   runDocsnipScripts,
   scriptEntry,
   scriptSummary,
-} from "../../site/scripts/build-script-index.mjs";
-import {
-  COVERAGE_FORMAT,
-  COVERAGE_VERSION,
-  coverageReports,
-  tableReports,
-} from "../../site/src/content-core/coverage.mjs";
-import {
-  declaredEnvironment,
-  environmentGuide,
-  pageEnvironment,
-  registryEnvironment,
-} from "../../site/src/content-core/environment.mjs";
-import { isEmitted, splitFrontmatter } from "../../site/src/content-core/frontmatter.mjs";
-import { canonicalUrl, pageHead } from "../../site/src/content-core/head.mjs";
-import { docIdentity } from "../../site/src/content-core/identity.mjs";
-import { resolveNav } from "../../site/src/content-core/nav.mjs";
-import { entryFor, gitSha } from "../../site/src/content-core/pipeline.mjs";
-import { extractHeadings } from "../../site/src/content-core/slug.mjs";
-import { walkContent } from "../../site/src/content-core/walk.mjs";
-import { collapseCoverageEmbeds } from "../../site/src/plugins/remark-engine-coverage.mjs";
-import remarkPrerequisitesEnv from "../../site/src/plugins/remark-prerequisites-env.mjs";
-import remarkSourceLinks from "../../site/src/plugins/remark-source-links.mjs";
-import { defaultModelDir, emitOne, generateLikeC4WebComponent } from "../emit.mjs";
+} from "../lib/script-index.mjs";
 import remarkAbsoluteLinks from "../plugins/remark-absolute-links.mjs";
 import remarkBaseLinks from "../plugins/remark-base-links.mjs";
 import remarkModelLinks from "../plugins/remark-model-links.mjs";
@@ -81,6 +78,9 @@ import remarkScriptLinks from "../plugins/remark-script-links.mjs";
 import remarkStripSourceMeta from "../plugins/remark-strip-source-meta.mjs";
 import { trestleFiles } from "../plugins/remark-trestle-md.mjs";
 import remarkUnwrapDeadLinks from "../plugins/remark-unwrap-dead-links.mjs";
+import { collapseCoverageEmbeds } from "../remark/remark-engine-coverage.mjs";
+import remarkPrerequisitesEnv from "../remark/remark-prerequisites-env.mjs";
+import remarkSourceLinks from "../remark/remark-source-links.mjs";
 import { docsSiteTarget, trestleSnapshotUrl } from "../targets/docs-site.mjs";
 import mdTwin, { TRESTLE_ASSET_BASE } from "../targets/md-twin.mjs";
 import { apiEntries, apiIndexRoute, vendoredSpecs } from "./api.mjs";
@@ -118,7 +118,7 @@ import {
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const ENVS_DIR = join(REPO_ROOT, "envs");
 const DOCS_DIR = join(REPO_ROOT, "emit", "docs");
-const PLUGIN_DIR = join(REPO_ROOT, "site", "src", "plugins");
+const PLUGIN_DIR = join(REPO_ROOT, "emit", "remark");
 
 // Where a standalone site shell (sites/<name>/) keeps each output. A site
 // mounted in another app names its own directories in `paths`.

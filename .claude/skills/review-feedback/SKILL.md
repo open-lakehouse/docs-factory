@@ -127,7 +127,7 @@ Follow `AGENTS.md`:
   leave claims to the scripts that prove them.
 - Blog posts follow `blogs/CONVENTIONS.md`.
 
-Then run `uv run docsnip check`, `cd site && node scripts/check-nav.mjs` if you
+Then run `uv run docsnip check`, `cd emit && node scripts/check-nav.mjs` if you
 touched a `nav.yml`, and `uv run pytest content/<path>` for any page whose
 snippets you changed.
 

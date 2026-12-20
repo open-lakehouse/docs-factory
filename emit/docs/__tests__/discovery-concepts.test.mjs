@@ -1,6 +1,6 @@
 // /concepts.json: the site's public projection as one static artifact.
 import { expect, test } from "bun:test";
-import { publicProjection } from "../../../site/src/content-core/projection.mjs";
+import { publicProjection } from "../../content-core/projection.mjs";
 import { renderConcepts } from "../discovery.mjs";
 
 const ORIGIN = "https://x.test";

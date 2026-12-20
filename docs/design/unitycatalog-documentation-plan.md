@@ -878,6 +878,6 @@ publication dates, not product release dates.
 | D06 | Lakekeeper documentation/navigation: `https://docs.lakekeeper.io/`. |
 
 Local convention evidence: `AGENTS.md`, `content/README.md`, `docs/README.md`,
-`site/src/sidebar.ts`, `site/src/content-core/`, and the existing
+`site/src/sidebar.ts`, `emit/content-core/`, and the existing
 `content/unitycatalog/` inventory. This plan belongs in factory design, not the
 lakehouse architecture model, published reference content, or a blog draft.

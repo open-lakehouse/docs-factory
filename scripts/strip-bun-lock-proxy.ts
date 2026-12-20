@@ -28,8 +28,6 @@ import { resolve } from "node:path";
 // The workspaces that carry a bun.lock. Kept in sync with the workspaces that
 // have a package.json; pre-commit also passes staged paths as argv (below).
 const DEFAULT_LOCKS = [
-  "site/bun.lock",
-  "server/bun.lock",
   "architecture/bun.lock",
   "emit/bun.lock",
   "emit/webcomponents/trestle/bun.lock",

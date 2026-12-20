@@ -2,9 +2,6 @@
 // `<Engine> · <Language>` is picked on two axes: the reader's engine, then the
 // language they last chose for that engine (or last chose at all). Any other
 // group matches its stored label exactly.
-//
-// site/src/lib/ and sites/docs-shell/src/lib/ hold byte-identical copies of this
-// file; site/src/lib/tab-axes.test.ts fails when they differ.
 
 export const AXIS_SEPARATOR = " · ";
 

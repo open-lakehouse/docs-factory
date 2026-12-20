@@ -20,7 +20,7 @@ REGISTRY = Path("envs") / "environments.yml"
 GENERATED = Path("envs") / "environments.generated.json"
 
 _EXPLANATION_RE = re.compile(r"^diataxis:\s*[\"']?explanation\b", re.MULTILINE)
-# Mirrors DECLARED_RE in site/src/content-core/environment.mjs.
+# Mirrors DECLARED_RE in emit/content-core/environment.mjs.
 _BOX_RE = re.compile(r"^:{3,}prerequisites\b(?:\{([^}\n]*)\})?", re.MULTILINE)
 _DECLARED_RE = re.compile(r'\benvironment="([^"]+)"')
 _MARKER_RE = re.compile(r"^:{3,}environment\s*$", re.MULTILINE)

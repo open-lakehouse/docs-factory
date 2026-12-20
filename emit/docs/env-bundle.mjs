@@ -18,9 +18,9 @@ import {
   composeParts,
   startCommands,
   stopCommand,
-} from "../../site/src/content-core/environment.mjs";
+} from "../content-core/environment.mjs";
 
-export { loadRegistry } from "../../site/src/content-core/registry.mjs";
+export { loadRegistry } from "../content-core/registry.mjs";
 
 // A hand-written folder's README describes the repo's test setup. A generated
 // environment's README is Trestle's deployment guide, so its manifest ships it.

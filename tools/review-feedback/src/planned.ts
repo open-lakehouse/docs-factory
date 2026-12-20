@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { create } from "@bufbuild/protobuf";
-import { PLANNED_BUCKET, plannedSlug } from "../../../site/src/content-core/identity.mjs";
+import { PLANNED_BUCKET, plannedSlug } from "../../../emit/content-core/identity.mjs";
 import {
   ContentArea,
   type ContentRef,

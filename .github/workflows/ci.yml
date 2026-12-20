@@ -210,17 +210,14 @@ jobs:
         run: cd architecture && bun run check && bun run codebase:model
       - name: Validate frontmatter and snippets
         run: uv run docsnip check
-      # content-core is the shared parsing authority (render plugin + version
-      # manifest + site libs). Its drift tests assert the fence/slug/identity/
-      # normalize/vocab contract stays identical across every consumer. Some of
-      # these tests exercise the emitter across the site↔emit boundary (the .md
-      # twin target, emitOne), so emit's deps must be installed too.
-      - name: content-core drift tests
-        run: |
-          cd emit && bun install --frozen-lockfile && cd ..
-          cd site && bun install --frozen-lockfile && bun test src/content-core
+      # content-core is the shared parsing authority (fences, slugs, identity,
+      # normalize, vocab), and remark/ the plugins the docs sites vendor. Their
+      # drift tests also run the emitter across the boundary (the .md twin
+      # target, emitOne).
+      - name: content-core and remark plugin tests
+        run: cd emit && bun install --frozen-lockfile && bun test content-core remark
       - name: Validate nav.yml manifests
-        run: cd site && node scripts/check-nav.mjs
+        run: cd emit && node scripts/check-nav.mjs
       # The docs-site emitter's sync/diff, nav projection, and page rendering.
       - name: docs-site emitter tests
         run: cd emit && bun test docs
@@ -231,24 +228,6 @@ jobs:
       # A moved API pin needs its spec vendored (`just api-specs`), or emit fails.
       - name: Vendored API specs match the pins
         run: cd emit && bun docs/api-specs.mjs --check
-
-  preview-build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/bun-setup
-      - name: Install site deps
-        run: cd site && bun install --frozen-lockfile
-      # The site builds @open-lakehouse/content-view from source; its own
-      # dependencies are only for typechecking that source.
-      - name: Install content-view deps
-        run: cd packages/content-view && bun install --frozen-lockfile
-      - name: Typecheck site
-        run: cd site && bun run typecheck
-      - name: Build site (content + review surface)
-        run: cd site && bun run build
 
   content-view:
     # @open-lakehouse/content-view (packages/content-view): typecheck, the
@@ -268,10 +247,9 @@ jobs:
           bun test
           bun run build
 
-  review-api:
-    # Proto → Connect RPC contract + the Neon Function backend. Lints the
-    # protos, verifies committed generated code is in sync, and typechecks the
-    # server (the same Hono+Connect app the Neon Function runs).
+  review-feedback:
+    # The review protos and the agent CLI/MCP: lints the protos, verifies the
+    # committed generated code is in sync, then typechecks and tests the tool.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -287,22 +265,16 @@ jobs:
         run: |
           cd proto && buf generate
           (cd vendor && buf generate)
-          gen="../site/src/gen ../server/src/gen ../tools/review-feedback/src/gen"
-          if ! git diff --quiet -- $gen; then
+          if ! git diff --quiet -- ../tools/review-feedback/src/gen; then
             echo "::error::Generated code is stale. Run 'just buf-gen' and commit the result."
-            git diff --stat -- $gen
+            git diff --stat -- ../tools/review-feedback/src/gen
             exit 1
           fi
-      - name: Typecheck server
-        run: cd server && bun install --frozen-lockfile && bun run typecheck
-      - name: Build content version manifest
-        run: |
-          cd site && bun install --frozen-lockfile
-          node scripts/build-version-manifest.mjs
-      # Imports content-core from site/, so it runs after the site install above.
+      # Imports content-core from emit/, so emit's deps come first.
       - name: Typecheck + test review-feedback (agent CLI/MCP)
         run: |
-          cd tools/review-feedback && bun install --frozen-lockfile
+          cd emit && bun install --frozen-lockfile && cd ../tools/review-feedback
+          bun install --frozen-lockfile
           bun run typecheck && bun test
 
   ready-approvals:
@@ -353,7 +325,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
           DOCS_REVIEW_SIGINT_URL: ${{ vars.SIGINT_URL }}
         run: |
-          cd site && bun install --frozen-lockfile && cd ../tools/review-feedback
+          cd emit && bun install --frozen-lockfile && cd ../tools/review-feedback
           bun install --frozen-lockfile
           bun run cli check-ready --base "origin/$BASE_REF"
 
@@ -380,10 +352,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/bun-setup
-      - name: Biome check (site)
-        run: cd site && bun install --frozen-lockfile && bunx biome ci
-      - name: Biome check (server)
-        run: cd server && bun install --frozen-lockfile && bunx biome ci
       - name: Biome check (emit)
         run: cd emit && bun install --frozen-lockfile && bunx biome ci
       - name: Biome check (review-feedback)

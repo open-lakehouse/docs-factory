@@ -19,7 +19,7 @@ argument-hint: '<explain|environment-for|examples-for|explain-selection|impact> 
 facts, Trestle pin), the Trestle catalog snapshot and role map, and the
 content pages and scripts. It is internal. Answers can name draft pages and
 non-public elements, so don't paste them into reader-facing text. The public
-payloads go through the site projection (`site/src/content-core/projection.mjs`).
+payloads go through the site projection (`emit/content-core/projection.mjs`).
 
 Every answer is JSON (`format: docsnip-query`, `version: 1`) and keyed by
 stable IDs: model element IDs, repo-relative script and page paths,

@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { create } from "@bufbuild/protobuf";
-import { hashLineSync } from "../../../site/src/content-core/hash.mjs";
+import { hashLineSync } from "../../../emit/content-core/hash.mjs";
 import {
   CodeSelectorSchema,
   CommentSchema,

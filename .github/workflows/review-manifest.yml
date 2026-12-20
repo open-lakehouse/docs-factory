@@ -103,13 +103,12 @@ jobs:
       - if: steps.existing.outputs.complete != 'true'
         uses: ./.github/actions/pypi-public
 
-      # docsnip lists the runnable scripts; site/'s likec4 renders the views'
-      # Mermaid; content-core resolves its imports from site/node_modules.
+      # docsnip lists the runnable scripts; emit's likec4 renders the views'
+      # Mermaid.
       - name: Build the review bundle
         if: steps.existing.outputs.complete != 'true'
         run: |
           uv sync --package docsnip
-          (cd site && bun install --frozen-lockfile)
           cd emit && bun install --frozen-lockfile
           bun targets/review.mjs --out "$RUNNER_TEMP/bundle"
           test "$(jq -r .git_sha "$RUNNER_TEMP/bundle/manifest.json")" = "$SHA"

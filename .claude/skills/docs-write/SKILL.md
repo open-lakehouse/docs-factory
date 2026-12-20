@@ -138,7 +138,7 @@ the caller. Don't hand-edit `envs/`.
 
 ```bash
 uv run docsnip check                 # frontmatter, model refs, snippets, pins, compat, prose
-node site/scripts/check-nav.mjs      # orphans, unknown pages, duplicate ids
+node emit/scripts/check-nav.mjs      # orphans, unknown pages, duplicate ids
 uv run docsnip prose --json          # the prose findings, for this page
 ```
 

@@ -8,7 +8,7 @@ import { join } from "node:path";
 import type { Element, Nodes, Root } from "hast";
 import { prerender } from "react-dom/static";
 // @ts-expect-error: content-core is untyped JavaScript.
-import { engineSupportData } from "../../../site/src/content-core/view-data.mjs";
+import { engineSupportData } from "../../../emit/content-core/view-data.mjs";
 import { ContentView, type ContentViewHostValue, components } from "../src";
 
 const FIXTURES = join(import.meta.dir, "fixtures");

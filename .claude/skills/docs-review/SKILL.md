@@ -41,7 +41,7 @@ because `nav.yml` and inbound links must follow it.
 
 ```bash
 uv run docsnip check
-node site/scripts/check-nav.mjs
+node emit/scripts/check-nav.mjs
 uv run docsnip prose --json
 ```
 

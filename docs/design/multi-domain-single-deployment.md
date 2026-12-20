@@ -1,5 +1,9 @@
 # One deployment, three domains — a feasibility & design study
 
+> **Retired (#512).** The Neon review app this describes (`site/`, `server/`)
+> was removed when review moved to olai-sigint (lakehouse-data
+> `docs/design.md#review`). Kept as history; the paths below no longer exist.
+
 > **Status:** design / ideation. Feasible. This document is the deliverable.
 > **Last updated:** 2026-07-22
 > **Question:** Can one deployment + one backend serve

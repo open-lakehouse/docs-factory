@@ -1,5 +1,9 @@
 # Authorization model — a Cedar PDP for the review server
 
+> **Retired (#512).** The Neon review app this describes (`site/`, `server/`)
+> was removed when review moved to olai-sigint (lakehouse-data
+> `docs/design.md#review`). Kept as history; the paths below no longer exist.
+
 > **Status: living design doc / feasibility study.** Not yet implemented. This is
 > the reference we tighten as the review server's permission surface grows. Update
 > it in place as decisions firm up; promote the settled "why" into an ADR

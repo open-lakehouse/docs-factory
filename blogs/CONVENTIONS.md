@@ -234,7 +234,7 @@ bullets. Copy this to start a post.
     catalog …
     ```
     ````
-    The `site/` preview and the sites draw the interactive view; the `.md` twins
+    olai-sigint's review pages and the sites draw the interactive view; the `.md` twins
     get the alt text and the view's Mermaid, and the docs sites carry the same
     for no-JS readers. The alt text is the diagram's text equivalent for
     crawlers, agents, and screen readers: describe what the flow shows, not its
@@ -242,9 +242,9 @@ bullets. Copy this to start a post.
     when the block names no view of the model or has no alt text. **View ids are
     globally unique and slug-prefixed** (e.g. `ucDeltaApi_managedTableFlow`)
     because blog views share the estate LikeC4 workspace.
-  - **Preview it richly (optional).** To see a draft rendered with the site's
-    look and *interactive* diagrams before staging, run `just preview`. It reads
-    drafts in place and never edits them — see [`site/README.md`](../site/README.md).
+  - **Preview it richly (optional).** To see a draft rendered with its target's
+    look and *interactive* diagrams, emit it (`just emit <slug> <target>`) and run
+    the target site, or open it in olai-sigint's review pages once it's on `main`.
   - **Sequence diagrams** are a LikeC4 `dynamic view` (ordered
     `source -> target "label"` steps) that declares **`variant sequence`**. The
     variant makes the interactive view open as lifelines and gives the twins a
@@ -274,8 +274,7 @@ bullets. Copy this to start a post.
   pinned ref it was **verified against** (`Verified:` — §6).
   - **Inline the real snippet with a `file=` fence — don't hand-copy or elide.**
     `index.md` references the snippet and the renderer inlines it at build time
-    (the `site/` harness resolves this; a publishing target runs the same
-    contract), so the post always shows exactly the verified source with no drift:
+    (the emitter resolves this, through the same contract for every target), so the post always shows exactly the verified source with no drift:
     ````markdown
     ```python file=./snippets/read_write_delta_spark.py start=start:full end=end:full
     ```
@@ -392,8 +391,8 @@ bullets. Copy this to start a post.
     fine; if a post needs one, note why in that post.
 - **Emit to a downstream target.** `index.md` is canonical, portable CommonMark; a
   *target emitter* resolves it into what a downstream target consumes. The
-  deterministic core [`emit/`](../emit/) reuses the same snippet inlining the
-  `site/` harness runs, and renders each rich construct the way the chosen target
+  deterministic core [`emit/`](../emit/) runs the shared snippet inlining
+  (`emit/remark/remark-code-snippets.mjs`), and renders each rich construct the way the chosen target
   needs: a `file=` fence is inlined with the real code, each `likec4` block
   becomes the target's interactive `<LikeC4View>`, drawn from the unified
   `architecture/model` workspace, and each `trestle` block a `<TrestleView>` over
@@ -418,8 +417,8 @@ bullets. Copy this to start a post.
   leak as literal text; always deliver the core's `dist/<target>/` render. A new
   target is a new `emit/targets/<name>.mjs` reusing the same core, plus a
   `references/<name>-target.md` runbook in the skill.
-  > Draft **review** happens in-app (the `site/` per-section commenting + review
-  > surface), not via an external Google Doc export — share the deployed draft URL.
+  > Draft **review** happens in olai-sigint's review pages (per-section threads,
+  > approvals), not via an external Google Doc export — share the page's URL there.
 
 **Citability (human + AI readability).** Structure the draft so both a skimming
 human and an AI can find, quote, and trust it: an answer-first intro, a

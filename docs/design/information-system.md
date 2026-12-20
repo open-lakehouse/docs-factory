@@ -148,7 +148,7 @@ committed [`architecture/dist/model.json`](../../architecture/dist/model.json)
 and project only `#public` elements into `concepts.json`, JSON-LD, resolved
 `model:` links, and the twins' environment service ids
 ([`emit/docs/model.mjs`](../../emit/docs/model.mjs),
-[`projection.mjs`](../../site/src/content-core/projection.mjs)).
+[`projection.mjs`](../../emit/content-core/projection.mjs)).
 
 `docsnip query` also reads `model.json` (plus compatibility.json and generated
 environments). No `graph.json` or `examples-manifest.json` is written.

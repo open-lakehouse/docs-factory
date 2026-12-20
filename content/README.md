@@ -30,11 +30,12 @@ Frontmatter `status` is the release switch
 | `ready` | approved in the review app; merging it to main releases it | yes |
 | `private` | reviewable reference content (feature lists, compatibility detail) | never |
 
-Review happens while a page is `draft`: reviewers comment and approve in the
-factory app, and agents answer threads through the review-feedback MCP. Set
-`ready` in a PR once the page is approved (`review-feedback status` lists
-approved pages still waiting). CI warns, without failing, when a PR sets `ready`
-on a page that has no approval. To take a page down, move it off `ready`.
+Review happens while a page is `draft`: reviewers comment and approve in
+olai-sigint's review pages, and agents answer threads through the review-feedback
+MCP. Set `ready` in a PR once the page is approved (olai-sigint's *Release*
+opens it; `review-feedback status` lists approved pages still waiting). CI's
+required `ready-approvals` check fails a PR that sets `ready` on a page with no
+approval. To take a page down, move it off `ready`.
 
 ## Navigation order (filename prefix + `slug:`)
 
@@ -42,7 +43,7 @@ There is no `_meta.yaml`. Nav order comes entirely from the tree:
 
 - **Section order** — the four folders above map 1:1 to the Diátaxis buckets and
   render in a fixed order (Explanation → Tutorials → How-to → Reference). Their
-  headings are constants in `site/src/doc-nav.ts`, not content.
+  headings are fixed labels, not content.
 - **Order within a section** — the filename's numeric prefix. Name docs
   `001-first-server.md`, `002-python-client/`, `003-postgres-server.md`; the
   sidebar sorts by that prefix. Zero-pad to three digits so the lexicographic
@@ -96,7 +97,7 @@ Diátaxis grouping above as the full content index.
   is: a page adapted for this site is this project's own page. Links in the copy
   to pages this site doesn't carry go to their own site. See
   [`docs-site-emission.md`](../docs/design/docs-site-emission.md#cross-published-pages).
-- **Every page must be listed.** `site/scripts/check-nav.mjs` (run at prebuild,
+- **Every page must be listed.** `emit/scripts/check-nav.mjs` (run at prebuild,
   in `just check`, and in CI) fails on unknown pages, orphans, duplicate ids,
   empty sections, and over-deep nesting.
 

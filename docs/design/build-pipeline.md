@@ -1,9 +1,11 @@
 # The content build pipeline
 
 **Status:** design (records the consolidated state after the content-core
-refactor).
-**Scope:** cross-cutting — `content/`, `blogs/`, `site/`, `tools/docsnip/`,
-`server/`.
+refactor). *Update (2026-12, #512):* the Neon review app (`site/`, `server/`)
+is gone; content-core lives in `emit/content-core/`, and its consumers are the
+emitters, the review bundle, review-feedback and docsnip. Mentions of `site/`
+and `server/` below are historical.
+**Scope:** cross-cutting — `content/`, `blogs/`, `emit/`, `tools/docsnip/`.
 
 This document explains how docs-factory turns authored Markdown into the
 artifacts its consumers need, and the **content-parsing contract** that keeps
@@ -68,7 +70,7 @@ bugs:
 The render-time truth already lived in JS (the remark plugin, `rehype-slug`,
 `content-source.ts`) and was already shared with `emit/` (which imports the
 remark plugin verbatim). So the contract now lives once, in
-**`site/src/content-core/`** — dependency-light, DOM-free, Vite-free ESM that
+**`emit/content-core/`** — dependency-light, DOM-free, Vite-free ESM that
 Node/Bun and the browser can all import:
 
 | Module | Owns |
@@ -101,7 +103,7 @@ The controlled vocabularies live once in **`content/vocab.json`**:
 { "diataxis": [...], "projects": [...], "statuses": [...], "pageWorthyKinds": [...] }
 ```
 
-The JS side reads it via `site/src/content-core/vocab.mjs` (Node) and
+The JS side reads it via `emit/content-core/vocab.mjs` (Node) and
 `site/src/vocab.ts` (browser, Vite-inlined JSON); the Python side via
 `tools/docsnip/src/docsnip/vocab.py`. The old hand-mirrored copies in
 `frontmatter.py`, `engine-map.ts`, `scope.ts`, and `explain.ts` are gone. Model
@@ -168,7 +170,7 @@ for later mining. Aggregates count only each rater's active row.
 
 The contract is enforced by tests, in two runners:
 
-- **JS** (`bun test`, `site/src/content-core/__tests__/`): `resolveFence` text ==
+- **JS** (`bun test`, `emit/content-core/__tests__/`): `resolveFence` text ==
   the remark plugin's output (incl. indented regions); `extractHeadings` ids == a
   real `rehype-slug` pass; `docIdentity` == `parseDocPath` + `slug:` override for
   every `content/**` path incl. folder-mode `index.md`; `normalizeText`/`hashLineSync`

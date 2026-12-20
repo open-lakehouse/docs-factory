@@ -334,7 +334,7 @@ recipes carry the image tag.
 **The registry.** `envs/environments.yml` keeps the reader-facing entry per
 compose key: `title`, optional `guide`, and `generated: <name>`. A generated
 entry may not author `ports`, `client-env`, `services`, or `files`; both readers
-(`tools/docsnip/src/docsnip/environments.py`, `site/src/content-core/registry.mjs`)
+(`tools/docsnip/src/docsnip/environments.py`, `emit/content-core/registry.mjs`)
 merge them from `environments.generated.json`, and neither derives anything. An
 entry without `generated:` authors its own `ports` and `client-env`. No current
 environment uses that path; it stays for a stack Trestle can't express.
@@ -369,7 +369,7 @@ raw `model.json` stays internal.
 - **The public selection** is a LikeC4 `#public` tag on each element readers
   may see: what ready pages cite and what docs environments run. A ready page
   citing an untagged element doesn't publish it; `docsnip check` reports the
-  citation. `publicProjection` (`site/src/content-core/projection.mjs`) builds
+  citation. `publicProjection` (`emit/content-core/projection.mjs`) builds
   the per-site projection in JS, because it needs the site's routes, and
   rebuilds every record from allow-listed fields, since the inputs carry
   internal metadata and script paths. A `model:` link to a non-public element
@@ -379,7 +379,7 @@ raw `model.json` stays internal.
   block), so the reader sees what the stack runs where they
   start it. The `:::prerequisites` box names no services. The `.md` twin's
   frontmatter keeps the public service ids.
-- **JSON-LD** (`docPageHead`, `site/src/content-core/head.mjs`): terms are
+- **JSON-LD** (`docPageHead`, `emit/content-core/head.mjs`): terms are
   `DefinedTerm`s (`SoftwareApplication` for implementations) with `@id`
   `<origin>/concepts.json#<id>`. A how-to or tutorial that runs an environment
   is `["TechArticle", "HowTo"]`, with `tool` from its public services and
@@ -394,7 +394,7 @@ raw `model.json` stays internal.
 - **Environment diagrams.** A page embeds an environment's topology as a
   ```` ```trestle <name> ```` block, or a snapshot exported from Trestle's
   editor as ```` ```trestle ./assets/<stem>.trestle-graph.json ````, with the
-  alt text as the body (`site/src/plugins/lib/trestle-ref.mjs`). The snapshot is
+  alt text as the body (`emit/remark/lib/trestle-ref.mjs`). The snapshot is
   the `trestle-graph` v1 envelope `@open-lakehouse/trestle-diagram` draws; for
   an environment, `docsnip envs --fix` writes it from `plan.json`'s `graph`. The
   preview and the sites always draw the interactive canvas
@@ -409,7 +409,7 @@ raw `model.json` stays internal.
   (`DiagramFallback`). There is no image, so neither rendering nor emission
   needs Chromium, and nothing can go stale beside the snapshot. LikeC4 views
   work the same way (```` ```likec4 <viewId> ````, `remark-likec4-blocks.mjs`),
-  their Mermaid generated per emit by `site/scripts/likec4-mermaid.mjs`.
+  their Mermaid generated per emit by `emit/lib/likec4-mermaid.mjs`.
 - **The context artifact** (`trestle-context.json`) records, per module and
   role, the concept refs, titles, summaries, and links. It carries model facts
   only, no evidence.

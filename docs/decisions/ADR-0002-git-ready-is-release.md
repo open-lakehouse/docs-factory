@@ -18,7 +18,7 @@ In practice the axes had drifted apart:
 
 - **Emission was already git-only.** `just emit-docs`, `llms.txt`, the `.md`
   twins, and the UC docs sync on merge to main all select `status: ready`
-  DB-free (`isPublic()` in `site/src/content-core/frontmatter.mjs`). The latch
+  DB-free (`isPublic()` in `emit/content-core/frontmatter.mjs`). The latch
   gated only the factory app, which became login-gated and review/admin-only in
   #153, so it gated nothing a reader sees.
 - **Review happens before `ready`, not after.** Drafts are iterated in the repo

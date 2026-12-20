@@ -16,7 +16,7 @@ read have actually run.
 | `sites/` | The static docs sites the pages render into |
 | `envs/` | Local environments (Docker Compose) that the examples run against |
 | `architecture/` | A [LikeC4](https://likec4.dev) model of the open lakehouse: components, capabilities, and compatibility journeys |
-| `site/`, `server/` | The review app, where drafts get comments and approvals |
+| `emit/` | The emitter: renders pages and posts into the sites, and builds the review bundle olai-sigint's review pages read |
 | `docs/` | Design notes and decisions about this repo |
 
 ## How examples are tested

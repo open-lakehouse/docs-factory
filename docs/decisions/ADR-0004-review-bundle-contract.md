@@ -7,6 +7,11 @@
 | Supersedes | — |
 | Superseded by | — |
 
+*Update (2026-12, #512):* the move is done. olai-sigint is the only review host,
+the Neon app in `site/` and `server/` is gone, and content-core and the remark
+plugins this ADR names live in `emit/content-core/` and `emit/remark/`. The
+Context below describes the state before the move.
+
 ## Context
 
 Review is moving out of the Neon app in `site/` + `server/` and into olai-sigint, a
@@ -53,7 +58,7 @@ emitter. It reads the bundle.
 `blogs/`, in every status (`private` and `idea` included; review isn't release):
 
 - the page rendered to a [hast](https://github.com/syntax-tree/hast) tree (JSON)
-  through `site/src/content-core`, with the custom constructs kept as named elements
+  through `emit/content-core`, with the custom constructs kept as named elements
   instead of flattened: `journey` / `journey-step`, `compatibility-grid`,
   `likec4-view`, `trestle-diagram`, and `code-block` carrying its snippet reference
   (file, region, resolved line range, source hash). Any other directive is a
@@ -108,7 +113,7 @@ same hashes.
 
 **The Merkle hashes are defined by content-core until the Rust port lands.**
 `node_hash` and `subtree_hash` come from `buildMerkleTree`
-(`site/src/content-core/tree.mjs`). Each hash is SHA-256 over NUL-joined parts. A
+(`emit/content-core/tree.mjs`). Each hash is SHA-256 over NUL-joined parts. A
 section's prose leaf is `("prose", anchor, fingerprint, direct body text)`, a code
 leaf is `("code", lang, raw body)`, and a snippet leaf is `("snippet", path, region,
 file hash)`. A heading's own hash is `("h<level>", heading text)`, and its subtree

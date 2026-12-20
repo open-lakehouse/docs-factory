@@ -11,7 +11,7 @@ Install:
 
 - [uv](https://docs.astral.sh/uv/) (it provides Python 3.11 or later)
 - [just](https://just.systems)
-- [Bun](https://bun.sh), for the preview, the docs sites, and the emitter
+- [Bun](https://bun.sh), for the docs sites and the emitter
 - [Docker](https://docs.docker.com/get-docker/) or [Colima](https://github.com/abiosoft/colima), for the environments examples run against
 - [Rust](https://rustup.rs), only if you touch the Rust seeder or Rust examples
 

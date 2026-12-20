@@ -11,7 +11,7 @@ drafts have their own rubric, [`blogs/QUALITY.md`](../../blogs/QUALITY.md).
 A review scores six facets **0–100** and reports findings as **Blocker**,
 **Should-fix**, or **Suggestion**, each with a file and line. Scores are
 advisory. The gate is mechanical (`uv run docsnip check`, which includes
-`docsnip prose`, and `node site/scripts/check-nav.mjs`), and approval happens in
+`docsnip prose`, and `node emit/scripts/check-nav.mjs`), and approval happens in
 the review app ([ADR-0002](../decisions/ADR-0002-git-ready-is-release.md)).
 
 ## Governing rules

@@ -70,7 +70,7 @@ sites.
 - Edit generated files: `content/<project>/compatibility.json`, the
   `compat:` blocks, anything under `envs/<name>/` except `env.toml` (regenerate
   with `just env-render <name>`), `envs/environments.generated.json`,
-  `architecture/dist/**`, `sites/**`, `site/src/generated/**`.
+  `architecture/dist/**`, `sites/**`.
 - Set `status: ready` without an approval in the review app, or on a
   `private` page.
 - Name the release in prose ("In 0.7.0 the server…") or write "currently" or
@@ -91,7 +91,7 @@ sites.
 - Give a runnable script a PEP 723 block, `[tool.docs-factory]` (compose,
   services, claims), and inline asserts in `__main__`. Running it is its test.
 - Run `uv run docsnip check` (includes `docsnip prose`),
-  `uv run ruff format --check .`, and `node site/scripts/check-nav.mjs` before
+  `uv run ruff format --check .`, and `node emit/scripts/check-nav.mjs` before
   handing off.
 - Use sentence-case headings, H2 for tasks or main ideas, H3 for detail, and
   no H4 outside reference pages.

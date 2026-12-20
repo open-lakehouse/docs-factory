@@ -24,7 +24,9 @@ stored secret):
   1. A `release` environment, branch-restricted to `release/**`.
   2. In it, variable `FACTORY_APP_CLIENT_ID` and secret
      `FACTORY_APP_PRIVATE_KEY`: the factory GitHub App olai-sigint releases as,
-     which already has **Contents: write** on docs-factory.
+     which already has **Contents: write** on docs-factory. It keeps a stored
+     key: a workload federation policy trusts one exact branch, and every
+     release branch is new.
 
 ---
 
@@ -40,23 +42,30 @@ pages straight into the directories the emitter owns there
 from Git and ships `main`. The workflow skips until `UC_DOCS_UPSTREAM_REPO` is
 set. To provision it:
 
-1. **GitHub App.** An app with repository permissions **Contents: write** and
-   **Pull requests: write**, no webhook, installed on uc-website.
+1. **GitHub App.** A private, org-owned app with repository permissions
+   **Contents: write** and **Pull requests: write**, no webhook, installed on
+   uc-website (and on olai-matrix, for `review-manifest.yml`'s dispatch).
 2. **docs-factory settings.**
    - Repo variable `UC_DOCS_UPSTREAM_REPO` = `open-lakehouse/uc-website`.
-   - A `uc-docs-sync` environment, branch-restricted to `main`, holding:
-     - variable `UC_DOCS_APP_CLIENT_ID`;
-     - secret `UC_DOCS_APP_PRIVATE_KEY` (the app's PEM).
-3. **First sync.** Run *Sync UC docs upstream* via `workflow_dispatch` and
+   - A `uc-docs-sync` environment, branch-restricted to `main`, holding the
+     variable `UC_DOCS_APP_CLIENT_ID`. No private key: both workflows mint the
+     App's token from their OIDC token (workload federation, in public preview).
+3. **Workload federation policies** on the App (its settings → *Credentials* →
+   *Workload federation*), one per workflow. Each trusts repository
+   `open-lakehouse/docs-factory`, branch `refs/heads/main`, events `push` and
+   `workflow_dispatch`, and the claim `environment` = `uc-docs-sync`:
+   - workflow `.github/workflows/uc-docs-sync.yml`;
+   - workflow `.github/workflows/review-manifest.yml`.
+4. **First sync.** Run *Sync UC docs upstream* via `workflow_dispatch` and
    confirm the PR opens with only the emitted directories changed.
-4. **Origin.** Canonicals, the sitemap, and twins are absolute URLs on
+5. **Origin.** Canonicals, the sitemap, and twins are absolute URLs on
    `https://unitycatalog.io` under `/docs` (`emit/docs/sites/unitycatalog-docs.mjs`,
    override `UC_DOCS_ORIGIN`).
-5. **Legacy host.** Point `docs.unitycatalog.io/*` at `unitycatalog.io/docs/*`
+6. **Legacy host.** Point `docs.unitycatalog.io/*` at `unitycatalog.io/docs/*`
    (a domain-level redirect). The emitted `redirects.json` then sends the
    legacy MkDocs paths on to their pages; its source map is
    `emit/docs/sites/unitycatalog-redirects.json`.
-6. **Branch protection** on uc-website `main`: require its CI and the Vercel
+7. **Branch protection** on uc-website `main`: require its CI and the Vercel
    check. Merging the sync PR is the release step.
 
 Locally, `just uc-docs` emits with drafts into the uc-website checkout beside
@@ -71,4 +80,5 @@ the main docs-factory checkout (or `UC_WEBSITE_DIR`) and runs its dev server.
 | Review bundle | `emit/targets/review.mjs`, `.github/workflows/review-manifest.yml` |
 | Approval check | `tools/review-feedback/src/cli.ts` (`check-ready`), `ci.yml` `ready-approvals` |
 | Release compat output | `.github/workflows/release-compat.yml` |
+| App tokens from OIDC | `uc-docs-sync.yml`, `review-manifest.yml` (`notify-matrix`) |
 | UC docs delivery | `.github/workflows/uc-docs-sync.yml`, `emit/docs/sites/unitycatalog-docs.mjs`, `emit/docs/sites/unitycatalog-redirects.json` |

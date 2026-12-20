@@ -1,23 +1,21 @@
-// The core operations behind both the CLI and the MCP server: list review
-// threads as agent work items, look one up, and reply.
+// Review threads as agent work items: the shape the CLI and the MCP server
+// print, and where each thread sits in the checkout.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { parsePlannedSlug } from "../../../site/src/content-core/identity.mjs";
-import type { ReviewClient } from "./client.js";
 import {
   AnchorState,
   type Comment,
   CommentScope,
   ContentArea,
   type ContentRef,
-  type DraftSummary,
   SuggestionState,
   type Thread,
 } from "./gen/docs_factory/review/v1/messages_pb.js";
 import { type Location, locate, matchSuggestion, type SuggestionMatch } from "./locate.js";
-import { locateModel, type ModelTarget, modelRef, modelTarget } from "./model.js";
-import { type PlannedSlot, plannedSlotRef, plannedSlots } from "./planned.js";
+import { locateModel, type ModelTarget, modelTarget } from "./model.js";
+import { type PlannedSlot, plannedSlots } from "./planned.js";
 
 /**
  * Where a thread stands from the agent's point of view.
@@ -241,121 +239,4 @@ export interface ListOptions {
   state?: StateFilter;
   /** Checkout to locate threads in; omit to skip locating. */
   repoRoot?: string;
-}
-
-function draftMatches(d: DraftSummary, opts: ListOptions): d is DraftSummary & { ref: ContentRef } {
-  if (!d.ref) return false;
-  if (opts.project && d.ref.project !== opts.project) return false;
-  if (opts.slug && d.ref.slug !== opts.slug) return false;
-  return true;
-}
-
-async function threadsForPage(
-  client: ReviewClient,
-  page: Page,
-  repoRoot: string | undefined,
-): Promise<FeedbackThread[]> {
-  const res = await client.listComments({ ref: page.ref });
-  return [
-    ...res.threads.map((t) => toFeedback(t, page, false, repoRoot)),
-    ...res.orphanedThreads.map((t) => toFeedback(t, page, true, repoRoot)),
-  ].filter((t): t is FeedbackThread => t !== undefined);
-}
-
-export async function listFeedback(
-  client: ReviewClient,
-  opts: ListOptions = {},
-): Promise<FeedbackThread[]> {
-  const filter = opts.state ?? "open";
-  const area =
-    opts.area === "docs" ? ContentArea.DOCS : opts.area === "blogs" ? ContentArea.BLOGS : undefined;
-  const drafts = opts.area === "model" ? [] : (await client.listDrafts({ area })).drafts;
-  // A page with no open comments can only hold resolved threads.
-  const pages = drafts
-    .filter((d) => draftMatches(d, opts))
-    .filter((d) => filter === "all" || d.openCommentCount > 0);
-  const perPage = await Promise.all([
-    ...pages.map((d) => threadsForPage(client, { ref: d.ref, title: d.title }, opts.repoRoot)),
-    ...plannedPages(opts).map((p) => threadsForPage(client, p, opts.repoRoot)),
-    ...(await modelPages(client, opts)).map((p) => threadsForPage(client, p, opts.repoRoot)),
-  ]);
-  return perPage.flat().filter((t) => matchesState(t.state, filter));
-}
-
-/**
- * The model targets that have threads, from the recent MODEL comments. The
- * model has no draft list to enumerate, and a thread with no recent activity
- * past the server's window is the rare one an agent would miss.
- */
-async function modelPages(client: ReviewClient, opts: ListOptions): Promise<Page[]> {
-  if (opts.area !== undefined && opts.area !== "model") return [];
-  if (opts.project) return [];
-  const { comments } = await client.listRecentComments({ area: ContentArea.MODEL, limit: 100 });
-  const slugs = [...new Set(comments.flatMap((c) => (c.ref?.slug ? [c.ref.slug] : [])))];
-  return slugs
-    .filter((slug) => !opts.slug || slug === opts.slug)
-    .map((slug) => ({ ref: modelRef(slug), title: `model ${slug}` }));
-}
-
-/** Planned slots as pages, when listing docs from a checkout. */
-function plannedPages(opts: ListOptions): Page[] {
-  if (!opts.repoRoot || opts.area === "blogs" || opts.area === "model") return [];
-  return plannedSlots(opts.repoRoot)
-    .filter((slot) => !opts.project || slot.project === opts.project)
-    .map((slot) => ({ ref: plannedSlotRef(slot), title: `${slot.id} · ${slot.title}`, slot }))
-    .filter((p) => !opts.slug || p.ref.slug === opts.slug);
-}
-
-/**
- * Find one thread by its root (or any reply's) id. The API looks threads up by
- * page, so pass `page` when known (the MCP server remembers it from the last
- * list); otherwise every page is scanned.
- */
-export async function getThread(
-  client: ReviewClient,
-  id: string,
-  opts: { repoRoot?: string; page?: Page } = {},
-): Promise<FeedbackThread | undefined> {
-  const has = (t: FeedbackThread) => t.id === id || t.comments.some((c) => c.id === id);
-  if (opts.page) {
-    const hit = (await threadsForPage(client, opts.page, opts.repoRoot)).find(has);
-    if (hit) return hit;
-  }
-  const { drafts } = await client.listDrafts({});
-  const pages: Page[] = [
-    ...drafts.flatMap((d) => (d.ref ? [{ ref: d.ref, title: d.title }] : [])),
-    ...plannedPages({ repoRoot: opts.repoRoot }),
-    ...(await modelPages(client, {})),
-  ];
-  for (const page of pages) {
-    // Scan without locating (it reads files), then locate only the match.
-    if ((await threadsForPage(client, page, undefined)).some(has)) {
-      return (await threadsForPage(client, page, opts.repoRoot)).find(has);
-    }
-  }
-  return undefined;
-}
-
-/** Mark a thread's suggestion applied: the agent landed the change. */
-export async function markSuggestionApplied(client: ReviewClient, threadId: string): Promise<void> {
-  await client.setSuggestionState({ commentId: threadId, state: SuggestionState.APPLIED });
-}
-
-/**
- * Reply on a thread. Always replies to the root, which keeps nesting at one
- * level regardless of how deep the conversation went (the server caps depth).
- */
-export async function reply(
-  client: ReviewClient,
-  thread: Pick<FeedbackThread, "id" | "ref" | "anchor">,
-  body: string,
-): Promise<Comment | undefined> {
-  const res = await client.createComment({
-    ref: thread.ref,
-    anchorSlug: thread.anchor.heading,
-    anchorFingerprint: thread.anchor.fingerprint,
-    parentId: thread.id,
-    bodyMd: body,
-  });
-  return res.comment;
 }

@@ -37,7 +37,6 @@ _SECRETS = [
     ("private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
     ("GitHub token", re.compile(r"\b(?:ghp|gho|ghs)_[A-Za-z0-9]{36}\b")),
     ("GitHub token", re.compile(r"\bgithub_pat_[A-Za-z0-9_]{22,}\b")),
-    ("review token", re.compile(r"\bdfr_[A-Za-z0-9]{20,}\b")),
     ("Slack token", re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}\b")),
 ]
 # The TLD must be letters, so `deltalake@1.1.1` (a version pin) isn't an address.

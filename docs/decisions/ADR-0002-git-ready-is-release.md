@@ -88,6 +88,10 @@ review-feedback `status` tool. A non-blocking CI job (`check-ready`) warns when 
 PR sets `ready` on a page without an approval, and the dashboard lists pages
 "released without approval". Nothing hard-blocks a merge on the DB.
 
+*Update (2026-12, #512):* review moved to olai-sigint, and `check-ready` now
+asks it as the required `ready-approvals` check. A PR that sets `ready` without
+an approval fails, and so does a check that can't reach olai-sigint.
+
 **A release carries its generated output.** Setting `ready` turns the page's
 compatibility claims into verified cells, so the release PR also commits the
 regenerated `compat --fix` output. olai-sigint's release PR edits only the

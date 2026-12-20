@@ -1,7 +1,7 @@
 ---
 name: review-feedback
 description: |
-  Process reviewer feedback from the docs-factory review site: fetch open review
+  Process reviewer feedback from olai-sigint's review pages: fetch open review
   threads, locate each in this checkout, edit the docs or blog source, set
   approved pages to `status: ready`, turn accepted content requests into planned
   nav slots or tracked compatibility journeys, open a PR, and reply on each thread. Use when the user asks to
@@ -12,21 +12,20 @@ argument-hint: 'Optional scope: a page slug, a project (unitycatalog, delta), do
 
 # Process review feedback
 
-Review comments, approvals, and content requests live in the review site's
-database, not in git. The `review-feedback` MCP server (`list_feedback`,
-`get_thread`, `reply_to_thread`, `review_status`, `list_content_requests`,
-`complete_content_request`) reads them and maps each onto this checkout. Without
-MCP, the same operations are `just feedback list | show <id> | reply <id> --body
-… | status | requests | complete-request <id> --planned <backlog-id>`.
+Review comments, approvals, and content requests live in olai-sigint (the
+`review` schema), not in git. The `review-feedback` MCP server (`list_feedback`,
+`get_thread`, `reply_to_thread`, `review_status`, `list_content_requests`) reads
+them and maps each onto this checkout. Without MCP, the same operations are
+`just feedback list | show <id> | reply <id> --body … | status | requests`.
 
 The release rule ([ADR-0002](../../../docs/decisions/ADR-0002-git-ready-is-release.md)):
-an approval in the review app is the signal to set `status: ready`, and that
+an approval in olai-sigint is the signal to set `status: ready`, and that
 merged to main is the release. `private` content is reviewed but never released.
 
-If a tool says there's no token or the token is invalid, stop and ask the user to
-run `just feedback login --url <review site>` in a terminal (for olai-sigint's
-preview: `just feedback login --backend sigint --sigint-url <app url> --profile
-<databricks profile>`). Don't try to work around auth.
+If a tool says olai-sigint isn't configured or refuses the caller, stop and ask
+the user to run `just feedback login --sigint-url <app url> --profile
+<databricks profile>` in a terminal (or `--connection <uc connection>` from a
+factory sandbox). Don't try to work around auth.
 
 ## 1. Fetch
 
@@ -138,8 +137,9 @@ Work on a branch (`feedback/<scope>-<date>`), never `main`. Make one commit per
 page or concern, following the repo's commit contract, and list the thread ids
 addressed in the body. Push and open a PR whose description lists each thread
 (page, one-line summary, what changed), each page set to `ready` (with its
-approvers), and each planned slot or journey added (with its request id). CI warns on the PR
-if a page went `ready` without an approval; treat that as a mistake to fix.
+approvers), and each planned slot or journey added (with its request id). CI's
+required `ready-approvals` check fails the PR if a page went `ready` without an
+approval.
 
 ## 5. Reply
 
@@ -150,13 +150,12 @@ if a page went `ready` without an approval; treat that as a mistake to fix.
   (CLI: `--applied`) so it shows as applied.
 - Not changed: why, briefly and respectfully, so the reviewer can push back.
 
-For each content request whose planned slot or journey is in the PR, call
-`complete_content_request` with its backlog id (a journey's id) and the PR
-link. That needs a
-token with the `requests:write` scope; if it's refused, list the request ids in
-your report for the user instead.
+Marking a content request done is a reviewer's step in olai-sigint. For each
+request whose planned slot or journey is in the PR, list the request id, its
+backlog id (a journey's id), and the PR link in your report, so the user can
+mark it done.
 
-Replies are posted as the token's owner and marked "via agent". Never resolve a
+Replies are posted as the signed-in principal and marked "via agent". Never resolve a
 thread; the tools can't, and resolution is the reviewer's call once they've seen
 the change. The same goes for dismissing a suggestion.
 

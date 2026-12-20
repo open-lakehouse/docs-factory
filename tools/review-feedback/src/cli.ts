@@ -4,23 +4,18 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { Code, ConnectError } from "@connectrpc/connect";
 import { backend, sigintBackend } from "./backend.js";
-import { describeError, type ReviewClient, reviewClient } from "./client.js";
 import {
-  type BackendName,
   ConfigError,
   configPath,
   readStoredConfig,
-  resolveBackend,
-  resolveConfig,
   resolveSigintConfig,
   type StoredConfig,
   writeStoredConfig,
 } from "./config.js";
+import { describeError } from "./errors.js";
 import type { FeedbackThread, ListOptions, StateFilter } from "./feedback.js";
 import { formatRequests, formatStatuses, formatThread, formatThreads } from "./format.js";
-import { browserLogin } from "./login.js";
 import { repoRoot } from "./repo.js";
 import type { RequestFilter, RequestKind } from "./requests.js";
 import type { PageStatusFilter } from "./status.js";
@@ -28,9 +23,8 @@ import type { PageStatusFilter } from "./status.js";
 const USAGE = `review-feedback: read and answer docs-factory review threads
 
 Usage:
-  review-feedback login [--url <site>] [--api-url <api>] [--token <dfr_…|->]
-  review-feedback login --backend sigint (--sigint-url <app url> [--profile <p>]
-                        | --connection <uc connection> [--profile <p>])
+  review-feedback login (--sigint-url <app url> | --connection <uc connection>)
+                        [--profile <p>]
   review-feedback whoami
   review-feedback list [--area docs|blogs|model] [--project p] [--slug s]
                        [--state open|awaiting|unresolved|all] [--excerpt] [--json]
@@ -41,24 +35,17 @@ Usage:
                          [--area docs|blogs] [--project p] [--slug s] [--json]
   review-feedback requests [--filter accepted|open|all] [--kind page|journey]
                            [--project p] [--json]
-  review-feedback complete-request <id> --planned <backlog-id> [--pr <url>]
   review-feedback check-ready [--base origin/main]
 
-Every command takes --backend neon|sigint (default neon: the review app is the
-record until the cutover; olai-sigint is the preview).
+Threads, approvals and requests live in olai-sigint's review pages.
 
-Config: flags, then DOCS_REVIEW_BACKEND; DOCS_REVIEW_URL / DOCS_REVIEW_API_URL /
-DOCS_REVIEW_TOKEN for neon; DOCS_REVIEW_SIGINT_URL / DOCS_REVIEW_SIGINT_CONNECTION /
-DATABRICKS_CONFIG_PROFILE / DOCS_REVIEW_SIGINT_TOKEN for sigint; then
-${configPath()} (written by login).`;
+Config: flags, then DOCS_REVIEW_SIGINT_URL / DOCS_REVIEW_SIGINT_CONNECTION /
+DATABRICKS_CONFIG_PROFILE / DOCS_REVIEW_SIGINT_TOKEN, then ${configPath()}
+(written by login).`;
 
 const { values: flags, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    url: { type: "string" },
-    "api-url": { type: "string" },
-    token: { type: "string" },
-    backend: { type: "string" },
     "sigint-url": { type: "string" },
     profile: { type: "string" },
     connection: { type: "string" },
@@ -74,8 +61,6 @@ const { values: flags, positionals } = parseArgs({
     applied: { type: "boolean" },
     filter: { type: "string" },
     kind: { type: "string" },
-    planned: { type: "string" },
-    pr: { type: "string" },
     base: { type: "string" },
     help: { type: "boolean", short: "h" },
   },
@@ -85,10 +70,6 @@ const readStdin = () => readFileSync(0, "utf8");
 
 function flagConfig(): StoredConfig {
   return {
-    backend: flags.backend as BackendName | undefined,
-    url: flags.url,
-    apiUrl: flags["api-url"],
-    token: flags.token,
     sigintUrl: flags["sigint-url"],
     profile: flags.profile,
     sigintConnection: flags.connection,
@@ -117,11 +98,10 @@ const json = (v: unknown) =>
  * Store how to reach olai-sigint and check it: the Databricks CLI holds the
  * credential, so nothing secret is written here.
  */
-async function sigintLogin() {
+async function login() {
   const stored = readStoredConfig();
   const next: StoredConfig = {
     ...stored,
-    backend: "sigint",
     sigintUrl: flags["sigint-url"] ?? stored.sigintUrl,
     profile: flags.profile ?? stored.profile,
     sigintConnection: flags.connection ?? stored.sigintConnection,
@@ -137,42 +117,6 @@ async function sigintLogin() {
   print(`Logged in to olai-sigint as ${viewer.label}. Saved to ${configPath()}.`);
 }
 
-async function login() {
-  if (resolveBackend(flagConfig()) === "sigint") return sigintLogin();
-  const stored = readStoredConfig();
-  const next: StoredConfig = {
-    ...stored,
-    backend: flags.backend ? "neon" : stored.backend,
-    url: flags.url ?? stored.url,
-    apiUrl: flags["api-url"] ?? stored.apiUrl,
-  };
-  let token = flags.token === "-" ? readStdin().trim() : flags.token;
-  if (!token) {
-    if (!next.url) throw new ConfigError("pass --url <review site> the first time");
-    token = await browserLogin(next.url, (s) => process.stderr.write(`${s}\n`));
-  }
-  // Save before verifying: a browser login has already minted the token, and a
-  // network/TLS failure on the check below mustn't throw it away.
-  writeStoredConfig({ ...next, token });
-  let viewer: Awaited<ReturnType<ReviewClient["getViewer"]>>["viewer"];
-  try {
-    ({ viewer } = await reviewClient(resolveConfig({ ...next, token }, {}, {})).getViewer({}));
-  } catch (e) {
-    if (ConnectError.from(e).code === Code.Unauthenticated) {
-      writeStoredConfig(stored);
-      throw new ConfigError("the review API rejected the token");
-    }
-    throw new ConfigError(
-      `token saved to ${configPath()}, but checking it failed: ${describeError(e)}`,
-    );
-  }
-  if (!viewer?.authenticated) {
-    writeStoredConfig(stored);
-    throw new ConfigError("the review API rejected the token");
-  }
-  print(`Logged in as @${viewer.login}. Saved to ${configPath()}.`);
-}
-
 /** Write one markdown file per page under `out`, for agents that read files. */
 function pull(threads: FeedbackThread[], out: string) {
   mkdirSync(out, { recursive: true });
@@ -186,40 +130,28 @@ function pull(threads: FeedbackThread[], out: string) {
 }
 
 /**
- * Warn about pages this branch moves to `ready` without an approval. Always
- * exits 0: release is git's, and the check only tells the author what the
- * review app knows. In GitHub Actions it emits warning annotations.
+ * Fail on pages this branch moves to `ready` without an approval in
+ * olai-sigint. A failed sign-in or lookup fails too: the check is required, so
+ * a check that couldn't ask mustn't pass. In GitHub Actions it emits error
+ * annotations.
  */
 async function checkReadyCommand() {
   const root = repoRoot();
   if (!root) throw new ConfigError("check-ready must run inside the checkout");
-  let reviews: ReturnType<typeof backend>;
-  try {
-    if (resolveBackend(flagConfig()) === "neon") {
-      const config = resolveConfig(flagConfig());
-      if (!config.token) {
-        return print("check-ready: skipped, no access token (set DOCS_REVIEW_TOKEN)");
-      }
-    }
-    reviews = backend(flagConfig());
-  } catch (e) {
-    if (!(e instanceof ConfigError)) throw e;
-    return print(`check-ready: skipped, ${e.message}`);
-  }
-  const gha = process.env.GITHUB_ACTIONS === "true";
-  const warn = (path: string, msg: string) =>
-    print(gha ? `::warning file=${path},line=1::${msg}` : `warning: ${path}: ${msg}`);
-  let checks: Awaited<ReturnType<typeof reviews.checkReady>>;
-  try {
-    checks = await reviews.checkReady(root, flags.base ?? "origin/main");
-  } catch (e) {
-    return print(`check-ready: skipped, ${describeError(e)}`);
-  }
+  const checks = await backend(flagConfig()).checkReady(root, flags.base ?? "origin/main");
   if (checks.length === 0) return print("check-ready: no page moves to ready on this branch");
+  const gha = process.env.GITHUB_ACTIONS === "true";
+  let missing = 0;
   for (const c of checks) {
-    if (c.approved) print(`ok: ${c.page} approved by ${c.approvers.join(", ") || "a maintainer"}`);
-    else warn(c.path, `${c.page} is set to ready without an approval in the review app`);
+    if (c.approved) {
+      print(`ok: ${c.page} approved by ${c.approvers.join(", ") || "a maintainer"}`);
+      continue;
+    }
+    missing++;
+    const msg = `${c.page} is set to ready without an approval in olai-sigint`;
+    print(gha ? `::error file=${c.path},line=1::${msg}` : `error: ${c.path}: ${msg}`);
   }
+  if (missing > 0) process.exit(1);
 }
 
 async function main() {
@@ -297,13 +229,6 @@ async function main() {
         project: flags.project,
       });
       return flags.json ? json(requests) : print(formatRequests(requests));
-    }
-    case "complete-request": {
-      if (!arg || !flags.planned) {
-        throw new ConfigError("usage: review-feedback complete-request <id> --planned <id>");
-      }
-      const r = await connection().completeRequest(arg, flags.planned, flags.pr);
-      return print(`Marked request ${arg} done as ${r?.plannedId ?? flags.planned}.`);
     }
     case "check-ready":
       return checkReadyCommand();

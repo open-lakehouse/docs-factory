@@ -1148,7 +1148,7 @@
       "cells": {
         "spark-sql": {
           "status": "tested",
-          "draft": true,
+          "draft": false,
           "proofs": [
             {
               "script": "content/delta/tutorials/001-your-first-delta-table/snippets/first_table_cli.py",
@@ -1158,7 +1158,7 @@
                 "slug": "your-first-delta-table"
               },
               "anchor": "create-a-table",
-              "ready": false,
+              "ready": true,
               "works": true,
               "fails": null,
               "version": null,
@@ -1441,7 +1441,7 @@
       "cells": {
         "spark-sql": {
           "status": "tested",
-          "draft": true,
+          "draft": false,
           "proofs": [
             {
               "script": "content/delta/how-to/003-append-and-overwrite-data/snippets/write_spark_cli.py",
@@ -1466,7 +1466,7 @@
                 "slug": "your-first-delta-table"
               },
               "anchor": "insert-rows",
-              "ready": false,
+              "ready": true,
               "works": true,
               "fails": null,
               "version": null,
@@ -2660,7 +2660,7 @@
       "cells": {
         "spark-sql": {
           "status": "tested",
-          "draft": true,
+          "draft": false,
           "proofs": [
             {
               "script": "content/delta/how-to/001-read-a-delta-table/snippets/read_spark_cli.py",
@@ -2685,7 +2685,7 @@
                 "slug": "your-first-delta-table"
               },
               "anchor": "query-the-table",
-              "ready": false,
+              "ready": true,
               "works": true,
               "fails": null,
               "version": null,
@@ -3012,7 +3012,7 @@
       "cells": {
         "spark-sql": {
           "status": "tested",
-          "draft": true,
+          "draft": false,
           "proofs": [
             {
               "script": "content/delta/how-to/002-query-a-table-as-of-version/snippets/time_travel_spark_cli.py",
@@ -3037,7 +3037,7 @@
                 "slug": "your-first-delta-table"
               },
               "anchor": "query-an-earlier-version",
-              "ready": false,
+              "ready": true,
               "works": true,
               "fails": null,
               "version": null,
@@ -3458,7 +3458,7 @@
                 "slug": "your-first-delta-table"
               },
               "anchor": "look-at-the-tables-history",
-              "ready": false,
+              "ready": true,
               "works": true,
               "fails": null,
               "version": null,
@@ -9905,6 +9905,7 @@
       "journeys": [
         "column-mapping.read",
         "column-mapping.write",
+        "create.table",
         "external.alter-schema",
         "external.set-properties",
         "feature.properties",
@@ -9926,11 +9927,14 @@
         "managed.set-properties",
         "managed.time-travel",
         "managed.update",
+        "read.scan",
+        "read.version",
         "row-tracking.write",
         "schema.add-column",
         "schema.overwrite",
         "schema.rename-drop",
-        "schema.type-widening"
+        "schema.type-widening",
+        "write.append"
       ]
     },
     {
@@ -9984,6 +9988,7 @@
       "journeys": [
         "column-mapping.read",
         "column-mapping.write",
+        "create.table",
         "external.alter-schema",
         "external.set-properties",
         "feature.properties",
@@ -10005,11 +10010,14 @@
         "managed.set-properties",
         "managed.time-travel",
         "managed.update",
+        "read.scan",
+        "read.version",
         "row-tracking.write",
         "schema.add-column",
         "schema.overwrite",
         "schema.rename-drop",
-        "schema.type-widening"
+        "schema.type-widening",
+        "write.append"
       ]
     },
     {

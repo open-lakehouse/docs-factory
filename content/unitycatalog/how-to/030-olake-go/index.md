@@ -8,7 +8,7 @@ references:
   - icebergRestSpec
   - icebergSpec
   - s3Spec
-status: draft
+status: ready
 ---
 
 [OLake Go](https://olake.io/) replicates an operational database into
